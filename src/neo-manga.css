@@ -1179,6 +1179,11 @@ body{background:var(--neo-cream)}
 .critic-scores { display: grid; gap: 4px; margin: 6px 0; padding: 0; list-style: none; font-size: 13px; }
 .critic-scores li, .check-panel .critic-scores li { display: grid; grid-template-columns: 11em 2.6em 1fr; gap: 8px; align-items: baseline; padding: 5px 0; border: 0; border-bottom: 1px solid #e5e3da; border-radius: 0; background: none; box-shadow: none; }
 .critic-scores small, .critic-advice small { color: #55534d; }
+.check-group.critic li:has(> .critic-pick) { align-items: flex-start; }
+.critic-pick { width: 20px; height: 20px; margin: 3px 10px 0 0; flex: none; accent-color: #0b6b35; }
+.critic-result { display: block; margin-top: 4px; font-weight: 700; }
+.critic-result.ok { color: #0b6b35; }
+.critic-result.no { color: #a23b12; }
 .critic-advice { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .critic-advice li { display: grid; gap: 2px; padding: 8px 10px; border: 1.5px dashed #c9c7bd; border-radius: 10px; }
 .web-inspiration { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1.5px solid #0d0e11; border-radius: 16px; background: #fff; }

@@ -1,0 +1,51 @@
+{
+ "what": "Translation of the saved real AI answer (paid call 5) into the new design-fix vocabulary, for a free replay. Written by the developer, not by the AI: the saved answer predates the vocabulary, and no new AI call was made. Each item quotes the AI text it comes from.",
+ "designFixes": [
+  {
+   "from": "advice[0] photo-treatment: 減弱全頁藍色覆色，保留咖啡、冰飲與木桌原有色澤及細節。",
+   "issue": "photo-texture-lost",
+   "kind": "photo",
+   "targetId": "5c3b8e6d-3b87-4322-a822-efa8c6fd547c",
+   "value": "natural",
+   "why": "減弱全頁藍色覆色，保留咖啡、冰飲與木桌原有色澤及細節。"
+  },
+  {
+   "from": "advice[1] type-system: 加入一款克制的襯線標題字，搭配較輕的內文層級與字重。",
+   "issue": "reference-drift",
+   "kind": "typeSystem",
+   "targetId": "5c3b8e6d-3b87-4322-a822-efa8c6fd547c",
+   "value": "editorial-serif",
+   "why": "加入一款克制的襯線標題字，搭配較輕的內文層級與字重。"
+  },
+  {
+   "from": "advice[1] type-system (較輕的層級與字重): 加入一款克制的襯線標題字，搭配較輕的內文層級與字重。",
+   "issue": "type-quality",
+   "kind": "scale",
+   "targetId": "5c3b8e6d-3b87-4322-a822-efa8c6fd547c",
+   "value": "editorial",
+   "why": "標題改用較克制的字級與字重"
+  },
+  {
+   "from": "advice[2] composition: 以照片與短文字交錯分欄，讓各段落形成更有敘事感的閱讀路徑。",
+   "issue": "reference-drift",
+   "kind": "features",
+   "targetId": "5c3b8e6d-3b87-4322-a822-efa8c6fd547c",
+   "value": "stagger",
+   "why": "以照片與短文字交錯分欄，讓各段落形成更有敘事感的閱讀路徑。"
+  },
+  {
+   "from": "findings[1] flat-rhythm: 手機堅持區結束後留白較長，節奏稍斷。（AI 選了卡片；它說的是區塊結束後的留白，翻譯時改指向區塊本身）",
+   "issue": "flat-rhythm",
+   "kind": "section-space",
+   "targetId": "63afc77a-a6a2-46d7-beb3-38a78e880a69",
+   "value": "tighter",
+   "why": "手機堅持區結束後留白較長，節奏稍斷。"
+  }
+ ],
+ "notTranslated": [
+  {
+   "from": "advice[3] content: 在到店區直接列出地址與營業時間，減少查找步驟。",
+   "reason": "內容文字（地址、營業時間）要作者提供，不能由 AI 看畫面補上"
+  }
+ ]
+}

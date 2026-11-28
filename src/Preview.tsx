@@ -1,7 +1,8 @@
 import SectionLayoutPicker from "./SectionLayoutPicker";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
 import { SiteCheckPanel } from "./SiteCheckPanel";
-import { changedTargets, critique, drawnLook, type CriticResult } from "./visualCritic";
+import { critique, drawnLook, type CriticResult } from "./visualCritic";
+import { verifyProbe } from "./criticVerify";
 import { pageSnapshot } from "./pageSnapshot";
 import type { AiCriticResult } from "./visualCriticAi";
 import { aiPost } from "./aiRequest";
@@ -545,7 +546,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     setNotice(direction === "undo" ? "已撤銷修改" : "已重做修改");
   }
 
-  const [check, setCheck] = useState<{ issues: SiteIssue[]; exporting: boolean; critic?: CriticResult & Partial<Pick<AiCriticResult, "scores" | "advice">>; applied?: boolean; ai?: { state: "idle" | "busy" | "done" | "error"; overall?: string; message?: string } } | null>(null);
+  const [check, setCheck] = useState<{ issues: SiteIssue[]; exporting: boolean; critic?: CriticResult & Partial<Pick<AiCriticResult, "scores" | "advice">>; applied?: boolean; results?: Record<string, { addressed: boolean; detail: string }>; pages?: { before: import("./pageSpec").PageSpec; after: import("./pageSpec").PageSpec }; ai?: { state: "idle" | "busy" | "done" | "error"; overall?: string; message?: string } } | null>(null);
   const askAiCritic = async () => {
     const root = frameRef.current;
     if (!root || !check || check.ai?.state === "busy") return;
@@ -784,21 +785,41 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
           criticApplied={check.applied}
           onAskAi={() => void askAiCritic()}
           ai={check.ai}
-          onFixCritic={() => {
+          criticResults={check.results}
+          onCompareCritic={check.pages ? () => { const pages = check.pages!; setCheck(null); setCompare({ before: pages.before, after: pages.after }); } : undefined}
+          onFixCritic={(ids) => {
             const c = check.critic;
-            if (!c?.patches.length || check.applied) return;
+            if (!c || check.applied) return;
+            const picked = c.findings.filter((f) => ids.includes(f.id) && f.fixed);
+            // A finding's own patches (AI) or, for the local critic, the patches on its target.
+            const seen = new Set<string>();
+            const batch = picked.flatMap((f) => f.patches ?? c.patches.filter((p) => p.targetId === f.targetId))
+              .filter((p) => { const k = JSON.stringify(p); if (seen.has(k)) return false; seen.add(k); return true; });
+            if (!batch.length) return;
+            const targets = [...new Set(batch.map((p) => p.targetId))];
+            const lookIds = [...new Set(picked.map((f) => f.targetId).filter((x): x is string => !!x).concat(targets))];
+            const beforePage = current.current.history.present;
+            const before = frameRef.current ? drawnLook(frameRef.current, lookIds) : {};
             // One batch, one undo step; applied once per check.
-            const ids = c.patches.map((x) => x.targetId);
-            const before = frameRef.current ? drawnLook(frameRef.current, ids) : {};
-            if (patch(c.patches, ids)) {
-              // Keeping the critic's fixes is a weak taste signal (preferences.ts).
-              for (const f of c.findings.filter((x) => x.fixed)) recordTaste(/^(measure|ai:line-too-long)/.test(f.id) ? "measure" : /^(rhythm|ai:flat-rhythm)/.test(f.id) ? "rhythm" : "space", 1, "critic");
-              setCheck({ ...check, applied: true });
-              // Report only what changed on screen: a style the theme overrides is applied but not visible.
+            if (patch(batch, targets)) {
+              for (const f of picked) recordTaste(/^(measure|ai:line-too-long)/.test(f.id) ? "measure" : /^(rhythm|ai:flat-rhythm)/.test(f.id) ? "rhythm" : "space", 1, "critic");
+              const afterPage = current.current.history.present;
+              setCheck({ ...check, applied: true, pages: beforePage !== afterPage ? { before: beforePage, after: afterPage } : undefined });
+              // After the page is drawn again: did each fix address the problem it was for?
               requestAnimationFrame(() => requestAnimationFrame(() => {
-                const seen = frameRef.current ? changedTargets(before, drawnLook(frameRef.current, ids)).length : ids.length;
-                setNotice(seen === ids.length ? `已依畫面建議修正 ${ids.length} 處，按「撤銷修改」可以復原`
-                  : `已套用 ${ids.length} 處，畫面上只有 ${seen} 處看得出變化；其餘被主題樣式蓋過，按「撤銷修改」可以復原`);
+                const root = frameRef.current;
+                if (!root) return;
+                const after = drawnLook(root, lookIds);
+                const results: Record<string, { addressed: boolean; detail: string }> = {};
+                for (const f of picked) {
+                  const probe = f.probe ?? (f.targetId ? { kind: "drawn" as const, targetId: f.targetId } : undefined);
+                  if (probe) results[f.id] = verifyProbe(root, probe, before, after);
+                }
+                const ok = Object.values(results).filter((r) => r.addressed).length;
+                setCheck((cur) => (cur ? { ...cur, applied: true, results } : cur));
+                setNotice(ok === picked.length ? `已套用 ${picked.length} 項，畫面上都確認改善了，按「撤銷修改」可以復原`
+                  : `已套用 ${picked.length} 項，其中 ${ok} 項確認改善；其餘沒有改善指出的問題，按「撤銷修改」可以復原`);
+
               }));
             }
           }}

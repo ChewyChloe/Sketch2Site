@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { issueSummary, type SiteIssue } from "./siteCheck";
 import type { CriticResult } from "./visualCritic";
@@ -14,6 +14,8 @@ export function SiteCheckPanel({
   critic,
   onFixCritic,
   criticApplied,
+  criticResults,
+  onCompareCritic,
   onAskAi,
   ai,
 }: {
@@ -25,13 +27,24 @@ export function SiteCheckPanel({
   onExportAnyway?(): void;
   /** What the Visual Critic saw on the drawn page, and its one batch of fixes. */
   critic?: CriticResult & Partial<Pick<AiCriticResult, "scores" | "advice">>;
-  onFixCritic?(): void;
+  /** Applies the fixes of the chosen findings (one batch, one undo step). */
+  onFixCritic?(findingIds: string[]): void;
   criticApplied?: boolean;
+  /** After applying: per finding, whether the drawn page shows the problem addressed. */
+  criticResults?: Record<string, { addressed: boolean; detail: string }>;
+  /** Opens the before / after view of the applied fixes. */
+  onCompareCritic?(): void;
   /** AI art director: looks at a picture of the page as drawn (one paid call). */
   onAskAi?(): void;
   ai?: { state: "idle" | "busy" | "done" | "error"; overall?: string; message?: string };
 }) {
   const close = useRef<HTMLButtonElement>(null);
+  const fixable = (critic?.findings ?? []).filter((f) => f.fixed);
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(fixable.map((f) => f.id)));
+  // New findings (the AI pass arrives after the local one): all fixable ones start chosen.
+  const fixableKey = fixable.map((f) => f.id).join("|");
+  useEffect(() => setChosen(new Set(fixableKey ? fixableKey.split("|") : [])), [fixableKey]);
+  const toggle = (id: string) => setChosen((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   useEffect(() => {
     close.current?.focus();
     // Capture phase: the workspace has its own Escape handling (clear selection) underneath.
@@ -74,20 +87,30 @@ export function SiteCheckPanel({
             <ul>
               {critic.findings.map((f) => (
                 <li key={f.id}>
+                  {f.fixed && !criticApplied && (
+                    <input type="checkbox" className="critic-pick" checked={chosen.has(f.id)} onChange={() => toggle(f.id)} aria-label={"套用這項修正：" + f.title} />
+                  )}
                   <div>
                     <strong>{f.title}</strong>
                     <p>{f.why}</p>
-                    {f.fixed && <small className="critic-auto">{criticApplied ? "已修正" : "可以自動修正"}</small>}
+                    {f.fixed && !criticApplied && <small className="critic-auto">可以自動修正</small>}
+                    {criticApplied && criticResults?.[f.id] && (
+                      <small className={"critic-result " + (criticResults[f.id].addressed ? "ok" : "no")}>
+                        {criticResults[f.id].addressed ? "已確認改善" : "套用了，但沒有改善指出的問題"}：{criticResults[f.id].detail}
+                      </small>
+                    )}
+                    {criticApplied && f.fixed && !criticResults?.[f.id] && chosen.has(f.id) && <small className="critic-auto">已套用</small>}
                   </div>
                   {f.targetId && <button type="button" onClick={() => onGo({ id: f.id, level: "warn", title: f.title, advice: f.why, targetId: f.targetId })} aria-label={"前往：" + f.title}>前往</button>}
                 </li>
               ))}
             </ul>
-            {critic.patches.length > 0 && (
-              <button type="button" className="primary critic-fix" disabled={criticApplied} onClick={onFixCritic}>
-                {criticApplied ? "已一次修正，可用「撤銷修改」復原" : `一次修正 ${critic.patches.length} 處`}
+            {fixable.length > 0 && (
+              <button type="button" className="primary critic-fix" disabled={criticApplied || !chosen.size} onClick={() => onFixCritic?.(fixable.filter((f) => chosen.has(f.id)).map((f) => f.id))}>
+                {criticApplied ? "已一次修正，可用「撤銷修改」復原" : chosen.size === fixable.length ? `一次修正 ${chosen.size} 處` : `套用選取的 ${chosen.size} 項`}
               </button>
             )}
+            {criticApplied && onCompareCritic && <button type="button" className="critic-compare" onClick={onCompareCritic}>看修改前後</button>}
           </section>
         )}
         {onAskAi && (

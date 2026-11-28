@@ -20,6 +20,8 @@ import {
 } from "./pageSpec";
 import { SectionLayoutSchema, sectionLayoutIssue } from "./sectionLayout";
 import { lockViolation, SectionLockSchema } from "./sectionLock";
+import { applyDesign, DesignPayloadSchema, SpaceSchema } from "./designPatch";
+import { ArtPlanSchema } from "./artPlan";
 import {
   commitHistory,
   undoHistory,
@@ -114,6 +116,11 @@ export const PatchSchema = z.discriminatedUnion("operation", [
       ]),
     })
     .strict(),
+  // Semantic design patches (designPatch.ts): art direction and composition for the whole page
+  // (anchored on the first section like set-theme), spacing in pixels and the art plan per node.
+  z.object({ operation: z.literal("set-design"), targetId, payload: DesignPayloadSchema }).strict(),
+  z.object({ operation: z.literal("set-space"), targetId, payload: SpaceSchema }).strict(),
+  z.object({ operation: z.literal("set-art-plan"), targetId, payload: ArtPlanSchema.partial().strict() }).strict(),
   z
     .object({
       // Page-wide visual theme. Anchored on the first section so scope checks still apply.
@@ -254,6 +261,8 @@ export function diffPages(before: PageSpec, after: PageSpec): PageDiff {
       "look",
       "text",
       "columns",
+      "space",
+      "artPlan",
     ] as const)
       if (!equal(node[key], next[key]))
         changes.push({
@@ -308,6 +317,10 @@ export function diffPages(before: PageSpec, after: PageSpec): PageDiff {
     changes.push({ targetId: after.sections[0].id, property: "theme", before: before.theme ?? "classic", after: after.theme ?? "classic" });
   if (!equal(before.designControl, after.designControl) && after.sections[0])
     changes.push({ targetId: after.sections[0].id, property: "designControl", before: before.designControl, after: after.designControl });
+  // Page-level design (art direction, composition, brand fonts) is anchored on the first section too.
+  for (const key of ["artDirection", "compose", "brand"] as const)
+    if (!equal(before[key], after[key]) && after.sections[0])
+      changes.push({ targetId: after.sections[0].id, property: key, before: before[key], after: after[key] });
   return {
     changes,
     changedIds: [...new Set(changes.map((c) => c.targetId))],
@@ -341,6 +354,12 @@ function authorized(patch: Patch, change: Change): boolean {
       return change.property === "content";
     case "set-theme":
       return change.property === "theme" || change.property === "designControl";
+    case "set-design":
+      return ["artDirection", "compose", "brand"].includes(change.property);
+    case "set-space":
+      return change.property === "space";
+    case "set-art-plan":
+      return change.property === "artPlan";
     case "replace-section":
     case "move-node":
       return false; // their changes are checked as a whole in validateScope
@@ -579,6 +598,13 @@ function updateNode(node: PageNode, p: Patch): PageNode | PatchError {
       try{return {...node,effects:node.effects.map(e=>e.presetId===p.payload.effectId?updateMotion(e,"validatedControls" in p.payload?p.payload.validatedControls:p.payload.parameters,!("validatedControls" in p.payload)):e)};}catch{return "INVALID_PATCH";}
     }
     case "set-theme": return node;
+    case "set-design": return node;
+    case "set-space":
+      return { ...node, space: { ...node.space, ...p.payload } };
+    case "set-art-plan": {
+      const plan = ArtPlanSchema.safeParse({ ...node.artPlan, ...p.payload });
+      return plan.success && (node.type === "section" || node.type === "container") ? { ...node, artPlan: plan.data } : "PROPERTY_NOT_ALLOWED";
+    }
     case "replace-section": return node;
     case "move-node": return node;
     case "set-lock": return node.type === "section" ? (Object.values(p.payload.lock).some(Boolean) ? { ...node, lock: p.payload.lock } : (({ lock: _l, ...rest }) => (void _l, rest))(node)) : "PROPERTY_NOT_ALLOWED";
@@ -659,6 +685,17 @@ export function applyPatchBatch(
       } };
       continue;
     }
+    if (p.operation === "set-design") {
+      if (candidate.sections[0]?.id !== target.id) return fail("PROPERTY_NOT_ALLOWED");
+      // A new type system changes brand fonts everywhere, locked sections included: not while a layout is locked.
+      if (p.payload.art?.typeSystem && allSections(candidate).some((sec) => sec.lock?.layout)) return fail("LOCKED");
+      const designed = applyDesign(candidate, p.payload);
+      if (typeof designed === "string") return fail("PROPERTY_NOT_ALLOWED");
+      candidate = designed;
+      if (!PageSchema.safeParse(candidate).success) return fail("INVALID_PAGE");
+      continue;
+    }
+    if ((p.operation === "set-space" || p.operation === "set-art-plan") && sectionContaining(candidate, target.id)?.lock?.layout) return fail("LOCKED");
     if (p.operation === "set-section-layout") {
       const view = [candidate, ...(candidate.subpages ?? [])].find(view => view.sections.some(section => section.id === target.id));
       if (!view || view.draftLayout) return fail("PROPERTY_NOT_ALLOWED");
@@ -679,6 +716,10 @@ export function applyPatchBatch(
       ...(candidate.subpages ? { subpages: candidate.subpages.map((p) => ({ ...p, sections: p.sections.map(replace) })) } : {}),
     };
     if (!PageSchema.safeParse(candidate).success) return fail("INVALID_PAGE");
+  }
+  if (batch.patches.some((p) => p.operation === "set-design" || p.operation === "set-space" || p.operation === "set-art-plan")) {
+    const now = new Map(allSections(candidate).map((sec) => [sec.id, sec]));
+    if (allSections(original).some((sec) => now.get(sec.id) && lockViolation(sec, now.get(sec.id)!))) return fail("LOCKED");
   }
   const checked = PageSchema.safeParse(candidate);
   if (!checked.success) return fail("INVALID_PAGE");
@@ -718,4 +759,10 @@ export function travelPage(
         history,
         diff: diffPages(state.history.present, history.present),
       };
+}
+
+/** The top-level section (on any page) that holds a node. */
+function sectionContaining(page: PageSpec, id: string): PageNode | undefined {
+  const has = (n: PageNode): boolean => n.id === id || !!n.children?.some(has);
+  return allSections(page).find(has);
 }

@@ -4,6 +4,7 @@ import compositionPlanSource from "./compositionPlan.ts?raw";
 import artDirectionCss from "./artDirection.css?raw";
 import artDetailCss from "./artDetail.css?raw";
 import artDirectionSchemaSource from "./artDirectionSchema.ts?raw";
+import designPatchSource from "./designPatch.ts?raw";
 import referenceHundredSource from "./ReferenceHundred.ts?raw";
 import cinematicMotionSource from "./CinematicMotion.tsx?raw";
 import mediaRuntimeSource from "./MediaRuntime.tsx?raw";
@@ -106,6 +107,7 @@ export async function exportProjectFiles(
     { path: "src/artDirection.css", content: artDirectionCss },
     { path: "src/artDetail.css", content: artDetailCss },
     { path: "src/artDirectionSchema.ts", content: artDirectionSchemaSource },
+    { path: "src/designPatch.ts", content: designPatchSource },
     { path: "src/artPlan.ts", content: artPlanSource },
     { path: "src/sectionLayout.ts", content: sectionLayoutSource },
     { path: "src/sectionLock.ts", content: sectionLockSource },

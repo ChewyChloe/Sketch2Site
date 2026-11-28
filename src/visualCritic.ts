@@ -1,12 +1,26 @@
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
+import type { Patch } from "./patch";
 
 // Visual Critic: looks at the page as drawn (measured from the rendered DOM, the same pixels a
 // screenshot shows) and proposes ONE batch of small, checked fixes. Every fix is an ordinary
 // patch (set-style), applied once, in one undo step; locked sections are never touched. This
 // runs on the device and costs nothing; it judges proportions, not taste.
 
-export type CriticFinding = { id: string; title: string; why: string; targetId?: string; fixed: boolean };
-export type CriticResult = { findings: CriticFinding[]; patches: { operation: "set-style"; targetId: string; payload: Record<string, string> }[] };
+export type CriticFinding = {
+  id: string; title: string; why: string; targetId?: string; fixed: boolean;
+  /** This finding's own fix (AI pass), so it can be accepted or rejected on its own. */
+  patches?: Patch[];
+  /** What must be true on the drawn page for the fix to count as addressing the problem. */
+  probe?: FixProbe;
+};
+/** A check on the rendered page, tied to the problem (not only "some pixels changed"). */
+export type FixProbe =
+  | { kind: "root"; attr: string; value: string }
+  | { kind: "photo"; treatment: string }
+  | { kind: "font"; serif: boolean }
+  | { kind: "space"; targetId: string; prop: "padding-block" | "row-gap"; px: number }
+  | { kind: "drawn"; targetId: string };
+export type CriticResult = { findings: CriticFinding[]; patches: Patch[] };
 
 const textOf = (el: Element) => (el.textContent ?? "").trim();
 const isCjk = (s: string) => /[㐀-鿿]/.test(s);

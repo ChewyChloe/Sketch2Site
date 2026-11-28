@@ -1498,7 +1498,20 @@
 
 /* ---- 構圖「編排」: each section gets its own arrangement, not the tidy stack.
    Text overlaps the photo, photos sit at different sizes and heights, type becomes the picture. ---- */
-@layer section-layout, editorial-composition;
+/* Layer order. design-patch comes first: for !important declarations the first layer wins, so an
+   explicit design patch (designPatch.ts) is never overridden by a theme, concept, composition or
+   art-direction rule. */
+@layer design-patch, section-layout, editorial-composition;
+@layer design-patch {
+  .rendered-page [data-space-pad] { padding-block: var(--space-pad) !important; }
+  .rendered-page [data-space-gap] { row-gap: var(--space-gap) !important; column-gap: var(--space-gap) !important; }
+  /* An explicit art direction (detail written by the AI or a design patch) sets the heading face;
+     a concept's own heading font no longer overrides it. The author's own font (inline) still wins. */
+  .rendered-page[data-ad-type] .page-section:not([data-locked]) .page-heading:not([style*="font-family"]) { font-family: var(--pg-heading-font) !important; }
+  @container (max-width: 800px) {
+    .rendered-page [data-space-pad] { padding-block: calc(var(--space-pad) * 0.62) !important; }
+  }
+}
 .rendered-page[data-compose="editorial"] { --ed-gutter: clamp(16px, 4cqi, 64px); }
 .rendered-page[data-compose="editorial"] .page-section > .page-container { max-width: none !important; padding-inline: var(--ed-gutter) !important; }
 .rendered-page[data-compose="editorial"] .page-section { padding-block: clamp(48px, 9cqi, 140px) !important; }

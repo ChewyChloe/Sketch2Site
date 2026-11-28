@@ -545,6 +545,8 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
     // Longest phrase of a heading (in CJK characters), so the art direction can size display type
     // to keep phrases whole instead of leaving one or two characters on the last line.
     ...(node.type === "heading" && node.content && { "--phrase": phraseLength(node.content) }),
+    ...(node.space?.padBlock !== undefined && { "--space-pad": node.space.padBlock + "px" }),
+    ...(node.space?.gap !== undefined && { "--space-gap": node.space.gap + "px" }),
     ...textCss(node.text),
   } as CSSProperties;
   return (
@@ -556,6 +558,8 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       data-gallery-filtered={category !== undefined && gallery?.selected && category !== gallery.selected ? "" : undefined}
       data-locked={!thumbnail && node.lock ? (["text", "assets", "layout", "motion"] as const).filter((k) => node.lock![k]).join(" ") || undefined : undefined}
       data-page-type={node.type}
+      data-space-pad={node.space?.padBlock !== undefined ? "" : undefined}
+      data-space-gap={node.space?.gap !== undefined ? "" : undefined}
       data-art-position={node.artPlan?.imagePosition}
       data-art-rhythm={node.artPlan?.rhythm}
       data-art-headline={node.artPlan?.headline}
@@ -944,6 +948,7 @@ export function PageRuntime({
           data-ad-imagery={page.artDirection?.imagery}
           data-ad-signature={page.artDirection?.signature}
           data-ad-accent={page.artDirection?.accent}
+          data-ad-type={page.artDirection?.detail ? page.artDirection.typeSystem : undefined}
           {...(adDetail && { "data-ad-scale": adDetail.scale, "data-ad-crop": adDetail.crop, "data-ad-photo": adDetail.photo, "data-ad-mobile": adDetail.mobile, "data-ad-ornament": adDetail.ornament, "data-ad-rhythm": adDetail.rhythm, "data-ad-mark": adDetail.mark })}
           data-concept={page.concept}
           data-layout-theme={page.designControl?.layoutTheme === undefined ? page.theme : page.designControl.layoutTheme ?? undefined}

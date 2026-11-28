@@ -72,8 +72,51 @@ test("AI looks at a picture of the page: scores, checked fixes applied once, adv
   await page.keyboard.press("Escape");
   const second = page.locator(`.preview-frame [data-page-id="${uid(20)}"]`);
   await expect(second).toHaveClass(/tone-soft/);
-  // The notice counts only fixes that changed the drawn page.
-  await expect(page.getByText("已依畫面建議修正 1 處")).toBeVisible();
+  // The notice counts only fixes whose check on the drawn page shows the problem addressed.
+  await expect(page.getByText(/已套用 1 項，畫面上都確認改善/)).toBeVisible();
   await page.getByRole("button", { name: "撤銷修改", exact: true }).click();
   await expect(second).not.toHaveClass(/tone-soft/);
+});
+
+test("AI design fixes: choose one, check it on the drawn page, compare before / after, reject it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The critic answer as the server returns it (trusted mapping already applied): two fixes.
+  const roomy = { operation: "set-space", targetId: uid(20), payload: { padBlock: 140 } };
+  const tone = { operation: "set-style", targetId: uid(30), payload: { tone: "soft" } };
+  await page.route(/\/api\/generation\/critic$/, async (r) => {
+    const req = JSON.parse(r.request().postData() ?? "{}");
+    const sc = { score: 3, note: "測試用" };
+    return r.fulfill({ contentType: "application/json", body: JSON.stringify({ requestId: req.requestId, overall: "測試用回答", usage: {}, critic: {
+      scores: { artDirection: sc, composition: sc, typography: sc, imagery: sc, rhythm: sc, genericAI: sc, referenceFidelity: sc }, advice: [],
+      findings: [
+        { id: "ai:crowded:section-space:looser", title: "太擠", why: "段落上下太擠", targetId: uid(20), fixed: true, patches: [roomy], probe: { kind: "space", targetId: uid(20), prop: "padding-block", px: 140 } },
+        { id: "ai:flat-rhythm:" + uid(30), title: "段落節奏太平", why: "連續同色", targetId: uid(30), fixed: true, patches: [tone], probe: { kind: "drawn", targetId: uid(30) } },
+      ],
+      patches: [roomy, tone],
+    } }) });
+  });
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  await openWebsiteWorkspace(page);
+  await page.getByLabel("載入頁面檔案").setInputFiles({ name: "site.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(site)) });
+  await expect(page.getByTestId("page-save-status")).toHaveText("已儲存");
+  await pageAction(page, "上線前檢查");
+  const panel = page.getByRole("dialog", { name: "上線前檢查" });
+  await panel.getByRole("button", { name: "請 AI 看一眼畫面" }).click();
+  const critic = panel.getByRole("region", { name: "畫面建議" });
+  await expect(critic.getByRole("checkbox", { name: "套用這項修正：太擠" })).toBeChecked();
+  // Reject the second fix; only the chosen one is applied.
+  await critic.getByRole("checkbox", { name: "套用這項修正：段落節奏太平" }).uncheck();
+  await critic.getByRole("button", { name: "套用選取的 1 項" }).click();
+  await expect(critic).toContainText("已確認改善：padding-block 140px");
+  const s2 = page.locator(`.preview-frame [data-page-id="${uid(20)}"]`), s3 = page.locator(`.preview-frame [data-page-id="${uid(30)}"]`);
+  await expect(s2).toHaveCSS("padding-top", "140px");
+  await expect(s3).not.toHaveClass(/tone-soft/);
+  await panel.screenshot({ path: "test-results/visual-critic-choose.png" });
+  // Before / after, then reject the change: the page goes back.
+  await critic.getByRole("button", { name: "看修改前後" }).click();
+  const compare = page.getByRole("dialog", { name: "AI 改了這些地方" });
+  await expect(compare).toBeVisible();
+  await compare.getByRole("button", { name: "不要這個修改" }).click();
+  await expect(s2).not.toHaveAttribute("data-space-pad");
 });

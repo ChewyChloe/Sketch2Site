@@ -1,4 +1,5 @@
 import { ArtPlanSchema, type ArtPlan } from "./artPlan";
+import { SpaceSchema, type Space } from "./designPatch";
 import { ComposeSchema, planIds } from "./compositionPlan";
 import { ArtDirectionSchema } from "./artDirectionSchema";
 import { imageSource } from "./assetRef";
@@ -451,6 +452,7 @@ export type PageNode = {
   lock?: SectionLock;
   artPlan?: ArtPlan;
   sectionLayout?: SectionLayout;
+  space?: Space;
 };
 export function effectCompatible(
   node: PageNode,
@@ -460,6 +462,8 @@ export function effectCompatible(
 }
 const common = {
   id: z.string().uuid(),
+  // Spacing in pixels set by a design patch (designPatch.ts); wins over theme spacing.
+  space: SpaceSchema.optional(),
   style: styleSchema.default({
     gap: "medium",
     padding: "medium",
