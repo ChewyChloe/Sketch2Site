@@ -130,8 +130,11 @@ export function mergeFill(draft: CanvasSpec, filled: CanvasSpec): CanvasSpec {
     const f = from.get(n.id);
     if (!f || !isBlank(n, draft) || f.type !== n.type) return n;
     taken.push(n.id);
-    return { ...n, content: f.content };
+    // A licensed picture found for this frame comes along with its alt text.
+    return { ...n, content: f.content, ...(n.type === "image" && f.assetId && f.assetId !== n.assetId ? { assetId: f.assetId } : {}) };
   });
   if (!taken.length) return draft;
-  return { ...draft, nodes, metadata: { ...draft.metadata, aiContent: { ...(draft.metadata.aiContent ?? {}), ...Object.fromEntries(taken.map((id) => [id, ai[id]])) } } };
+  const refs = new Set(nodes.map((n) => n.assetId));
+  const credits = Object.fromEntries(Object.entries(filled.metadata.assetCredits ?? {}).filter(([ref]) => refs.has(ref)));
+  return { ...draft, nodes, metadata: { ...draft.metadata, aiContent: { ...(draft.metadata.aiContent ?? {}), ...Object.fromEntries(taken.map((id) => [id, ai[id]])) }, ...(Object.keys(credits).length ? { assetCredits: { ...(draft.metadata.assetCredits ?? {}), ...credits } } : {}) } };
 }

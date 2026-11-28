@@ -9,7 +9,7 @@ const withHero = () => {
   const block = createBlock(c, "hero")!;
   return { ...c, nodes: block.nodes } as CanvasSpec;
 };
-const brief = { role: "hero" as const, subject: "手沖咖啡與木桌", style: "photo" as const, ratio: "4:5" as const, look: "自然光、暖木色", crop: "杯子在右三分之一", mustBeReal: true };
+const brief = { role: "hero" as const, subject: "手沖咖啡與木桌", style: "photo" as const, ratio: "4:5" as const, look: "自然光、暖木色", crop: "杯子在右三分之一", query: "pour over coffee", mustBeReal: true };
 
 describe("blank elements", () => {
   it("template placeholders and empty frames are blank; the author's words and locked elements are not", () => {

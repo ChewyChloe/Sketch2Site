@@ -61,6 +61,7 @@ import { listProjects, openProject, createProject, renameProject, duplicateProje
 import type { PageSpec } from "./pageSpec";
 import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
+import { fillPictures, pageWithPictures } from "./pictureSearch";
 import { ImageBriefCard } from "./ImageBriefCard";
 import { ProposalReview } from "./ProposalReview";
 import { acceptProposal, type BuiltProposal } from "./proposals";
@@ -124,6 +125,7 @@ export default function App() {
     target: { sessionId: string; revision: number };
   } | null>(null);
   const [generationError, setGenerationError] = useState("");
+  const [pictureNote, setPictureNote] = useState("");
   // 自由創作: sections the AI proposed with the accepted site, waiting for the author's decision.
   const [proposals, setProposals] = useState<BuiltProposal[]>([]);
   const [mode, setMode] = useState<"draft" | "preview" | "home">(startInDraft ? "draft" : "home");
@@ -316,6 +318,7 @@ export default function App() {
     abortRef.current = controller;
     setGenerating(true);
     setGenerationError("");
+    setPictureNote("");
     try {
       const multiPage = (spec.metadata.pages?.length ?? 0) > 1;
       let usedLocal = demo || multiPage;
@@ -324,7 +327,15 @@ export default function App() {
       if (demo || multiPage || aiOff.current) { result = createSiteCandidate(spec); usedLocal = true; }
       else
         try {
-          result = await requestGeneration(pageDraft(spec, null), controller.signal);
+          const got: CandidateResult = await requestGeneration(pageDraft(spec, null), controller.signal);
+          result = got;
+          // 智慧補全: empty frames get licensed pictures (Openverse) before the site is shown.
+          if (got.filledDraft) {
+            setPictureNote("正在找合適的授權圖片…");
+            const pics = await fillPictures(got.filledDraft, controller.signal);
+            setPictureNote(pics.placed.size ? `放入了 ${pics.placed.size} 張授權圖片（CC0／公有領域）` : pics.stopped === "LIMIT" ? "圖庫暫時限制查詢，空的圖片框先留著" : pics.none ? "沒找到夠合適的圖片，空的圖片框先留著" : "");
+            if (pics.placed.size) result = { ...got, filledDraft: pics.draft, page: pageWithPictures(got.page, pics.placed, pics.draft.metadata.assetCredits ?? {}) };
+          }
         } catch (e) {
           // Without a configured or reachable AI service, use the labelled local
           // layout instead of a dead end. Other failures still surface as errors.
@@ -1402,9 +1413,14 @@ node ? (
                         brief={spec.metadata.aiContent[node.id].brief!}
                         alt={node.content}
                         src={isPhoto(node) ? imageUrls[node.assetId!] || import.meta.env.BASE_URL + node.assetId!.slice(1) : null}
-                        source={!isPhoto(node) ? "empty" : isLocalAsset(node.assetId!) ? "own" : "built-in"}
+                        credit={isPhoto(node) ? spec.metadata.assetCredits?.[node.assetId!] : undefined}
+                        own={isPhoto(node) && isLocalAsset(node.assetId!) && !spec.metadata.assetCredits?.[node.assetId!]}
                         onUpload={() => { imageTarget.current = node.id; imageInput.current?.click(); }}
-                        onUse={(asset) => { if (patch(node.id, { assetId: asset })) report("已放入內建圖庫的示意圖，上線前可換成自己的照片"); }}
+                        onPlace={(ref, credit) => {
+                          const now = state.current.present;
+                          if (change({ ...now, nodes: now.nodes.map((n) => (n.id === node.id ? { ...n, assetId: ref } : n)), metadata: { ...now.metadata, assetCredits: { ...(now.metadata.assetCredits ?? {}), [ref]: credit } } }))
+                            report("已放入授權圖片（" + (credit.license === "cc0" ? "CC0" : "公有領域") + "），不喜歡可以復原");
+                        }}
                       />
                     )}
                     {node.type === "image" && (
@@ -1815,6 +1831,9 @@ node ? (
         <p role="alert" className="generation-notice">
           {generationError}
         </p>
+      )}
+      {pictureNote && !generating && (
+        <p className="generation-notice" role="status">{pictureNote}</p>
       )}
       {generating && (
         <p className="generation-notice" role="status">

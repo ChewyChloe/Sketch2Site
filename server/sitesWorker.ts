@@ -9,6 +9,7 @@ import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
 import { captureWithBrowserRendering } from './inspirationCapture';
+import { fetchPicture, PictureError, PictureQuerySchema, searchPictures } from './openverse';
 import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 import {exactInputProof} from './sitesPreflight';
@@ -164,6 +165,30 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
     if (request.method === 'GET' && url.pathname === '/api/generation/check') {
       if (!c.apiKey) return fail('NOT_CONFIGURED',503);
       return json({csrfToken:await csrf(c.apiKey,user,url.origin,day),protocol:generationProtocol});
+    }
+    // Licensed pictures (Openverse, free, no AI and no paid slot): the signed-in owner, same origin
+    // and CSRF as every other route; open outside the AI test window because nothing is billed.
+    if (request.method === 'POST' && (url.pathname === '/api/generation/assets/search' || url.pathname === '/api/generation/assets/fetch')) {
+      if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
+      if (!c.apiKey) return fail('NOT_CONFIGURED', 503);
+      if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
+      let body: unknown;
+      try { body = await readJson(request, 2048); } catch { return fail('INVALID_INPUT', 400); }
+      try {
+        if (url.pathname === '/api/generation/assets/search') {
+          const q = PictureQuerySchema.safeParse(body);
+          if (!q.success) return fail('INVALID_INPUT', 400);
+          return json(await searchPictures(q.data));
+        }
+        const id = z.object({ id: z.string().uuid() }).strict().safeParse(body);
+        if (!id.success) return fail('INVALID_INPUT', 400);
+        const got = await fetchPicture(id.data.id);
+        let binary = ''; for (let i = 0; i < got.bytes.length; i += 32768) binary += String.fromCharCode(...got.bytes.subarray(i, i + 32768));
+        return json({ picture: got.picture, type: got.type, data: btoa(binary) });
+      } catch (e) {
+        const code = e instanceof PictureError ? e.code : 'UNAVAILABLE';
+        return fail(code === 'THROTTLED' ? 'LIMIT' : code === 'INVALID' ? 'INVALID_INPUT' : 'UNAVAILABLE', code === 'THROTTLED' ? 429 : code === 'INVALID' ? 400 : 502);
+      }
     }
     // Web inspiration and the AI Visual Critic: same owner, origin, CSRF, test window and paid-slot
     // ledger as generation. Each paid step claims one slot atomically before the provider is called;

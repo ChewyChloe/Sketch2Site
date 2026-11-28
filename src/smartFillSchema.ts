@@ -33,6 +33,8 @@ export const AssetBriefSchema = z.object({
   mobileCrop: z.string().trim().max(40),
   consistency: z.string().trim().max(60),
   avoid: z.string().trim().max(60),
+  // English search words for licensed picture search (subject, then colour, light and mood).
+  query: z.string().trim().max(60).optional(),
   // Real products, shops, people and works must be the author's own photos; an AI picture may only
   // stand in as a labelled sketch.
   mustBeReal: z.boolean(),
@@ -65,11 +67,13 @@ export const ModelBriefSchema = z.object({
   // Direction, colour, light and material in one phrase.
   look: z.string().trim().max(60),
   crop: z.string().trim().max(40),
+  // English search words: the subject first, then colour, light or mood (e.g. "pour over coffee warm wood morning light").
+  query: z.string().trim().max(60),
   mustBeReal: z.boolean(),
 }).strict();
 export type ModelBrief = z.infer<typeof ModelBriefSchema>;
-export const expandBrief = ({ ref: _r, alt: _a, look, crop, ...b }: ModelBrief): AssetBrief => ({
-  ...b, direction: look, color: "", light: "", material: "", subjectPosition: "center", negativeSpace: "none",
+export const expandBrief = ({ ref: _r, alt: _a, look, crop, query, ...b }: ModelBrief): AssetBrief => ({
+  ...b, ...(query ? { query } : {}), direction: look, color: "", light: "", material: "", subjectPosition: "center", negativeSpace: "none",
   crop, mobileCrop: crop, consistency: "", avoid: "",
 });
 
@@ -97,3 +101,19 @@ export const AiContentSchema = z.object({
 }).strict();
 export type AiContent = z.infer<typeof AiContentSchema>;
 
+
+/** Where a licensed picture came from (kept with the picture, exported in CREDITS.md). */
+export const AssetCreditSchema = z.object({
+  source: z.literal("openverse"),
+  id: z.string().uuid(),
+  title: z.string().max(120),
+  creator: z.string().max(80).nullable(),
+  creatorUrl: z.string().url().max(500).nullable(),
+  license: z.enum(["cc0", "pdm"]),
+  licenseVersion: z.string().max(10).nullable(),
+  licenseUrl: z.string().url().max(300).nullable(),
+  landingUrl: z.string().url().max(500),
+  provider: z.string().max(30),
+}).strict();
+export type AssetCredit = z.infer<typeof AssetCreditSchema>;
+export const licenseNames: Record<AssetCredit["license"], string> = { cc0: "CC0", pdm: "公有領域" };

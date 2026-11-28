@@ -37,8 +37,8 @@ export const mockProvider: LayoutProvider = {
       fill: blanks.filter((b) => b.type !== "image").map((b) => ({ ref: b.ref, text: words[b.type] ?? "Mock", pending: b.type === "text" ? ["hours" as const] : [] })),
       // The first picture may be a stand-in (a drink); the rest must be the author's own (the shop).
       imageBriefs: blanks.filter((b) => b.type === "image").map((b, i) => (i === 0
-        ? { ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的手沖咖啡", style: "photo" as const, ratio: "4:5" as const, look: "安靜自然、暖木色、側光", crop: "杯子在右三分之一", mustBeReal: false }
-        : { ref: b.ref, alt: "Mock：店裡的座位", role: "space" as const, subject: "店裡的座位", style: "photo" as const, ratio: "3:2" as const, look: "安靜自然", crop: "座位置中", mustBeReal: true })),
+        ? { ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的手沖咖啡", style: "photo" as const, ratio: "4:5" as const, look: "安靜自然、暖木色、側光", crop: "杯子在右三分之一", query: "pour over coffee warm wood", mustBeReal: false }
+        : { ref: b.ref, alt: "Mock：店裡的座位", role: "space" as const, subject: "店裡的座位", style: "photo" as const, ratio: "3:2" as const, look: "安靜自然", crop: "座位置中", query: "cafe seating interior", mustBeReal: true })),
       // 自由創作 stand-in: one fixed Mock proposal (an FAQ) when the author chose create.
       proposals: intent.canvas.metadata.brief?.mode === "create" ? [{ template: "faq" as const, why: "Mock：先回答訪客最常問的事", texts: ["Mock 常見問題", "第一次來要準備什麼？\n什麼都不用帶。", "可以帶小孩嗎？\n可以，［待確認：兒童規定］。", "怎麼預約？\n［待確認：預約方式］"], pending: ["link" as const] }] : [],
       siteName: null,

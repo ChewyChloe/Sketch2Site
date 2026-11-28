@@ -1,3 +1,4 @@
+import type { PageSpec } from "./pageSpec";
 import artPlanCss from "./artPlan.css?raw";
 import compositionPlanCss from "./compositionPlan.css?raw";
 import compositionPlanSource from "./compositionPlan.ts?raw";
@@ -43,6 +44,11 @@ import styles from "./pageRuntime.css?raw";
 import tokens from "./exportTokens.css?raw";
 import manifest from "./export-template/package.json?raw";
 import lock from "./export-template/package-lock.json?raw";
+/** Licensed pictures: creator, source page and licence (CC0 / public domain need no credit, but it is kept). */
+function creditsFile(credits: NonNullable<PageSpec["credits"]>) {
+  const lines = Object.entries(credits).map(([ref, c]) => `- \`public${ref}\`: "${c.title.replace(/[\r\n]/g, " ")}"${c.creator ? ` by ${c.creator.replace(/[\r\n]/g, " ")}` : ""}. ${c.license === "cc0" ? "CC0 " + (c.licenseVersion ?? "1.0") : "Public Domain Mark " + (c.licenseVersion ?? "1.0")}${c.licenseUrl ? ` (${c.licenseUrl})` : ""}. Source: ${c.landingUrl} via Openverse (${c.provider}).`);
+  return ["# Picture credits", "", "These pictures were found with Openverse and are CC0 or marked public domain: free to use, change and publish, also commercially. Credits are kept as a courtesy.", "", ...lines, ""].join("\n");
+}
 export async function exportProjectFiles(
   input: unknown,
 ): Promise<ProjectFile[]> {
@@ -61,6 +67,7 @@ export async function exportProjectFiles(
   const files: ProjectFile[] = [
     { path: "package.json", content: manifest },
     { path: "THIRD_PARTY_NOTICES.md", content: notices },
+    ...(page.credits && Object.keys(page.credits).length ? [{ path: "CREDITS.md", content: creditsFile(page.credits) }] : []),
     { path: "package-lock.json", content: lock },
     {
       path: "index.html",

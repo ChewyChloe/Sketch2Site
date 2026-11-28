@@ -31,6 +31,7 @@ import {
   type ProviderUsage,
   type LayoutProvider,
 } from "./provider";
+import { PictureError, PictureQuerySchema, type Picture, type PictureQuery } from "./openverse";
 const requestSchema = z
   // snapshot: a small JPEG drawn from the author's own draft (src/draftSnapshot.ts), optional.
   .object({ requestId: z.string().uuid(), canvasSpec: CanvasSchema, snapshot: z.string().max(snapshotLimits.maxChars).regex(SnapshotSchemaPattern).optional() })
@@ -55,8 +56,11 @@ type Options = {
   searchCallUsd?: number;
   /** Screenshot of one public page for web inspiration (local: Playwright). */
   capture?: (url: string) => Promise<Capture>;
+  /** Licensed pictures (Openverse, free, no key): search and download by id. */
+  pictures?: { search: (q: PictureQuery) => Promise<{ pictures: Picture[]; rejected: Record<string, number> }>; fetch: (id: string) => Promise<{ bytes: Uint8Array; type: string; picture: Picture }> };
 };
 export function createGenerationServer(options: Options = {}) {
+  let pictureActive = 0;
   const sessions = new Map<string, { csrf: string; expires: number }>(),
     used = new Set<string>();
   let active = 0,
@@ -143,7 +147,7 @@ export function createGenerationServer(options: Options = {}) {
         snapshot: true,
       });
     }
-    const extra = ["/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse"];
+    const extra = ["/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch"];
     if ((req.url !== "/api/generation" && req.url !== "/api/generation/check" && req.url !== "/api/generation/copy" && req.url !== "/api/generation/rewrite" && req.url !== "/api/generation/reference" && !extra.includes(req.url ?? "")) || req.method !== "POST")
       return json(res, 404, { code: "UNAVAILABLE" });
     const id = req.headers.cookie?.match(
@@ -245,6 +249,28 @@ export function createGenerationServer(options: Options = {}) {
       const provider = options.provider;
       if (!provider?.searchInspiration) return failure(res, 503, "NOT_CONFIGURED");
       return paid("inspiration-search", input.requestId, rate(30000, 2000) + 0.03, (signal) => provider.searchInspiration!(input.query, input.seen, signal), (r) => ({ keywords: r.keywords, cases: r.cases, searchCalls: r.searchCalls }));
+    }
+    // Licensed pictures (free, no AI): same session and CSRF; one request at a time per server.
+    if (req.url === "/api/generation/assets/search" || req.url === "/api/generation/assets/fetch") {
+      if (!options.pictures) return failure(res, 503, "NOT_CONFIGURED");
+      let parsed: unknown;
+      try { parsed = JSON.parse(body); } catch { return failure(res, 400, "INVALID_INPUT"); }
+      if (pictureActive >= 2) return failure(res, 429, "BUSY");
+      pictureActive++;
+      try {
+        if (req.url === "/api/generation/assets/search") {
+          const q = PictureQuerySchema.safeParse(parsed);
+          if (!q.success) return failure(res, 400, "INVALID_INPUT");
+          return json(res, 200, await options.pictures.search(q.data));
+        }
+        const id = z.object({ id: z.string().uuid() }).strict().safeParse(parsed);
+        if (!id.success) return failure(res, 400, "INVALID_INPUT");
+        const got = await options.pictures.fetch(id.data.id);
+        return json(res, 200, { picture: got.picture, type: got.type, data: Buffer.from(got.bytes).toString("base64") });
+      } catch (e) {
+        const code = e instanceof PictureError ? e.code : "UNAVAILABLE";
+        return failure(res, code === "THROTTLED" ? 429 : code === "INVALID" ? 400 : 502, code === "THROTTLED" ? "LIMIT" : code === "INVALID" ? "INVALID_INPUT" : "UNAVAILABLE");
+      } finally { pictureActive--; }
     }
     // Step 2 (free): screenshots of the found pages, robots.txt respected, nothing stored.
     if (req.url === "/api/generation/inspiration/capture") {

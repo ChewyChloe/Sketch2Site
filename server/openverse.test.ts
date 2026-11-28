@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { downloadUrl, fetchPicture, maxPictureBytes, PictureError, searchPictures } from "./openverse";
+
+// Openverse with a stand-in fetch (no network): which results are kept, in what order, and how
+// downloads are guarded. The real anonymous search is checked separately (scripts/openverse-live.ts).
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const result = (n: number, over: Record<string, unknown> = {}) => ({
+  id: id(n), title: `Picture ${n}`, url: `https://live.staticflickr.com/1/${n}_b.jpg`, width: 2400, height: 1600,
+  creator: "Someone", creator_url: "https://www.flickr.com/photos/someone", license: "cc0", license_version: "1.0",
+  license_url: "https://creativecommons.org/publicdomain/zero/1.0/", foreign_landing_url: `https://www.flickr.com/photos/someone/${n}`,
+  provider: "flickr", filetype: "jpg", mature: false, tags: [{ name: "coffee" }], ...over,
+});
+const jsonFetch = (body: unknown, status = 200) => (async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+const q = { query: "pour over coffee warm", ratio: "3:2" as const, style: "photo" as const, look: ["warm"], skip: 0 };
+
+describe("searchPictures", () => {
+  it("keeps only CC0 / public domain, known hosts, large enough and close to the frame's shape", async () => {
+    const results = [
+      result(1),
+      result(2, { license: "by" }),
+      result(3, { url: "https://example.com/3.jpg" }),
+      result(4, { width: 640, height: 480 }),
+      result(5, { width: 1000, height: 3000 }),
+      result(6, { mature: true }),
+      result(7, { license: "pdm", provider: "stocksnap", url: "https://cdn.stocksnap.io/img/7.jpg", tags: [{ name: "warm" }] }),
+      { id: "not-a-uuid" },
+    ];
+    let asked = "";
+    const fetcher = (async (u: string) => { asked = u; return jsonFetch({ results })("" as never); }) as unknown as typeof fetch;
+    const { pictures, rejected } = await searchPictures(q, fetcher);
+    expect(asked).toContain("license=cc0%2Cpdm");
+    expect(asked).toContain("mature=false");
+    expect(pictures.map((p) => p.id)).toEqual([id(7), id(1)]);
+    expect(rejected).toEqual({ licence: 1, host: 1, small: 1, shape: 1, mature: 1, format: 1 });
+    expect(pictures[0]).toMatchObject({ license: "pdm", creator: "Someone", landingUrl: "https://www.flickr.com/photos/someone/7" });
+  });
+  it("nothing good enough gives an empty list, never a poor picture", async () => {
+    const { pictures } = await searchPictures(q, jsonFetch({ results: [result(1, { width: 800, height: 500 })] }));
+    expect(pictures).toEqual([]);
+  });
+  it("throttling is reported as such", async () => {
+    await expect(searchPictures(q, jsonFetch({ detail: "Request was throttled." }, 429))).rejects.toMatchObject({ code: "THROTTLED" });
+  });
+  it("search words are checked (no markup or symbols)", async () => {
+    await expect(searchPictures({ ...q, query: "<script>" }, jsonFetch({ results: [] }))).rejects.toThrow();
+  });
+  it("text from results is cleaned and only https links are kept", async () => {
+    const { pictures } = await searchPictures(q, jsonFetch({ results: [result(1, { title: "<b>hi</b>", creator_url: "javascript:alert(1)" })] }));
+    expect(pictures[0].title).toBe("bhi/b");
+    expect(pictures[0].creatorUrl).toBeNull();
+  });
+});
+
+describe("fetchPicture", () => {
+  const routes = (map: Record<string, () => Response>) => (async (u: string) => (map[u] ?? (() => new Response("no", { status: 404 })))()) as unknown as typeof fetch;
+  const meta = (over: Record<string, unknown> = {}) => () => new Response(JSON.stringify(result(1, over)), { headers: { "content-type": "application/json" } });
+  const jpeg = () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]), { headers: { "content-type": "image/jpeg" } });
+
+  it("looks the id up on Openverse and downloads from the listed host", async () => {
+    const got = await fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta(), "https://live.staticflickr.com/1/1_b.jpg": jpeg }));
+    expect(got.type).toBe("image/jpeg");
+    expect(got.bytes.length).toBe(6);
+    expect(got.picture.license).toBe("cc0");
+  });
+  it("refuses ids that are not uuids, other licences and other hosts", async () => {
+    await expect(fetchPicture("../../etc", routes({}))).rejects.toMatchObject({ code: "INVALID" });
+    await expect(fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta({ license: "by-nc" }) }))).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta({ url: "https://192.168.0.1/a.jpg" }) }))).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+  it("a redirect to a host that is not listed is refused", async () => {
+    const away = () => new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest" } });
+    await expect(fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta(), "https://live.staticflickr.com/1/1_b.jpg": away }))).rejects.toBeInstanceOf(PictureError);
+  });
+  it("non-pictures and oversized files are refused", async () => {
+    const html = () => new Response("<html>", { headers: { "content-type": "text/html" } });
+    await expect(fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta(), "https://live.staticflickr.com/1/1_b.jpg": html }))).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    const big = () => new Response(new Uint8Array(maxPictureBytes + 10), { headers: { "content-type": "image/jpeg" } });
+    await expect(fetchPicture(id(1), routes({ [`https://api.openverse.org/v1/images/${id(1)}/`]: meta(), "https://live.staticflickr.com/1/1_b.jpg": big }))).rejects.toMatchObject({ code: "UNAVAILABLE" });
+  });
+  it("big Wikimedia files are taken at 1600 px", () => {
+    expect(downloadUrl("https://upload.wikimedia.org/wikipedia/commons/6/60/Cup.jpg", 4000)).toBe("https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Cup.jpg/1600px-Cup.jpg");
+    expect(downloadUrl("https://upload.wikimedia.org/wikipedia/commons/6/60/Cup.jpg", 1200)).toBe("https://upload.wikimedia.org/wikipedia/commons/6/60/Cup.jpg");
+  });
+});

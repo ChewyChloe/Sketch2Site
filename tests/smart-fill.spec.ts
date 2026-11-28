@@ -29,6 +29,9 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   expect(bodies[0]).toContain('"mode":"fill"');
   await expect(page.getByRole("main", { name: "生成候選預覽" })).toBeVisible();
   const candidate = page.getByRole("main", { name: "生成候選預覽" });
+  // The first frame allows a stand-in: a licensed picture (Mock source here) is placed before showing.
+  await expect(page.getByRole("status").filter({ hasText: "放入了 1 張授權圖片" })).toBeVisible();
+  await expect(candidate.getByRole("img", { name: "Mock：窗邊的咖啡" }).first()).toBeVisible();
   await expect(candidate).toContainText("Mock 標題：每天一杯");
   await expect(candidate).toContainText("［待確認：營業時間］");
   await page.screenshot({ path: "test-results/smart-fill-candidate.png" });
@@ -38,7 +41,6 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await pageAction(page, "上線前檢查");
   const check = page.getByRole("dialog", { name: "上線前檢查" });
   await expect(check).toContainText("還有待確認的資訊");
-  await expect(check).toContainText("還缺一張圖片");
   await expect(check).toContainText("這裡要放你自己的照片");
   await check.screenshot({ path: "test-results/smart-fill-check.png" });
   await check.getByRole("button", { name: "關閉" }).first().click();
@@ -50,29 +52,28 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await expect(canvas).not.toContainText("Mock 標題：每天一杯");
   await page.keyboard.press("Control+Shift+z");
   await expect(canvas).toContainText("Mock 標題：每天一杯");
-  // An empty frame: the picture comes first, details stay folded, unset sources say so.
-  await page.getByRole("img", { name: "Mock：窗邊的咖啡（尚未放入圖片）" }).first().click();
+  // The placed picture: preview first, credit with a link, 重新推薦 swaps it, undo brings it back.
+  await page.keyboard.press("Escape");
+  await page.getByRole("img", { name: "Mock：窗邊的咖啡" }).first().click();
   const fill = page.getByRole("region", { name: "圖片補全" });
-  await expect(fill.getByRole("img", { name: /推薦的圖片/ })).toBeVisible();
-  await expect(fill).toContainText("內建圖庫，還沒放入");
-  await expect(fill).toContainText("圖庫搜尋、AI 生圖：尚未開通");
-  await expect(fill.getByText("窗邊木桌上的手沖咖啡")).toBeHidden();
-  await expect(fill).not.toContainText("光線");
-  const first = await fill.getByRole("img", { name: /推薦的圖片/ }).getAttribute("src");
-  await fill.getByRole("button", { name: "重新推薦" }).click();
-  await expect(fill.getByRole("img", { name: /推薦的圖片/ })).not.toHaveAttribute("src", first!);
+  await expect(fill.getByRole("link", { name: "Mock creator 1" })).toHaveAttribute("href", "https://openverse.org/image/mock-1");
+  await expect(fill).toContainText("CC0・Openverse");
+  await expect(fill.getByText("pour over coffee warm wood")).toBeHidden();
   await page.screenshot({ path: "test-results/smart-fill-brief.png" });
-  await fill.getByRole("button", { name: "使用這張" }).click();
-  await expect(fill).toContainText("內建圖庫示意圖");
-  await expect(fill.getByRole("button", { name: "更換圖片" })).toBeVisible();
+  await fill.getByRole("button", { name: "重新推薦" }).click();
+  await expect(fill.getByRole("link", { name: "Mock creator 2" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await page.getByRole("img", { name: "Mock：窗邊的咖啡" }).first().click();
+  await expect(fill.getByRole("link", { name: "Mock creator 1" })).toBeVisible();
   await fill.getByText("進階設定").click();
-  await expect(fill.getByText("窗邊木桌上的手沖咖啡")).toBeVisible();
+  await expect(fill.getByText("pour over coffee warm wood")).toBeVisible();
   await page.screenshot({ path: "test-results/smart-fill-picture-used.png" });
-  // A frame that must be the author's own: a short note, no stand-in offered.
+  // A frame that must be the author's own: a short note, no search, upload only.
   await page.keyboard.press("Escape");
   await page.getByRole("img", { name: "Mock：店裡的座位（尚未放入圖片）" }).first().click();
   await expect(fill).toContainText("這裡請放你自己的照片");
-  await expect(fill.getByRole("button", { name: "使用這張" })).toHaveCount(0);
+  await expect(fill.getByRole("button", { name: "找一張圖" })).toHaveCount(0);
   await expect(fill.getByRole("button", { name: "上傳圖片" })).toBeVisible();
 });
 

@@ -1272,3 +1272,5 @@ body{background:var(--neo-cream)}
 .image-fill-advanced dl{display:grid;gap:2px;margin:6px 0 0}
 .image-fill-advanced dl div{display:grid;grid-template-columns:4em 1fr;gap:6px}
 .image-fill-advanced dt{color:#5b6068}.image-fill-advanced dd{margin:0}
+.image-fill-note{margin:0;color:#6a5a12}
+.image-fill-preview figcaption a{color:#1d2420;text-decoration:underline}

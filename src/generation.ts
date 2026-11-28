@@ -428,9 +428,12 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
   ).filter(principle =>
     !(brand?.headingFont || brand?.headingFontLatin) || principle !== "serif-display",
   ).filter(principle => !brand?.type?.h1Size || principle !== "big-type");
+  // Credits of licensed pictures the site uses (from the draft, never from the model).
+  const usedCredits = Object.entries(canvas.metadata.assetCredits ?? {}).filter(([ref]) => canvas.nodes.some((n) => n.assetId === ref));
   const checked = PageSchema.safeParse({
     schemaVersion: 2,
     metadata: { title: canvas.metadata.name, language: "zh-Hant" },
+    ...(usedCredits.length ? { credits: Object.fromEntries(usedCredits) } : {}),
     ...(canvas.metadata.layoutMode!=='reflow'?{draftLayout:{width:1440,height:canvas.metadata.height,items:canvas.nodes.map(({id,x,y,width,height,zIndex})=>({id,x,y,width,height,zIndex}))}}:{}),
     sections: canvas.metadata.layoutMode === "reflow"
       ? withSectionOrder(finalSections, canvas.metadata.sectionOrder, section => sectionSourceIds(section, seen))
