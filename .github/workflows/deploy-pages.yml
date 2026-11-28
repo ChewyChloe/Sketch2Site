@@ -1,0 +1,132 @@
+# Deploy Sketch2Site to the existing Cloudflare Pages project "sketch2site" with Direct Upload
+# (https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
+#
+# - Every push to the development branch: install, secret scan, unit tests, build, then a PREVIEW
+#   deployment (a branch alias URL). Production is never touched by a push.
+# - Production: only by hand — Actions → "Deploy to Cloudflare Pages" → Run workflow, target
+#   "production", and type "deploy production" in the confirmation box.
+#
+# Only the built site and the Pages Functions are uploaded. Runtime settings stay where they are in
+# the Cloudflare project (OPENAI_API_KEY and other secrets, the D1 binding, Browser Rendering,
+# SKETCH_AI_* limits, OWNER_REQUIRED sign-in): this workflow passes none of them and changes none.
+# No paid AI API is called here.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   an API token with Account → Cloudflare Pages → Edit, for this account only
+#   CLOUDFLARE_ACCOUNT_ID  the account id of the sketch2site project
+
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [claude/gallant-cerf-2vjpdm]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "preview (branch alias) or production (sketch2site.pages.dev)"
+        type: choice
+        options: [preview, production]
+        default: preview
+      confirm:
+        description: 'For production, type exactly: deploy production'
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'preview' }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: sketch2site
+  # The Cloudflare project's production branch; deploying to it updates sketch2site.pages.dev.
+  PRODUCTION_BRANCH: main
+  SITE: https://sketch2site.pages.dev
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Secret scan
+        run: npm run check:secrets
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 7
+
+  deploy:
+    name: Deploy (${{ github.event_name == 'workflow_dispatch' && inputs.target || 'preview' }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Production only from a manual run on the development branch, with the confirmation typed.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.target == 'preview' ||
+        (inputs.target == 'production' && inputs.confirm == 'deploy production' && github.ref == 'refs/heads/claude/gallant-cerf-2vjpdm')))
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'production' && 'production' || 'preview' }}
+    env:
+      TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'preview' }}
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Pages Functions (functions/) are bundled by Wrangler from the project's sources.
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Missing Cloudflare secrets
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set; nothing was deployed."
+          echo "Add them under Settings → Secrets and variables → Actions."
+      - name: Deploy with Wrangler
+        id: deploy
+        if: env.HAS_TOKEN == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.20.0"
+          command: >-
+            pages deploy dist --project-name=${{ env.PROJECT }}
+            --branch=${{ env.TARGET == 'production' && env.PRODUCTION_BRANCH || github.ref_name }}
+            --commit-hash=${{ github.sha }} --commit-dirty=false
+      - name: Check the deployed site
+        if: env.HAS_TOKEN == 'true'
+        env:
+          URL: ${{ env.TARGET == 'production' && env.SITE || steps.deploy.outputs.deployment-url }}
+        run: |
+          set -eu
+          echo "Deployed: $URL (commit ${GITHUB_SHA})"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/") && [ "$code" = 200 ] && break
+            sleep 10
+          done
+          [ "$code" = 200 ] || { echo "Site answered $code"; exit 1; }
+          # AI routes must still require the owner's sign-in.
+          body=$(curl -s "$URL/api/generation/status")
+          echo "AI status without sign-in: $body"
+          echo "$body" | grep -q '"OWNER_REQUIRED"' || { echo "AI routes are not protected"; exit 1; }
+          echo "### Deployed ${TARGET}: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit ${GITHUB_SHA}; AI routes answer OWNER_REQUIRED without sign-in." >> "$GITHUB_STEP_SUMMARY"
