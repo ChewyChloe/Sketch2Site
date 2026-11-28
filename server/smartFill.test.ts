@@ -80,3 +80,20 @@ it("faithful ignores a fill even if the model returns one", async () => {
   const r = applyFill(draft, { fill: [{ ref: "b1", text: "不該出現", pending: [] }], imageBriefs: [], proposals: [], siteName: null }, "faithful");
   expect(r.canvas).toBe(draft);
 });
+
+// Faithful is not checked here: its request is byte-for-byte the earlier one, and the cafe sample
+// already exceeded the 16 KB guard before this round (recorded in STATUS.md as a known problem).
+it("sample drafts (cafe, club, course) in fill and create: requests fit, written content is never a blank", async () => {
+  const { starterDrafts } = await import("../src/starters");
+  const { blanksOf } = await import("../src/smartFill");
+  for (const d of starterDrafts()) {
+    for (const mode of ["fill", "create"] as const) {
+      const draft = { ...d, metadata: { ...d.metadata, brief: { audience: "附近居民", purpose: "介紹", mood: "安靜", focus: "", note: "", mode } } };
+      const r = buildLunaRequest(prepareIntent(draft));
+      expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
+    }
+    // The samples carry the author's own words and photos: nothing in them counts as blank text.
+    const blankTexts = blanksOf(d).filter((b) => b.type !== "image");
+    expect(blankTexts, d.metadata.name).toEqual([]);
+  }
+});

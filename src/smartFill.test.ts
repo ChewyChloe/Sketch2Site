@@ -14,13 +14,20 @@ const brief = { role: "hero" as const, subject: "手沖咖啡與木桌", style: 
 describe("blank elements", () => {
   it("template placeholders and empty frames are blank; the author's words and locked elements are not", () => {
     const c = withHero();
-    expect(c.nodes.every(isBlank)).toBe(true);
+    expect(c.nodes.every((n) => isBlank(n, c))).toBe(true);
     const mine = { ...c, nodes: c.nodes.map((n, i) => (i === 0 ? { ...n, content: "巷口咖啡，每天一杯" } : i === 1 ? { ...n, locked: true as const } : n)) };
     const refs = blanksOf(mine);
     expect(refs.map((b) => b.id)).not.toContain(c.nodes[0].id);
     expect(refs.map((b) => b.id)).not.toContain(c.nodes[1].id);
     expect(refs.find((b) => b.type === "image")?.budget).toBe(0);
-    expect(refs.find((b) => b.type === "button")!.budget).toBeLessThanOrEqual(10);
+    expect(refs.find((b) => b.type === "image")?.budget).toBe(0);
+  });
+  it("a starter button word next to the author's own text is the author's, not a blank", () => {
+    const c = withHero();
+    expect(blanksOf(c).some((b) => b.type === "button")).toBe(true);
+    expect(blanksOf(c).find((b) => b.type === "button")!.budget).toBeLessThanOrEqual(10);
+    const mine = { ...c, nodes: c.nodes.map((n) => (n.type === "heading" ? { ...n, content: "週三攝影社，新手也能來" } : n)) };
+    expect(blanksOf(mine).some((b) => b.type === "button")).toBe(false);
   });
 });
 

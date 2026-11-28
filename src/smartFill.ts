@@ -19,20 +19,26 @@ void AiContentSchema; void AssetBriefSchema; void FillAnswerSchema;
 
 const textual = new Set(["heading", "text", "button", "card"]);
 /** An element the author has not filled yet: empty, or still the template's placeholder text. */
-export function isBlank(n: CanvasNode) {
+export function isBlank(n: CanvasNode, canvas?: CanvasSpec) {
   if (n.locked) return false;
   // An empty frame holds the placeholder graphic (the editor shows it as 空相框).
   if (n.type === "image") return !n.assetId || n.assetId === localAssets[0];
   if (!textual.has(n.type)) return false;
   const t = n.content.trim();
-  return t === "" || templatePlaceholders.has(t);
+  if (t === "") return true;
+  if (!templatePlaceholders.has(t)) return false;
+  // A short button word such as 立即報名 is also what authors really write: it is only a
+  // placeholder while every other text of its section is still the starter's text.
+  if (n.type === "button" && canvas)
+    return canvas.nodes.filter((x) => x.id !== n.id && textual.has(x.type) && (n.groupId ? x.groupId === n.groupId : true)).every((x) => { const v = x.content.trim(); return v === "" || templatePlaceholders.has(v); });
+  return true;
 }
 
 export type Blank = { ref: string; id: string; type: CanvasNode["type"]; budget: number; lines?: number; size: [number, number] };
 /** The blanks the model may fill, with short handles (the model never sees element ids) and a length budget. */
 export function blanksOf(canvas: CanvasSpec): Blank[] {
   const size = (n: CanvasNode) => n.textStyle?.size ?? (n.type === "heading" ? 40 : n.type === "button" ? 16 : 18);
-  return canvas.nodes.filter(isBlank).slice(0, 60).map((n, i) => {
+  return canvas.nodes.filter((n) => isBlank(n, canvas)).slice(0, 60).map((n, i) => {
     const s = size(n);
     // Characters that fit the box: per line (CJK about 1em) times lines (1.6 leading).
     const perLine = Math.max(4, Math.floor(n.width / s)), lines = Math.max(1, Math.floor(n.height / (s * 1.6)));
@@ -123,7 +129,7 @@ export function mergeFill(draft: CanvasSpec, filled: CanvasSpec): CanvasSpec {
   const taken: string[] = [];
   const nodes = draft.nodes.map((n) => {
     const f = from.get(n.id);
-    if (!f || !isBlank(n) || f.type !== n.type) return n;
+    if (!f || !isBlank(n, draft) || f.type !== n.type) return n;
     taken.push(n.id);
     return { ...n, content: f.content };
   });
