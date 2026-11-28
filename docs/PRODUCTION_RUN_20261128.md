@@ -1,31 +1,33 @@
-# 部署最新版（2026-11-28 更新）
+# 部署（GitHub Actions，2026-11-28 起）
 
-**目前 Production：** `8a117b6`（09:17 UTC）。本輪最新版 `c3c6f94` 已建置成功（Worker 編譯通過），但無法從雲端容器上傳：
+不需要在本機執行指令。部署由 `.github/workflows/deploy-pages.yml` 在 GitHub 上完成，沿用既有的 Cloudflare Pages 專案 `sketch2site`，用 Direct Upload 上傳。
 
-- 環境的網路密鑰會把送往 `api.cloudflare.com` 的 `Authorization` 標頭都換成 API 權杖。
-- Pages 上傳檔案（`/pages/assets/check-missing`、`/pages/assets/upload`）要用短期上傳 JWT，被換掉後回 `Authorization failed (8000013)`。
-- 權杖本身有效，也能讀到專案設定。Production 沒有被這次嘗試改動。
+## 一次性設定：GitHub Secrets
 
-在自己的電腦上（已登入 Cloudflare，或設定 `CLOUDFLARE_API_TOKEN`）執行：
+GitHub → 這個 repo → **Settings → Secrets and variables → Actions → New repository secret**，新增兩個：
 
-```bash
-git fetch origin claude/gallant-cerf-2vjpdm && git checkout c3c6f94
-```
+| 名稱 | 內容 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create Token → Custom token。權限只要 **Account → Cloudflare Pages → Edit**；Account Resources 選 sketch2site 所在的帳號。不需要 D1、Workers、DNS 或 Zone 權限。 |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare Dashboard → Workers & Pages 右側的 Account ID。 |
 
-```bash
-npm ci && npm run build
-```
+沒設定時，workflow 只跑測試與建置，部署步驟會略過並顯示警告。
 
-```bash
-npx wrangler@4.20.0 pages deploy dist --project-name sketch2site --branch main
-```
+## 每次推送：測試＋預覽
 
-部署後確認：
+推送到 `claude/gallant-cerf-2vjpdm` 時會自動：安裝依賴 → 秘密掃描 → 單元測試 → 正式建置 → 部署成**預覽**（分支網址，例如 `https://claude-gallant-cerf-2vjpdm.sketch2site.pages.dev`）。Production 不會被推送改動。
 
-- `https://sketch2site.pages.dev/` 回 200。
-- 無痕視窗打開 `https://sketch2site.pages.dev/api/generation/status`，回 `403 OWNER_REQUIRED`。
+## 正式部署：手動觸發
 
-這個指令只上傳靜態檔與 Functions，不會變更 Secrets、D1 綁定或 OWNER_REQUIRED 等設定。
+1. GitHub → **Actions → Deploy to Cloudflare Pages → Run workflow**。
+2. Branch 選 `claude/gallant-cerf-2vjpdm`，target 選 `production`，confirm 填 `deploy production`。
+3. 跑完後在 run 的 Summary 會看到部署的 commit；workflow 會確認 `https://sketch2site.pages.dev/` 回 200，且未登入時 `/api/generation/status` 回 `OWNER_REQUIRED`，否則標記失敗。
+
+想再多一道關卡，可在 **Settings → Environments → production** 加上 Required reviewers，正式部署前就需要你按核准。
+
+## 不會變動的設定
+
+workflow 只上傳 `dist/` 與 `functions/`。Cloudflare 專案裡的 OPENAI_API_KEY 等 Secrets、SKETCH_AI_* 額度設定、D1 綁定、Browser Rendering 設定、擁有者登入（OWNER_REQUIRED）都不會被讀取或修改。不建立新專案、不換網址、不合併分支，也不呼叫付費 AI。
 
 ---
 
