@@ -3,6 +3,9 @@ export const LUNA_MODEL='gpt-6-luna' as const;
 export const LUNA_MAX_INPUT_TOKENS=8192;
 export const LUNA_MAX_OUTPUT_TOKENS=4096;
 export const LUNA_MAX_REQUEST_BYTES=16384;
+// 智慧補全 adds its rules and the fill schema (about 3.5 KB). Same output cap, same per-call
+// reservation rule and the same D1 budget; only the request size limit is larger.
+export const LUNA_FILL_MAX_REQUEST_BYTES=24576;
 export const LUNA_RATES=Object.freeze({input:.10,cachedInput:.01,cacheWrite30m:.125,cacheWrite12h:.25,output:.50});
 // All input is reserved at the worst rate permitted by the pinned 30m cache policy.
 export function reserveLunaMicros(inputTokens:number) {

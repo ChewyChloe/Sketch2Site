@@ -30,7 +30,15 @@ export function mockLayout(intent: Intent): LayoutV1 {
 }
 export const mockProvider: LayoutProvider = {
   async generate(intent) {
-    return { layout: mockLayout(intent), inputTokens: 250, outputTokens: 400 };
+    // 智慧補全 stand-in: fixed Mock copy for each blank the outline lists (not AI writing).
+    const blanks = (outlineOf(intent.canvas) as { fill?: { blanks: { ref: string; type: string }[] } }).fill?.blanks;
+    const words: Record<string, string> = { heading: "Mock 標題：每天一杯", text: "Mock 內文：歡迎坐坐，營業時間［待確認：營業時間］。", button: "看菜單", card: "Mock 卡片\n一句說明" };
+    const fill = blanks && {
+      fill: blanks.filter((b) => b.type !== "image").map((b) => ({ ref: b.ref, text: words[b.type] ?? "Mock", pending: b.type === "text" ? ["hours" as const] : [] })),
+      imageBriefs: blanks.filter((b) => b.type === "image").map((b) => ({ ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的咖啡", style: "photo" as const, direction: "安靜自然", color: "暖木色", light: "側光", material: "木紋", subjectPosition: "right" as const, negativeSpace: "left" as const, ratio: "4:5" as const, crop: "杯子在右三分之一", mobileCrop: "杯子置中", consistency: "同一種光線", avoid: "人物正臉", mustBeReal: true })),
+      siteName: null,
+    };
+    return { layout: mockLayout(intent), ...(fill ? { fill } : {}), inputTokens: 250, outputTokens: 400 };
   },
   // Deterministic stand-in for copy suggestions (test server only).
   async suggestCopy(input) {

@@ -15,6 +15,7 @@ import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WebInspiration } from "./WebInspiration";
+import { FillModeChooser } from "./FillModeChooser";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
 import { requestReferenceStyle } from "./referenceRequest";
 import { useEscapeToClose } from "./useEscape";
@@ -211,6 +212,8 @@ export function BriefPanel({
         <button type="button" className="brief-close" aria-label="關閉" onClick={() => onClose(brief)}><svg className="x-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </div>
       {review ? <>
+        <FillModeChooser draft={draft} mode={brief.mode ?? "faithful"} aiReady={aiReady}
+          onChange={(m) => setBrief((b) => { const { mode: _m, ...rest } = b; return m === "faithful" ? rest : { ...rest, mode: m }; })} />
         <GenerationReview draft={withGenerationBrief(draft, brief)} aiReady={aiReady} savedSite={savedSite} onDraftChange={onDraftChange}
           pendingReferenceAnalysis={aiReady && references.length > 0} />
         {refBusy === "asking" && <p role="status">AI 正在看參考圖…</p>}

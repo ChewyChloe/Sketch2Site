@@ -509,3 +509,15 @@
 - NOT STARTED：Visual Critic 的實際截圖來源、一次性受驗證 patch 與現有 D1 預扣整合。
 - PASS：177 項 ArtPlan、生成、Brief、Pages Worker 相關單元測試。
 - NOT TESTED：桌面／手機實際畫面、獨立匯出、真實 A/B。Production 目前 source 為 8a117b6，匿名 readiness 回 OWNER_REQUIRED。待完整功能及登入後 preflight 驗證再部署並進行核准的真實呼叫。
+
+## 智慧補全 P1（2026-11-28 第五段，付費呼叫 0）
+- DONE：生成方式三選一放在「生成計畫」步驟，預設忠實還原；智慧補全併入原本那一次生成請求，不另外呼叫。自由創作在提議審核（P2）完成前不能選，畫面寫明。
+- DONE：空白判定（空字、範本示意文字、空相框；鎖定與作者文字不算）。模型只看到 b1… 代號、所在區塊與字數上限，看不到元素 ID。
+- DONE：伺服器與瀏覽器用同一個 applyFill 檢查並套用：超出字數、非空白元素、寫出未提供的地址／電話／信箱／價格／時間／日期／連結／評價／得獎／數據一律拒絕；只能用［待確認：…］標示。圖片框只收到圖片需求（用途、畫面、色調、光線、比例、桌機／手機裁切、mustBeReal 等），不放 AI 圖。
+- DONE：接受候選時，AI 文字以一個可復原步驟寫回草稿（只寫入仍空白的元素），來源記在 metadata.aiContent／page.aiContent。上線前檢查列出待確認資訊與「要放你自己的照片」。
+- DONE：素材來源架構：你的照片（可用）、授權圖庫搜尋（Unsplash／Pexels，尚未設定）、AI 生成圖片（尚未核准）；未設定者只列服務、費用、權限與替代做法，不產生假結果。
+- DONE：忠實還原的請求與原本逐位元相同；智慧補全另加規則與 schema，請求上限 24 KB（輸出上限、每次預留與 D1 總額度不變）。
+- PASS：src/smartFill.test.ts 6、server/smartFill.test.ts 4（Mock 伺服器全流程）、tests/smart-fill.spec.ts 1（Mock，非 AI 寫作品質證據）、單元 816/816、generation／web-inspiration／site-check／visual-critic／export E2E 21/21。
+- NOT TESTED：真實 AI 補全文字品質（需付費呼叫，本輪未授權）。
+- PARTIAL：圖片管理既有預覽、替換、裁切、焦點、清空、鎖定、復原；尚缺每張圖的來源／作者／授權欄位與匯出授權清單。
+- NOT STARTED：P2 自由創作（提議區塊的預覽、接受、拒絕、復原、匯出）。

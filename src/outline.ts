@@ -9,6 +9,8 @@ import type { CanvasSpec } from "./spec";
 import { conceptIds, pickableThemes, sectionRoles } from "./pageSpec";
 import { LayoutV2Schema, type LayoutV2 } from "./generation";
 import { smartLayout } from "./smartLayout";
+import { blanksOf } from "./smartFill";
+import { FillAnswerSchema } from "./smartFillSchema";
 
 // Outline-based AI: instead of sending the whole draft, the local planner lays the
 // page out first and the model only sees a short outline (one line per section).
@@ -40,14 +42,20 @@ export const RefineSchema = z
           .strict(),
       )
       .max(20),
+    // 智慧補全 / 自由創作 only: copy for blank elements and briefs for empty picture frames,
+    // checked and applied by trusted code (smartFill.ts). null in 忠實還原.
+    fill: FillAnswerSchema.nullable().optional(),
   })
   .strict();
 export type Refine = z.infer<typeof RefineSchema>;
-export const refineJSONSchema = toJSONSchema(RefineSchema.extend({
+const refineShape = {
   sections: RefineSchema.shape.sections.element.required().array().max(20),
   // Strict structured output: every key present; detail inside art is required there (nullable).
   directions: DirectionSchema.extend({ art: ArtDirectionSchema.extend({ detail: ArtDetailSchema.nullable() }).nullable() }).required().array().length(3),
-}), { target: "draft-7" });
+};
+// 忠實還原 sends the original schema unchanged (no fill key); 智慧補全 adds fill.
+export const refineJSONSchema = toJSONSchema(RefineSchema.omit({ fill: true }).extend(refineShape), { target: "draft-7" });
+export const refineFillJSONSchema = toJSONSchema(RefineSchema.extend({ ...refineShape, fill: FillAnswerSchema.nullable() }), { target: "draft-7" });
 
 const preview = (s: string, n = 24) => (s.length > n ? s.slice(0, n) + "…" : s);
 
@@ -55,7 +63,11 @@ const preview = (s: string, n = 24) => (s.length > n ? s.slice(0, n) + "…" : s
 export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canvas)) {
   const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
   const brief = canvas.metadata.brief;
+  const mode = brief?.mode ?? "faithful";
+  const sectionOf = new Map(plan.sections.flatMap((s, i) => [...s.intro, ...s.items, ...s.outro, ...s.aside].map((item) => [item.sourceId, i] as const)));
   return {
+    // Blanks the model may fill (the first 24, to stay inside the output limit): short handles, the section, the box size and a length budget.
+    ...(mode !== "faithful" ? { fill: { mode, blanks: blanksOf(canvas).slice(0, 24).map(({ id, ...b }) => ({ ...b, section: sectionOf.get(id) ?? null })) } } : {}),
     name: preview(canvas.metadata.name, 40),
     ...(brief ? { brief: { ...brief, style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
     constraints: canvas.constraints,

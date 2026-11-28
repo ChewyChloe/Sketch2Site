@@ -1,4 +1,4 @@
-import type { PageNode, PageSpec } from "./pageSpec";
+import { localAssets, type PageNode, type PageSpec } from "./pageSpec";
 
 // Pre-launch check: plain-language problems a non-designer can fix before publishing.
 // Two passes: one on the page data (works anywhere, also in tests), one on the rendered
@@ -62,6 +62,12 @@ export function checkSite(page: PageSpec): SiteIssue[] {
       if ((n.type === "heading" || n.type === "paragraph" || n.type === "button") && placeholderWords.test(text))
         add({ level: "warn", title: "還有範本文字沒改", advice: "這段看起來是範本的示意文字，換成你自己的內容", targetId: n.id, quote: short(text) });
       if ((n.type === "heading" || n.type === "paragraph" || n.type === "button") && !text) add({ level: "warn", title: "有空白的文字", advice: "填上內容，或把這個元件刪掉", targetId: n.id });
+      // 智慧補全 marks facts it was not given; they must be filled before launch.
+      const pending = [...text.matchAll(/［待確認：([^］]{1,20})］/g)].map((m) => m[1]);
+      if (pending.length) add({ level: "error", title: "還有待確認的資訊", advice: `AI 沒有亂寫，先標成待確認：${pending.join("、")}。換成真的資料，或刪掉這句`, targetId: n.id, quote: short(text) });
+      const brief = page.aiContent?.[n.id]?.brief;
+      if (n.type === "image" && brief && (!n.src || n.src === localAssets[0]))
+        add({ level: "warn", title: brief.mustBeReal ? "這裡要放你自己的照片" : "還缺一張圖片", advice: `需要：${brief.subject}（${brief.ratio}）${brief.mustBeReal ? "。這是真實的商品、店面或人，不能用 AI 圖代替" : ""}`, targetId: n.id });
       if (n.type === "paragraph" && text.length > 320) add({ level: "warn", title: "段落太長", advice: "超過 320 字很難在手機上讀完，拆成兩三段或加小標題", targetId: n.id, quote: short(text) });
       if (n.type === "heading" && text.length > 60) add({ level: "warn", title: "標題太長", advice: "標題超過 60 字，縮短成一句重點，細節放到內文", targetId: n.id, quote: short(text) });
       if (n.effects.length > 2) add({ level: "warn", title: "同一個元件動畫太多", advice: "一個元件留一到兩個動畫，看起來比較穩", targetId: n.id, quote: short(text) });

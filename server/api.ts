@@ -20,6 +20,7 @@ import { ReferenceRequestSchema, styleFromAnswer, type ReferenceRequest } from "
 import {
   prepareIntent,
   materialize,
+  materializeWithFill,
   GenerationError,
   type GenerationCode,
 } from "../src/generation";
@@ -549,7 +550,7 @@ export function createGenerationServer(options: Options = {}) {
         !validUsage(result)
       )
         throw new GenerationError("INVALID_OUTPUT");
-      const page = materialize(request.canvasSpec, result.layout);
+      const { page, fill } = materializeWithFill(request.canvasSpec, result.layout, result.fill);
       const usage = {
         ...account(result),
         latencyMs: Date.now() - started,
@@ -560,6 +561,7 @@ export function createGenerationServer(options: Options = {}) {
         requestId: request.requestId,
         page,
         ...(directions ? { directions } : {}),
+        ...(fill ? { fill } : {}),
         usage,
         mode: options.testMode ? "mock" : "live",
       });

@@ -1,6 +1,7 @@
 import { AskSchema } from "./directions";
 import { commitHistory, undoHistory, redoHistory } from "./history";
 import { z } from "zod";
+import { AiContentSchema, generationModes } from "./smartFillSchema";
 import { imageSource } from "./assetRef";
 import { MotionSchema, bindMotionInput, compatibleMotion, combinationReason, withinMotionBudget } from "./motion";
 import { EvidenceSchema, ReferencePurposesSchema, ReferenceStyleSchema } from "./referenceStyle";
@@ -90,6 +91,8 @@ export const CanvasSchema = z
           taste: z.array(z.string().trim().max(40)).max(4).optional(),
           // Answers asked before generating: references, what to avoid, lightness, the opening.
           ask: AskSchema.optional(),
+          // How free the AI may be with missing material (smartFill.ts); absent means faithful.
+          mode: z.enum(generationModes).optional(),
         }).strict().optional(),
         // Pages of a multi-page site, in order; the first is the home page.
         pages: z.array(z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(30) }).strict()).min(1).max(10).optional(),
@@ -99,6 +102,8 @@ export const CanvasSchema = z
         brand: BrandSchema.optional(),
         // Site navigation (導覽列): style and which headings or pages it lists.
         nav: NavSettingsSchema.optional(),
+        // Where AI-written copy and image briefs came from (smartFill.ts), by element id.
+        aiContent: z.record(z.string().uuid(), AiContentSchema).optional(),
         // Short fingerprint of the draft the current site was built from (siteSync.ts).
         siteBuiltFrom: z.string().regex(/^[0-9a-f]{8}$/).optional(),
         width: z.literal(1440),

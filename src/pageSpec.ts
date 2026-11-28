@@ -1,5 +1,6 @@
 import { ArtPlanSchema, type ArtPlan } from "./artPlan";
 import { SpaceSchema, type Space } from "./designPatch";
+import { AiContentSchema } from "./smartFillSchema";
 import { ComposeSchema, planIds } from "./compositionPlan";
 import { ArtDirectionSchema } from "./artDirectionSchema";
 import { imageSource } from "./assetRef";
@@ -643,6 +644,8 @@ const PageObject = z
     compose: ComposeSchema.optional(),
     // The candidate's art direction (artDirection.ts): type, space, pictures, signature, motion.
     artDirection: ArtDirectionSchema.optional(),
+    // Where AI-written copy and image briefs came from (smartFill.ts), by element id.
+    aiContent: z.record(z.string().uuid(), AiContentSchema).optional(),
     designControl: z.object({ composition: z.literal(true).optional(), style: z.literal(true).optional(), conceptMotion: z.boolean().optional(), layoutConcept: z.enum(conceptIds).nullable().optional(), layoutTheme: z.enum(themeIds).nullable().optional() }).strict().optional(),
     // Interactive extras the author switched on: a pricing builder and a gallery view switch.
     extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional() }).strict().optional(),

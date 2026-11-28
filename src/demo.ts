@@ -7,6 +7,8 @@ import {
 import type { CanvasSpec } from "./spec";
 import { smartLayout } from "./smartLayout";
 export type CandidateResult = Omit<GenerationResponse, "mode"> & {
+  /** 智慧補全: the draft with the AI copy in its blank elements (merged into the draft on accept). */
+  filledDraft?: CanvasSpec;
   mode: GenerationResponse["mode"] | "demo";
 };
 // Explicit local demonstration only. Never a fallback for a failed AI request.

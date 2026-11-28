@@ -2,7 +2,7 @@ import {generationProtocol} from '../src/generationProtocol';
 import {approvedDraft,approvalBase,paidSlots,motionApproved,ownerDraftApproved} from './sitesDraftPolicy';
 import { z } from 'zod';
 import { CanvasSchema } from '../src/spec';
-import { GenerationError, prepareIntent, materialize, type GenerationCode } from '../src/generation';
+import { GenerationError, prepareIntent, materialize, materializeWithFill, type GenerationCode } from '../src/generation';
 import { configFromEnv, pagesMaxCalls } from './config';
 import { openAIProvider, validUsage, type LayoutProvider, type ProviderUsage } from './provider';
 import { PageSchema } from '../src/pageSpec';
@@ -327,11 +327,11 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, timeoutMs);
       })]);
       if (!validUsage(result) || result.inputTokens > inputBound || result.outputTokens > 4096) throw new GenerationError('INVALID_OUTPUT');
-      const page = materialize(payload.canvasSpec, result.layout);
+      const { page, fill } = materializeWithFill(payload.canvasSpec, result.layout, result.fill);
       const estimatedCostUsd=lunaUsageUsd(result);
       if(estimatedCostUsd>reservedMicros/1e6)throw new GenerationError("INVALID_OUTPUT");
       outcome = 'PASS';
-      return json({ requestId: payload.requestId, page, mode: 'live', usage: {
+      return json({ requestId: payload.requestId, page, ...(fill ? { fill } : {}), mode: 'live', usage: {
         inputTokens: result.inputTokens, outputTokens: result.outputTokens,
         cachedInputTokens: result.cachedInputTokens ?? null, reasoningTokens: result.reasoningTokens ?? null,
         latencyMs: Date.now() - started,

@@ -5,6 +5,7 @@ import { DirectionSchema } from "./directions";
 import {structuredGroupMotions} from "./motion";
 import { moodThemes, withFocusFirst } from "./brief";
 import { z } from "zod";
+import { applyFill, FillAnswerSchema } from "./smartFill";
 import { CanvasSchema, type CanvasSpec, type CanvasNode } from "./spec";
 import {
   PageSchema,
@@ -558,8 +559,36 @@ export const GenerationResponseSchema = z
     page: PageSchema,
     // Three directions to compare; without them the browser works out three itself.
     directions: z.array(DirectionSchema).length(3).optional(),
+    // 智慧補全: the checked answer (the browser re-applies it to verify the site), what was applied
+    // and what was refused, with a site name suggestion.
+    fill: z.object({
+      answer: FillAnswerSchema,
+      applied: z.array(z.string().uuid()).max(60),
+      rejected: z.array(z.object({ ref: z.string().max(8), reason: z.string().max(80) }).strict()).max(60),
+      siteName: z.string().max(30).optional(),
+    }).strict().optional(),
     usage: UsageSchema,
     mode: z.enum(["mock", "live"]),
   })
   .strict();
 export type GenerationResponse = z.infer<typeof GenerationResponseSchema>;
+
+/**
+ * 智慧補全 on the trusted side: applies the model's fill to blank elements of the draft (in the
+ * draft's mode; 忠實還原 changes nothing), then lays out that filled draft. Returns the site with
+ * page.aiContent and the fill summary the response carries.
+ */
+export function materializeWithFill(canvasInput: unknown, layout: unknown, fill: unknown) {
+  const { canvas } = prepareIntent(canvasInput);
+  const mode = canvas.metadata.brief?.mode ?? "faithful";
+  const answer = fill === undefined || fill === null ? undefined : FillAnswerSchema.safeParse(fill);
+  if (answer && !answer.success) throw new GenerationError("INVALID_OUTPUT");
+  const filled = applyFill(canvas, answer?.data, mode);
+  let page = materialize(filled.canvas, layout);
+  const ai = filled.canvas.metadata.aiContent;
+  if (ai && filled.applied.length) page = { ...page, aiContent: Object.fromEntries(Object.entries(ai).filter(([id]) => filled.applied.includes(id))) };
+  return {
+    page, canvas: filled.canvas,
+    ...(answer?.data && filled.applied.length + filled.rejected.length ? { fill: { answer: answer.data, applied: filled.applied, rejected: filled.rejected.map((r) => ({ ref: r.ref, reason: r.reason.slice(0, 80) })), ...(filled.siteName ? { siteName: filled.siteName } : {}) } } : {}),
+  };
+}

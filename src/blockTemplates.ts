@@ -178,3 +178,6 @@ export function createBlock(spec: CanvasSpec, id: BlockTemplateId): { nodes: Can
   for (const n of nodes) if (n.type === "button") n.href = "#" + heading.id;
   return { nodes, height };
 }
+
+/** Every placeholder text the starter sections put on the canvas (smartFill treats these as blank). */
+export const templatePlaceholders: ReadonlySet<string> = new Set(Object.values(templates).flatMap((t) => t.parts.filter((p) => p[0] !== "image").map((p) => p[1].trim())));

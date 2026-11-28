@@ -9,6 +9,7 @@ import {
 } from "./generation";
 import type { CanvasSpec } from "./spec";
 import { draftSnapshot } from "./draftSnapshot";
+import { applyFill } from "./smartFill";
 export async function requestGeneration(
   canvasSpec: CanvasSpec,
   signal: AbortSignal,
@@ -73,6 +74,15 @@ export async function requestGeneration(
   const result = GenerationResponseSchema.safeParse(data);
   if (!result.success || result.data.requestId !== requestId)
     throw new GenerationError("INVALID_OUTPUT");
+  // 智慧補全: apply the same checked fill to the same draft, so the site is verified against
+  // the draft as filled and the editor can show the AI copy in place.
+  const fill = result.data.fill;
+  if (fill) {
+    const filled = applyFill(canvasSpec, fill.answer, canvasSpec.metadata.brief?.mode ?? "faithful");
+    if (filled.applied.join() !== fill.applied.join()) throw new GenerationError("INVALID_OUTPUT");
+    verifyPreservation(filled.canvas, result.data.page);
+    return { ...result.data, filledDraft: filled.canvas };
+  }
   verifyPreservation(canvasSpec, result.data.page);
   return result.data;
 }

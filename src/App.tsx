@@ -60,6 +60,8 @@ import { briefSentence, emptyBrief, type Brief } from "./brief";
 import { listProjects, openProject, createProject, renameProject, duplicateProject, deleteProject, projectSwitch, type ProjectSummary } from "./projects";
 import type { PageSpec } from "./pageSpec";
 import { localAssets } from "./pageSpec";
+import { mergeFill } from "./smartFill";
+import { ImageBriefCard } from "./ImageBriefCard";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
 import { type CandidateResult } from "./demo";
 import { createSiteCandidate } from "./siteGeneration";
@@ -410,7 +412,12 @@ export default function App() {
       );
       if (result.ok) {
         // Remember which draft the site was built from (no undo step for this bookkeeping).
-        setHistory((h) => ({ ...h, present: markSiteBuilt(h.present) }));
+        // AI copy for blanks (智慧補全) joins the draft as one undoable step.
+        const filled = candidate.result.filledDraft;
+        setHistory((h) => {
+          const merged = filled ? mergeFill(h.present, filled) : h.present;
+          return merged === h.present ? { ...h, present: markSiteBuilt(h.present) } : commit(h, markSiteBuilt(merged));
+        });
         setSyncSaves((n) => n + 1);
         setCandidate(null);
       } else
@@ -1385,6 +1392,9 @@ node ? (
                         <button type="button" aria-label="刪除元件" title="刪除" onClick={remove}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></button>
                       </div>
                     </div>
+                    {node.type === "image" && spec.metadata.aiContent?.[node.id]?.brief && !isPhoto(node) && (
+                      <ImageBriefCard brief={spec.metadata.aiContent[node.id].brief!} onPickPhoto={() => { imageTarget.current = node.id; imageInput.current?.click(); }} />
+                    )}
                     {node.type === "image" && (
                       <InspectorSection id="photo" title="照片">
                       <FrameControls
