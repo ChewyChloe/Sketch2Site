@@ -1,6 +1,12 @@
 import { designCases } from "./designCases";
 import { describeTaste } from "./preferences";
 /** Learned taste (this device) goes into the generation summary, not only the candidate order. */
+/** The draft in a few counted words for the search (no page text leaves the browser here). */
+const draftContent = (draft: CanvasSpec) => {
+  const n = (t: string) => draft.nodes.filter((x) => x.type === t).length;
+  const photos = draft.nodes.filter((x) => x.type === "image" && x.assetId).length, empty = n("image") - photos;
+  return `${n("heading")} 個標題、${n("text")} 段文字、${photos} 張照片${empty ? `、${empty} 個空圖片框` : ""}、${n("button")} 個按鈕`.slice(0, 120);
+};
 const withTaste = <T extends object>(b: T): T => { const taste = describeTaste().slice(0, 4); return taste.length ? { ...b, taste } : b; };
 const likeLabels = { layout: "構圖", type: "字體", color: "配色", space: "留白", photo: "照片處理", motion: "動態" } as const;
 import { retrieveDesignCases, searchDesignCases } from "./designRetrieval";
@@ -420,7 +426,14 @@ export function BriefPanel({
         </section>
       </details>
       <WebInspiration
-        query={{ purpose: brief.purpose.slice(0, 20), audience: brief.audience.slice(0, 20), mood: brief.mood.slice(0, 20), ...(brief.note.trim() ? { note: brief.note.trim().slice(0, 100) } : {}) }}
+        query={{
+          purpose: brief.purpose.slice(0, 20), audience: brief.audience.slice(0, 20), mood: brief.mood.slice(0, 20),
+          ...(brief.note.trim() ? { note: brief.note.trim().slice(0, 100) } : {}),
+          // What the draft holds, in counts only (never its text), and the learned taste.
+          content: draftContent(draft),
+          ...(brief.mood ? { personality: brief.mood.slice(0, 40) } : {}),
+          ...(describeTaste().length ? { taste: describeTaste().slice(0, 4).map((t) => t.slice(0, 40)) } : {}),
+        }}
         aiReady={aiReady}
         hints={brief.inspiration}
         onHints={(inspiration) => setBrief((b) => ({ ...b, inspiration }))}

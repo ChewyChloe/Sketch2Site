@@ -1,22 +1,55 @@
 import { robotsAllows, safeUrl } from "../src/inspiration";
+import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/designSources";
 
-// Screenshots of the found pages (MengTo/Skills stitched-full-page-capture, MIT, adapted):
-// warm the page by scrolling once so lazy media and reveals mount, go back to the top, then
-// take settled viewport shots (about 2 s after each scroll) and stitch them. Only the first two
-// screens are kept: enough to read composition, type and space, small enough to send.
-// Before any capture the site's robots.txt is read; a page disallowed for all agents is skipped.
-// One page per site, public home or gallery pages only, nothing is stored on the server.
+// Screenshots of the found pages (MengTo/Skills stitched-full-page-capture, MIT, adapted): warm
+// the page by scrolling once so lazy media and reveals mount, go back to the top, then take settled
+// viewport shots (about 2 s after each scroll) and stitch them; at desktop width and at phone width.
+// Before any capture the site's robots.txt is read (groups for OpenAI's agents first, since the
+// pictures go to OpenAI for analysis). A gallery entry or case study is followed to the real site
+// it shows, through the page's own "visit site" link; when that fails the gallery page itself is
+// captured and labelled as such. Nothing is stored on the server.
 
-export type Capture = { url: string; jpeg: string } | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" };
+export type Capture =
+  | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string }
+  | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" };
 
 async function allowed(url: URL, fetchImpl: typeof fetch) {
   try {
     const r = await fetchImpl(new URL("/robots.txt", url.origin), { signal: AbortSignal.timeout(8000), redirect: "follow" });
-    if (!r.ok) return true; // no robots.txt: nothing disallowed
-    return robotsAllows((await r.text()).slice(0, 50000), url.pathname);
+    if (r.status === 404 || r.status === 410) return true; // no robots.txt: nothing disallowed
+    if (!r.ok) return false;
+    return robotsAllows((await r.text()).slice(0, 100000), url.pathname);
   } catch {
-    return true;
+    return false; // unreadable robots.txt: skip rather than guess
   }
+}
+
+/**
+ * The real site a gallery entry or case study points at, read from the page's own links (the
+ * page is fetched only when its robots.txt allows it). Undefined when it names none.
+ */
+export async function resolveWork(url: URL, fetchImpl: typeof fetch = fetch): Promise<URL | undefined> {
+  const kind = classifyEvidence(url.toString());
+  if (kind !== "gallery-entry" && kind !== "case-study") return undefined;
+  if (!(await allowed(url, fetchImpl))) return undefined;
+  try {
+    const r = await fetchImpl(url, { signal: AbortSignal.timeout(12000), redirect: "follow" });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return undefined;
+    const html = (await r.text()).slice(0, 1_500_000);
+    const links = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]{0,300}?)<\/a>/gi)].map((m) => ({ href: m[1], text: m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }));
+    const work = resolveWorkUrl(url.toString(), links);
+    return work ? safeUrl(new URL(work, url).toString()) ?? undefined : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Which page to capture: the real site when the address is a gallery entry or case study. */
+async function target(raw: string, fetchImpl: typeof fetch) {
+  const url = safeUrl(raw);
+  if (!url) return null;
+  const work = await resolveWork(url, fetchImpl);
+  return work ? { url: work, evidence: "work-site" as EvidenceType } : { url, evidence: classifyEvidence(url.toString()) };
 }
 
 /** A public name that resolves to a private or local address is refused (no reaching the local network). */
@@ -36,45 +69,54 @@ async function publicHost(host: string) {
 
 /** Local development: Playwright Chromium in this environment. */
 export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch = fetch): Promise<Capture> {
-  const url = safeUrl(raw);
-  if (!url) return { url: raw, skipped: "unsafe" };
+  const t = await target(raw, fetchImpl);
+  if (!t) return { url: raw, skipped: "unsafe" };
+  const url = t.url;
   if (!process.env.HTTPS_PROXY && !(await publicHost(url.hostname))) return { url: raw, skipped: "unsafe" };
   if (!(await allowed(url, fetchImpl))) return { url: raw, skipped: "robots" };
   const { chromium } = await import("playwright");
   // Use the environment's outbound proxy when there is one (the browser does not read HTTPS_PROXY itself).
   const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-    try {
-      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 25000 });
-    } catch {
-      return { url: raw, skipped: "unreachable" };
-    }
-    // Warm: scroll through once so lazy content and reveals mount, then back to the top.
-    await page.evaluate(async () => {
-      for (let y = 0; y < Math.min(document.body.scrollHeight, 6000); y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 250)); }
-      window.scrollTo(0, 0);
-    });
-    const shots: Buffer[] = [];
-    for (const y of [0, 850]) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await page.waitForTimeout(2000);
-      shots.push(await page.screenshot({ type: "png" }));
-    }
-    // Stitch and shrink in the browser (no image library); reject a nearly blank result.
-    const out = await page.evaluate(async (pngs) => {
-      const imgs = await Promise.all(pngs.map((b64) => new Promise<HTMLImageElement>((res) => { const i = new Image(); i.onload = () => res(i); i.src = "data:image/png;base64," + b64; })));
-      const w = 768, scale = w / imgs[0].width, h = Math.round(imgs.reduce((n, i) => n + i.height, 0) * scale);
-      const c = document.createElement("canvas"); c.width = w; c.height = h;
-      const ctx = c.getContext("2d")!; let y = 0;
-      for (const i of imgs) { ctx.drawImage(i, 0, y, w, i.height * scale); y += i.height * scale; }
-      const d = ctx.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, n = 0;
-      for (let k = 0; k < d.length; k += 64) { const v = (d[k] + d[k + 1] + d[k + 2]) / 3; sum += v; sq += v * v; n++; }
-      const sd = Math.sqrt(sq / n - (sum / n) ** 2);
-      return { jpeg: c.toDataURL("image/jpeg", 0.72), sd };
-    }, shots.map((b) => b.toString("base64")));
-    if (out.sd < 6) return { url: raw, skipped: "blank" };
-    return { url: url.toString(), jpeg: out.jpeg };
+    const shoot = async (width: number, height: number, mobile: boolean) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+      const page = await ctx.newPage();
+      try {
+        try { await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 25000 }); } catch { return null; }
+        await page.waitForTimeout(2500);
+        // Warm: scroll through once so lazy content and reveals mount, then back to the top.
+        await page.evaluate(async () => {
+          for (let y = 0; y < Math.min(document.body.scrollHeight, 6000); y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 220)); }
+          window.scrollTo(0, 0);
+        });
+        const shots: Buffer[] = [];
+        for (const [i, y] of [0, height - 50].entries()) {
+          await page.evaluate((top) => window.scrollTo(0, top), y);
+          await page.waitForTimeout(2000);
+          // Fixed bars only once, on the first screen.
+          if (i === 1) await page.evaluate(() => { for (const e of document.querySelectorAll<HTMLElement>("body *")) { const p = getComputedStyle(e).position; if (p === "fixed" || p === "sticky") e.style.setProperty("visibility", "hidden", "important"); } });
+          shots.push(await page.screenshot({ type: "png" }));
+        }
+        // Stitch and shrink in the browser (no image library); reject a nearly blank result.
+        return await page.evaluate(async ([pngs, outW]) => {
+          const imgs = await Promise.all((pngs as string[]).map((b64) => new Promise<HTMLImageElement>((res) => { const i = new Image(); i.onload = () => res(i); i.src = "data:image/png;base64," + b64; })));
+          const w = outW as number, scale = w / imgs[0].width, h = Math.round(imgs.reduce((n, i) => n + i.height, 0) * scale);
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          const ctx2 = c.getContext("2d")!; let y = 0;
+          for (const i of imgs) { ctx2.drawImage(i, 0, y, w, i.height * scale); y += i.height * scale; }
+          const d = ctx2.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, n = 0;
+          for (let k = 0; k < d.length; k += 64) { const v = (d[k] + d[k + 1] + d[k + 2]) / 3; sum += v; sq += v * v; n++; }
+          return { jpeg: c.toDataURL("image/jpeg", 0.72), sd: Math.sqrt(sq / n - (sum / n) ** 2) };
+        }, [shots.map((b) => b.toString("base64")), mobile ? 360 : 768] as const);
+      } finally {
+        await ctx.close();
+      }
+    };
+    const desktop = await shoot(1440, 900, false);
+    if (!desktop) return { url: raw, skipped: "unreachable" };
+    if (desktop.sd < 6) return { url: raw, skipped: "blank" };
+    const phone = await shoot(390, 844, true);
+    return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop.jpeg, ...(phone && phone.sd >= 6 ? { phone: phone.jpeg } : {}) };
   } finally {
     await browser.close();
   }
@@ -85,20 +127,27 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
  * Needs CF_ACCOUNT_ID and a token with Browser Rendering permission (CF_BROWSER_TOKEN).
  */
 export async function captureWithBrowserRendering(raw: string, env: { CF_ACCOUNT_ID?: string; CF_BROWSER_TOKEN?: string }, fetchImpl: typeof fetch = fetch): Promise<Capture> {
-  const url = safeUrl(raw);
-  if (!url) return { url: raw, skipped: "unsafe" };
+  const t = await target(raw, fetchImpl);
+  if (!t) return { url: raw, skipped: "unsafe" };
   if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return { url: raw, skipped: "unreachable" };
+  const url = t.url;
   if (!(await allowed(url, fetchImpl))) return { url: raw, skipped: "robots" };
-  const r = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/browser-rendering/screenshot`, {
-    method: "POST",
-    signal: AbortSignal.timeout(30000),
-    headers: { Authorization: `Bearer ${env.CF_BROWSER_TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ url: url.toString(), viewport: { width: 1440, height: 1750 }, gotoOptions: { waitUntil: "networkidle2", timeout: 25000 }, screenshotOptions: { type: "jpeg", quality: 60 } }),
-  });
-  if (!r.ok || !(r.headers.get("content-type") ?? "").includes("image")) return { url: raw, skipped: "unreachable" };
-  const bytes = new Uint8Array(await r.arrayBuffer());
-  if (bytes.length < 4000) return { url: raw, skipped: "blank" };
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { url: url.toString(), jpeg: "data:image/jpeg;base64," + btoa(bin) };
+  const shot = async (width: number, height: number, mobile: boolean) => {
+    const r = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID!)}/browser-rendering/screenshot`, {
+      method: "POST",
+      signal: AbortSignal.timeout(30000),
+      headers: { Authorization: `Bearer ${env.CF_BROWSER_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url.toString(), viewport: { width, height, ...(mobile ? { isMobile: true, hasTouch: true } : {}) }, gotoOptions: { waitUntil: "networkidle2", timeout: 25000 }, screenshotOptions: { type: "jpeg", quality: 60 } }),
+    });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").includes("image")) return null;
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes.length < 4000) return null;
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return "data:image/jpeg;base64," + btoa(bin);
+  };
+  const desktop = await shot(1440, 1750, false);
+  if (!desktop) return { url: raw, skipped: "unreachable" };
+  const phone = await shot(390, 1688, true);
+  return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop, ...(phone ? { phone } : {}) };
 }

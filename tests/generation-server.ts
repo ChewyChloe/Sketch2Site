@@ -12,5 +12,5 @@ createGenerationServer({
   maxCalls: 1000,
   maxPerMinute: 1000,
   budgetUsd: 100,
-  capture: async (url) => (url.includes("studio-three") ? { url, skipped: "robots" as const } : { url, jpeg: shot }),
+  capture: async (url) => (url.includes("studio-three") ? { url, skipped: "robots" as const } : { url, capturedUrl: url, evidence: "work-site" as const, jpeg: shot, phone: shot }),
 }).listen(8788, "127.0.0.1");

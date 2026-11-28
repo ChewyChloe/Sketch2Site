@@ -76,3 +76,15 @@ export const designChoices = {
   ornament: artDetailValues.ornament, rhythm: artDetailValues.rhythm, mark: artDetailValues.mark,
   typeSystem: ArtLinesSchema.shape.typeSystem.unwrap().options, hero: heroLayouts, gallery: galleryLayouts, features: featureLayouts,
 } as const;
+
+/** Design settings a reference or the critic may name: kind and value, checked by trusted code. */
+export const designParamKinds = ["photo", "crop", "scale", "mobile", "ornament", "rhythm", "mark", "typeSystem", "hero", "gallery", "features"] as const;
+export type DesignParamKind = (typeof designParamKinds)[number];
+export const designParamValues = [...new Set<string>(designParamKinds.flatMap((k) => designChoices[k] as readonly string[]))] as [string, ...string[]];
+export const validParam = (kind: DesignParamKind, value: string) => (designChoices[kind] as readonly string[]).includes(value);
+/** The design patch payload that sets one setting. */
+export function paramPayload(kind: DesignParamKind, value: string): DesignPayload {
+  if (kind === "typeSystem") return { art: { typeSystem: value as never } };
+  if (kind === "hero" || kind === "gallery" || kind === "features") return { compose: { [kind]: value } };
+  return { detail: { [kind]: value } };
+}

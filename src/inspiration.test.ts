@@ -6,12 +6,13 @@ const serif: CaseAnalysis = { ...base, n: 2, relevance: 3, typeFamily: "serif", 
 
 describe("web inspiration", () => {
   it("keeps only addresses the search tool cited, without duplicates", () => {
+    const e = { evidence: "work-site" as const, workUrl: null, angle: "same-industry" as const };
     const answer = { keywords: ["cafe website"], cases: [
-      { url: "https://a.example.com/work/cafe", title: "Cafe A", why: "好" },
-      { url: "https://invented.example.org/", title: "Made up", why: "假" },
-      { url: "https://b.example.net/", title: "Cafe B", why: "好" },
-      { url: "https://a.example.com/other", title: "Cafe A again", why: "重複站" },
-      { url: "https://c.example.io/x", title: "cafe-a", why: "重複標題" },
+      { url: "https://a.example.com/work/cafe", title: "Cafe A", why: "好", ...e },
+      { url: "https://invented.example.org/", title: "Made up", why: "假", ...e },
+      { url: "https://b.example.net/", title: "Cafe B", why: "好", ...e },
+      { url: "https://a.example.com/other", title: "Cafe A again", why: "重複站", ...e },
+      { url: "https://c.example.io/x", title: "cafe-a", why: "重複標題", ...e },
     ] };
     const cited = ["https://a.example.com/work/cafe", "https://b.example.net/blog/post", "https://c.example.io/x", "https://a.example.com/other"];
     const out = verifiedCases(answer, cited);

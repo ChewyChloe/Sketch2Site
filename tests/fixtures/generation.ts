@@ -42,9 +42,9 @@ export const mockProvider: LayoutProvider = {
     return {
       keywords: ["neighborhood cafe website", "coffee roaster web design"],
       cases: [
-        { url: "https://cafe-one.example.com/", title: "Cafe One", why: "安靜的照片與窄欄", host: "cafe-one.example.com" },
-        { url: "https://roaster-two.example.net/work", title: "Roaster Two", why: "大字與單色", host: "roaster-two.example.net" },
-        { url: "https://studio-three.example.org/", title: "Studio Three", why: "雜誌式排版", host: "studio-three.example.org" },
+        { url: "https://cafe-one.example.com/", title: "Cafe One", why: "安靜的照片與窄欄", host: "cafe-one.example.com", evidence: "work-site" as const, angle: "same-industry" as const },
+        { url: "https://roaster-two.example.net/work", title: "Roaster Two", why: "大字與單色", host: "roaster-two.example.net", evidence: "work-site" as const, angle: "cross-industry" as const },
+        { url: "https://studio-three.example.org/", title: "Studio Three", why: "雜誌式排版", host: "studio-three.example.org", evidence: "studio-site" as const, angle: "same-industry" as const },
       ],
       searchCalls: 1, inputTokens: 900, outputTokens: 200,
     };
@@ -55,7 +55,15 @@ export const mockProvider: LayoutProvider = {
       { composition: "type-led", focal: "headline", typeFamily: "sans", typeScale: "huge", space: "dense", colorMode: "mono", lightness: "dark", imageRatio: "portrait", interaction: ["marquee"], pattern: "超大字壓住版面" },
       { composition: "split-image-right", focal: "photo", typeFamily: "serif", typeScale: "large", space: "balanced", colorMode: "duo", lightness: "light", imageRatio: "landscape", interaction: ["none-visible"], pattern: "左文右圖穩定好讀" },
     ] as const;
-    return { cases: images.map((im, i) => ({ n: im.n, relevance: 3 - (i % 2), ...looks[i % 3], interaction: [...looks[i % 3].interaction] })), inputTokens: 600, outputTokens: 300 };
+    const q = { composition: 4, focal: 4, typography: 3, imagery: 4, whitespace: 4, colorMaterial: 3, brand: 3, rhythm: 3, interaction: 2, mobile: 3 };
+    const principles = [
+      [{ text: "照片保留原色讓食物有質感", why: "原色保留材質與食欲感", when: "商品或食物照片", whenNot: "抽象或人像藝術照", dimension: "imageRatio" as const, param: { kind: "photo" as const, value: "natural" } }],
+      [{ text: "超大黑體字壓住版面", why: "字本身就是視覺重心", when: "標語短、品牌個性強", whenNot: "文字很多的頁面", dimension: "type" as const, param: { kind: "scale" as const, value: "poster" } }],
+      [{ text: "直書標籤配商品特寫", why: "日系質感", when: "日系品牌", whenNot: "英文為主的網站", dimension: "ornament" as const, param: null }],
+    ];
+    // One answer per case (a case may come as a desktop and a phone picture).
+    const cases = [...new Set(images.map((im) => im.n))];
+    return { cases: cases.map((n, i) => ({ n, relevance: 3 - (i % 2), ...looks[i % 3], interaction: [...looks[i % 3].interaction], quality: q, principles: principles[i % 3] })), inputTokens: 600, outputTokens: 300 };
   },
   async critique(_image, page) {
     const [hero, second] = page.sections;

@@ -510,7 +510,9 @@ describe('web inspiration and AI critic on Sites (mock only)', () => {
    expect(shots[0].jpeg).toMatch(/^data:image\/jpeg;base64,/);
    expect(shots[1].skipped).toBe('robots');
    expect(shots[2].skipped).toBe('unsafe');
-   expect(seen.filter((u) => u.includes('browser-rendering'))).toHaveLength(1);
+   // One site captured: a desktop and a phone picture.
+   expect(seen.filter((u) => u.includes('browser-rendering'))).toHaveLength(2);
+   expect((shots[0] as { phone?: string }).phone).toMatch(/^data:image\/jpeg;base64,/);
    expect(seen.some((u) => u.includes('localhost'))).toBe(false);
   } finally { vi.unstubAllGlobals(); }
   expect(critique).not.toHaveBeenCalled();

@@ -1189,6 +1189,27 @@ body{background:var(--neo-cream)}
 .web-inspiration { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1.5px solid #0d0e11; border-radius: 16px; background: #fff; }
 .web-inspiration-go { justify-self: start; min-height: 40px; padding: 0 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #10e560; font: inherit; font-weight: 800; cursor: pointer; }
 .web-inspiration-go:disabled { background: #eceae2; color: #6b6963; cursor: not-allowed; }
+.web-inspiration-paste { display: flex; gap: 8px; }
+.web-inspiration-paste input { flex: 1; min-width: 0; min-height: 36px; padding: 0 12px; border: 1.5px solid #0d0e11; border-radius: 999px; font: inherit; font-size: 13px; }
+.web-inspiration-paste button, .web-inspiration-actions > button:not(.web-inspiration-go) { min-height: 36px; padding: 0 14px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.web-inspiration-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.web-inspiration-pasted { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.web-inspiration-pasted li { display: flex; gap: 8px; align-items: center; padding: 4px 10px; border: 1px solid #d9d7cf; border-radius: 10px; }
+.web-inspiration-pasted span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.web-inspiration-pasted button { border: 0; background: none; cursor: pointer; font-size: 16px; }
+.web-inspiration-interaction { display: grid; gap: 6px; padding: 10px 12px; border: 1.5px dashed #0d0e11; border-radius: 12px; font-size: 13px; }
+.web-inspiration-interaction p { margin: 0; }
+.web-inspiration-interaction label { display: flex; gap: 8px; align-items: center; }
+.web-inspiration-interaction select { min-height: 30px; border: 1.5px solid #0d0e11; border-radius: 8px; font: inherit; }
+.web-inspiration-interaction ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.web-inspiration-interaction li small { display: block; color: #55534d; }
+.web-inspiration-gap { color: #a23b12; font-weight: 700; }
+.web-inspiration-shots { display: grid; grid-template-columns: 1fr 34%; gap: 6px; align-items: start; }
+.web-inspiration-board .web-inspiration-shots img.phone { aspect-ratio: 9 / 16; }
+.web-inspiration-principles { display: grid; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.web-inspiration-principles li { display: grid; gap: 2px; padding: 6px 8px; border-left: 3px solid #10e560; background: #f6f6f1; border-radius: 0 8px 8px 0; font-size: 12.5px; }
+.web-inspiration-quality summary { cursor: pointer; font-size: 12px; color: #55534d; }
+.web-inspiration-quality ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin: 4px 0; padding: 0; list-style: none; font-size: 12px; }
 .web-inspiration-keywords { margin: 0; font-size: 12px; color: #55534d; }
 .web-inspiration-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .web-inspiration-board li { display: grid; gap: 8px; align-content: start; padding: 10px; border: 1.5px solid #0d0e11; border-radius: 14px; background: #fff; }

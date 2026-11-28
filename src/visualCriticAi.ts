@@ -2,7 +2,7 @@ import { z } from "zod";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import type { CriticFinding, CriticResult } from "./visualCritic";
 import { InspirationHintsSchema } from "./inspiration";
-import { designChoices, type DesignPayload } from "./designPatch";
+import { designChoices, designParamKinds, designParamValues, paramPayload, type DesignParamKind } from "./designPatch";
 import type { Patch } from "./patch";
 import type { FixProbe } from "./visualCritic";
 
@@ -25,8 +25,8 @@ export const adviceKinds = ["photo-treatment", "type-system", "composition", "co
 
 // Page-level kinds change the art direction or composition; node-level kinds change one part.
 export const designFixKinds = ["photo", "crop", "scale", "mobile", "ornament", "rhythm", "mark", "typeSystem", "hero", "gallery", "features", "section-space", "inner-space"] as const;
-const pageKinds = { photo: designChoices.photo, crop: designChoices.crop, scale: designChoices.scale, mobile: designChoices.mobile, ornament: designChoices.ornament, rhythm: designChoices.rhythm, mark: designChoices.mark, typeSystem: designChoices.typeSystem, hero: designChoices.hero, gallery: designChoices.gallery, features: designChoices.features } as const;
-export const designFixValues = [...new Set<string>([...Object.values(pageKinds).flat(), "tighter", "looser"])] as [string, ...string[]];
+const pageKinds = Object.fromEntries(designParamKinds.map((k) => [k, designChoices[k]])) as { [K in DesignParamKind]: (typeof designChoices)[K] };
+export const designFixValues = [...new Set<string>([...designParamValues, "tighter", "looser"])] as [string, ...string[]];
 const score = z.object({ score: z.number().int().min(1).max(5), note: z.string().trim().min(2).max(80) }).strict();
 export const CriticAnswerSchema = z.object({
   overall: z.string().trim().min(2).max(120),
@@ -131,10 +131,7 @@ function designFixPatch(page: PageSpec, f: NonNullable<CriticAnswer["designFixes
   }
   const allowed = pageKinds[f.kind] as readonly string[];
   if (!allowed.includes(f.value)) return null;
-  let payload: DesignPayload;
-  if (f.kind === "typeSystem") payload = { art: { typeSystem: f.value as never } };
-  else if (f.kind === "hero" || f.kind === "gallery" || f.kind === "features") payload = { compose: { [f.kind]: f.value } };
-  else payload = { detail: { [f.kind]: f.value } };
+  const payload = paramPayload(f.kind, f.value);
   if ((payload.art || payload.detail) && !page.artDirection) return null;
   const probe: FixProbe = f.kind === "photo" ? { kind: "photo", treatment: f.value } : f.kind === "typeSystem" ? { kind: "font", serif: f.value === "editorial-serif" } : { kind: "root", attr: rootAttr[f.kind]!, value: f.value };
   return { patch: { operation: "set-design", targetId: anchor.id, payload } as Patch, probe };
