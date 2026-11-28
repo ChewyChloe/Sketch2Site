@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { CanvasSchema } from '../src/spec';
 import { GenerationError, prepareIntent, materialize, type GenerationCode } from '../src/generation';
 import { configFromEnv, pagesMaxCalls } from './config';
-import { openAIProvider, validUsage, type LayoutProvider } from './provider';
+import { openAIProvider, validUsage, type LayoutProvider, type ProviderUsage } from './provider';
+import { PageSchema } from '../src/pageSpec';
+import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
+import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
+import { captureWithBrowserRendering } from './inspirationCapture';
 import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 import {exactInputProof} from './sitesPreflight';
@@ -73,6 +77,37 @@ function config(env: SitesEnv, now: number, pages: boolean) {
     Number.isFinite(expires) && expires > now && expires - now <= 3600000;
   return { ...c, budgetMicros, ready };
 }
+/** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
+const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
+const extraPaths = new Set(['/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse']);
+async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return false;
+  const matches = await Promise.all([day, day - 1].map(async d => {
+    const expected = await csrf(key, user, origin, d);
+    let difference = 0; for (let i = 0; i < 64; i++) difference |= expected.charCodeAt(i) ^ token.charCodeAt(i);
+    return difference === 0;
+  }));
+  return matches.some(Boolean);
+}
+/** A JSON body of at most `max` bytes, read as a stream (the declared length is not trusted). */
+async function readJson(request: Request, max: number): Promise<unknown> {
+  if (request.headers.get('content-type') !== 'application/json' || Number(request.headers.get('content-length') ?? 0) > max) throw new GenerationError('INVALID_INPUT');
+  const reader = request.body?.getReader();
+  if (!reader) throw new GenerationError('INVALID_INPUT');
+  const chunks: Uint8Array[] = []; let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > max) { await reader.cancel(); throw new GenerationError('INVALID_INPUT'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(length); let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+}
 async function readBody(request: Request) {
   if (request.headers.get('content-type') !== 'application/json' || Number(request.headers.get('content-length') ?? 0) > 32768) throw new GenerationError('INVALID_INPUT');
   const reader = request.body?.getReader();
@@ -129,6 +164,93 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
     if (request.method === 'GET' && url.pathname === '/api/generation/check') {
       if (!c.apiKey) return fail('NOT_CONFIGURED',503);
       return json({csrfToken:await csrf(c.apiKey,user,url.origin,day),protocol:generationProtocol});
+    }
+    // Web inspiration and the AI Visual Critic: same owner, origin, CSRF, test window and paid-slot
+    // ledger as generation. Each paid step claims one slot atomically before the provider is called;
+    // a slot is never refunded. The capture step is free of AI but needs Browser Rendering.
+    if (request.method === 'POST' && extraPaths.has(url.pathname)) {
+      if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
+      if (!c.ready || !c.apiKey) return fail('NOT_CONFIGURED', 503);
+      if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
+      let body: unknown;
+      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' ? 2500000 : url.pathname === '/api/generation/critic' ? 1250000 : 32768); }
+      catch { return fail('INVALID_INPUT', 400); }
+      if (url.pathname === '/api/generation/inspiration/capture') {
+        const parsed = InspirationCaptureRequestSchema.safeParse(body);
+        if (!parsed.success) return fail('INVALID_INPUT', 400);
+        if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return fail('NOT_CONFIGURED', 503);
+        const shots = [];
+        for (const u of parsed.data.urls) shots.push(await captureWithBrowserRendering(u, { CF_ACCOUNT_ID: String(env.CF_ACCOUNT_ID), CF_BROWSER_TOKEN: String(env.CF_BROWSER_TOKEN) }).catch(() => ({ url: u, skipped: 'unreachable' as const })));
+        return json({ shots });
+      }
+      const provider = providerFactory(c.apiKey, LUNA_MODEL);
+      let requestId: string, reserved: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown;
+      // Reserve the worst case at the pinned cache-write input rate plus the full output cap.
+      const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * LUNA_RATES.cacheWrite30m + outputTokens * LUNA_RATES.output) + feeMicros;
+      if (url.pathname === '/api/generation/critic') {
+        const parsed = CriticRequestSchema.safeParse(body), page = parsed.success ? PageSchema.safeParse(parsed.data.page) : null;
+        if (parsed.success && !isJpeg(parsed.data.image)) return fail('INVALID_INPUT', 400);
+        if (!parsed.success || !page?.success || !provider.critique) return fail(parsed.success && page?.success ? 'NOT_CONFIGURED' : 'INVALID_INPUT', parsed.success && page?.success ? 503 : 400);
+        const input = parsed.data, pg = page.data;
+        requestId = input.requestId; reserved = reserve(6000, 1500);
+        run = (signal) => provider.critique!(input.image, pg, signal);
+        answer = (r) => { const a = CriticAnswerSchema.safeParse(r.answer); return a.success ? { overall: a.data.overall, critic: criticResultFrom(pg, a.data) } : null; };
+      } else if (url.pathname === '/api/generation/inspiration/search') {
+        const parsed = InspirationSearchRequestSchema.safeParse(body);
+        if (!parsed.success) return fail('INVALID_INPUT', 400);
+        if (!provider.searchInspiration) return fail('NOT_CONFIGURED', 503);
+        const input = parsed.data;
+        // web_search tool calls are billed per call (US$10 per 1,000); up to three per request.
+        requestId = input.requestId; reserved = reserve(30000, 2000, 30000);
+        run = (signal) => provider.searchInspiration!(input.query, input.seen, signal);
+        answer = (r) => ({ keywords: r.keywords, cases: r.cases, searchCalls: r.searchCalls });
+      } else {
+        const parsed = InspirationAnalyseRequestSchema.safeParse(body);
+        if (!parsed.success || !parsed.data.images.every((i) => isJpeg(i.jpeg))) return fail('INVALID_INPUT', 400);
+        if (!provider.analyseInspiration) return fail('NOT_CONFIGURED', 503);
+        const input = parsed.data;
+        requestId = input.requestId; reserved = reserve(3000 + 1000 * input.images.length, 2000);
+        run = (signal) => provider.analyseInspiration!(input.images, input.owner, signal);
+        answer = (r) => ({ cases: r.cases });
+      }
+      let claimedSlot: string;
+      try {
+        const q = await readQuota(); if (q.active) return fail('BUSY', 429); if (!q.available || reserved > q.budgetRemaining) return fail('LIMIT', 429);
+        if (await env.DB!.prepare('SELECT id FROM sketch_ai_single_test WHERE request_id = ?').bind(requestId).first()) return fail('DUPLICATE', 409);
+        claimedSlot = q.available;
+        const pool = slots.map(() => '?').join(',');
+        const budgetGuard = pages ? ' AND COALESCE(SUM(reserved_micros), 0) <= ?' : '';
+        const limits = pages ? [c.maxCalls, c.budgetMicros - reserved] : [c.maxCalls];
+        const claimed = await env.DB!.prepare(`
+          INSERT INTO sketch_ai_single_test (id, request_id, user_id, canvas_hash, reserved_micros, started_at, outcome)
+          SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM sketch_ai_single_test WHERE request_id = ?)
+            AND EXISTS (
+              SELECT COUNT(*) FROM sketch_ai_single_test WHERE id IN (${pool})
+              HAVING COUNT(*) < ? AND COUNT(CASE WHEN outcome = 'RESERVED' THEN 1 END) = 0${budgetGuard}
+            )
+          ON CONFLICT(id) DO NOTHING
+        `).bind(claimedSlot, requestId, user, 'step:' + url.pathname.split('/').pop(), reserved, now, 'RESERVED', requestId, ...slots, ...limits).run();
+        if (claimed.meta.changes !== 1) return fail('LIMIT', 429);
+      } catch { return fail('UNAVAILABLE', 503); }
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined, outcome = 'UNAVAILABLE';
+      const started = Date.now();
+      try {
+        const result = await Promise.race([run(controller.signal), new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, Math.max(timeoutMs, 60000)); })]);
+        if (!validUsage(result) || result.outputTokens > 2000) throw new GenerationError('INVALID_OUTPUT');
+        const out = answer(result);
+        if (!out) throw new GenerationError('INVALID_OUTPUT');
+        const estimatedCostUsd = lunaUsageUsd(result) + (typeof result.searchCalls === 'number' ? result.searchCalls * 0.01 : 0);
+        outcome = 'PASS';
+        return json({ requestId, ...(out as object), usage: { inputTokens: result.inputTokens, outputTokens: result.outputTokens, cachedInputTokens: result.cachedInputTokens ?? null, reasoningTokens: result.reasoningTokens ?? null, latencyMs: Date.now() - started, estimatedCostUsd } });
+      } catch (error) {
+        outcome = error instanceof GenerationError ? error.code : 'UNAVAILABLE';
+        return fail(outcome as GenerationCode, outcome === 'TIMEOUT' ? 504 : 502);
+      } finally {
+        if (timer) clearTimeout(timer);
+        try { await env.DB!.prepare('UPDATE sketch_ai_single_test SET outcome = ? WHERE id = ? AND request_id = ?').bind(outcome, claimedSlot, requestId).run(); } catch { /* stays consumed */ }
+      }
     }
     const checkOnly=url.pathname === '/api/generation/check';
     if (request.method !== 'POST' || (!checkOnly && url.pathname !== '/api/generation')) return fail('UNAVAILABLE', 404);

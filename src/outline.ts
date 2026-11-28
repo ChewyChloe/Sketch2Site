@@ -4,6 +4,7 @@ import { referenceHints } from "./referenceStyle";
 import { requestedSectionLayout } from "./sectionLayout";
 import { cleanDirections, DirectionSchema } from "./directions";
 import { toJSONSchema, z } from "zod";
+import { ArtDetailSchema, ArtDirectionSchema } from "./artDirectionSchema";
 import type { CanvasSpec } from "./spec";
 import { conceptIds, pickableThemes, sectionRoles } from "./pageSpec";
 import { LayoutV2Schema, type LayoutV2 } from "./generation";
@@ -44,7 +45,8 @@ export const RefineSchema = z
 export type Refine = z.infer<typeof RefineSchema>;
 export const refineJSONSchema = toJSONSchema(RefineSchema.extend({
   sections: RefineSchema.shape.sections.element.required().array().max(20),
-  directions: DirectionSchema.required().array().length(3),
+  // Strict structured output: every key present; detail inside art is required there (nullable).
+  directions: DirectionSchema.extend({ art: ArtDirectionSchema.extend({ detail: ArtDetailSchema.nullable() }).nullable() }).required().array().length(3),
 }), { target: "draft-7" });
 
 const preview = (s: string, n = 24) => (s.length > n ? s.slice(0, n) + "…" : s);

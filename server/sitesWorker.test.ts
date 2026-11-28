@@ -442,3 +442,77 @@ describe('Cloudflare Pages runtime bindings', () => {
  });
 
 });
+
+describe('web inspiration and AI critic on Sites (mock only)', () => {
+ const critique = vi.fn(mockProvider.critique!), search = vi.fn(mockProvider.searchInspiration!), analyse = vi.fn(mockProvider.analyseInspiration!);
+ async function extra() {
+  const s = await setup();
+  critique.mockClear(); search.mockClear(); analyse.mockClear();
+  const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), critique, searchInspiration: search, analyseInspiration: analyse }));
+  const call = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
+   const token = (await (await s.status()).json()).csrfToken;
+   return api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token ?? '0'.repeat(64), ...headers }, body: JSON.stringify(body) }), s.env);
+  };
+  return { ...s, api, call };
+ }
+ const jpeg = 'data:image/jpeg;base64,' + readFileSync('public/assets/samples/course-slide.jpg').toString('base64');
+ it('the critic claims one paid slot, answers fixed choices as patches, and refuses replays and missing CSRF', async () => {
+  const s = await extra();
+  const page = (await import('../src/siteGeneration')).createSiteCandidate(s.canvas).page;
+  expect((await s.call('/api/generation/critic', { requestId: crypto.randomUUID(), image: jpeg, page }, { 'x-sketch-csrf': '0'.repeat(64) })).status).toBe(403);
+  // A PNG labelled as JPEG is refused before any slot or provider call.
+  expect((await s.call('/api/generation/critic', { requestId: crypto.randomUUID(), image: 'data:image/jpeg;base64,' + Buffer.from('\x89PNG fake picture bytes').toString('base64'), page })).status).toBe(400);
+  expect(critique).not.toHaveBeenCalled();
+  const requestId = crypto.randomUUID();
+  const r = await s.call('/api/generation/critic', { requestId, image: jpeg, page });
+  expect(r.status).toBe(200);
+  const data = await r.json() as { critic: { patches: unknown[]; findings: unknown[] }; usage: { estimatedCostUsd: number } };
+  expect(data.critic.findings.length).toBeGreaterThan(0);
+  expect(data.usage.estimatedCostUsd).toBeGreaterThan(0);
+  expect(await s.database.prepare('SELECT outcome, canvas_hash FROM sketch_ai_single_test WHERE request_id = ?').bind(requestId).first()).toEqual({ outcome: 'PASS', canvas_hash: 'step:critic' });
+  // The single configured slot is now used: nothing more reaches the provider.
+  expect((await s.call('/api/generation/critic', { requestId: crypto.randomUUID(), image: jpeg, page })).status).toBe(403);
+  expect(critique).toHaveBeenCalledTimes(1);
+ });
+ it('search and analyse are paid steps under the same ledger and cap; bad input never reaches the provider', async () => {
+  const s = await extra();
+  Object.assign(s.env, { SKETCH_AI_MAX_CALLS: '1' });
+  expect((await s.call('/api/generation/inspiration/search', { requestId: crypto.randomUUID(), query: { purpose: 'x'.repeat(30), audience: '', mood: '' } })).status).toBe(400);
+  expect((await s.call('/api/generation/inspiration/analyse', { requestId: crypto.randomUUID(), owner: { purpose: '咖啡', audience: '學生', mood: '安靜' }, images: [{ n: 1, jpeg: 'data:image/png;base64,AAAA' }] })).status).toBe(400);
+  expect(search).not.toHaveBeenCalled(); expect(analyse).not.toHaveBeenCalled();
+  // A search reserves its worst case (tokens plus up to three web_search fees, about US$0.035):
+  // more than this window's US$0.01 cap, so it is refused before the provider and no slot is used.
+  const r = await s.call('/api/generation/inspiration/search', { requestId: crypto.randomUUID(), query: { purpose: '咖啡店', audience: '學生', mood: '安靜' } });
+  expect(r.status).toBe(429);
+  expect(search).not.toHaveBeenCalled();
+  expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
+  // An analysis fits the cap and takes the slot.
+  const a = await s.call('/api/generation/inspiration/analyse', { requestId: crypto.randomUUID(), owner: { purpose: '咖啡', audience: '學生', mood: '安靜' }, images: [{ n: 1, jpeg }] });
+  expect(a.status).toBe(200);
+  expect(await a.json()).toMatchObject({ cases: [{ n: 1 }] });
+  expect(analyse).toHaveBeenCalledTimes(1);
+ });
+ it('capture needs Browser Rendering credentials and sends only safe public addresses to it', async () => {
+  const s = await extra();
+  expect((await s.call('/api/generation/inspiration/capture', { urls: ['https://cafe.example.com/'] })).status).toBe(503);
+  Object.assign(s.env, { CF_ACCOUNT_ID: 'acc', CF_BROWSER_TOKEN: 'test-only-token' });
+  const seen: string[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+   const u = String(input); seen.push(u);
+   if (u.endsWith('/robots.txt')) return new Response('User-agent: *\nDisallow: /private', { status: 200 });
+   expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer test-only-token');
+   return new Response(readFileSync('public/assets/samples/course-slide.jpg'), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+   const r = await s.call('/api/generation/inspiration/capture', { urls: ['https://cafe.example.com/', 'https://cafe.example.com/private/x', 'https://localhost/admin'] });
+   const { shots } = await r.json() as { shots: { url: string; jpeg?: string; skipped?: string }[] };
+   expect(shots[0].jpeg).toMatch(/^data:image\/jpeg;base64,/);
+   expect(shots[1].skipped).toBe('robots');
+   expect(shots[2].skipped).toBe('unsafe');
+   expect(seen.filter((u) => u.includes('browser-rendering'))).toHaveLength(1);
+   expect(seen.some((u) => u.includes('localhost'))).toBe(false);
+  } finally { vi.unstubAllGlobals(); }
+  expect(critique).not.toHaveBeenCalled();
+ });
+});

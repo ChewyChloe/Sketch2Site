@@ -1,6 +1,6 @@
 import { createMotion, combinationReason, targetReason, type MotionId } from "./motion";
 import type { Brand, PageNode, PageSpec } from "./pageSpec";
-import { artLabels, type ArtDirection } from "./artDirectionSchema";
+import { artLabels, detailOf, type ArtDirection } from "./artDirectionSchema";
 export * from "./artDirectionSchema";
 
 // Art direction decided by the AI BEFORE the layout, per candidate (design-first prompting:
@@ -12,7 +12,8 @@ export * from "./artDirectionSchema";
 
 /** The seven lines in words, for the author to read on the candidate. */
 export function describeArt(a: ArtDirection) {
-  return [a.thesis, artLabels.typeSystem[a.typeSystem], artLabels.space[a.space], artLabels.imagery[a.imagery], artLabels.signature[a.signature], artLabels.accent[a.accent]];
+  const d = detailOf(a);
+  return [a.thesis, artLabels.typeSystem[a.typeSystem], artLabels.space[a.space], artLabels.imagery[a.imagery], artLabels.signature[a.signature], artLabels.accent[a.accent], artLabels.photo[d.photo], artLabels.mobile[d.mobile]];
 }
 
 const typeFonts: Record<ArtDirection["typeSystem"], Partial<Brand>> = {

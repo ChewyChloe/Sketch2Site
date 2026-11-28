@@ -37,6 +37,33 @@ export const mockProvider: LayoutProvider = {
     const base = input.text.replace(/\s+/g, " ").slice(0, input.kind === "button" ? 6 : 20);
     return { options: [`${base}（建議一）`, `${base}（建議二）`, `看看 https://evil.example`, base], inputTokens: 120, outputTokens: 60 };
   },
+  // Web inspiration and the AI critic: deterministic stand-ins (test server only, not evidence of AI quality).
+  async searchInspiration() {
+    return {
+      keywords: ["neighborhood cafe website", "coffee roaster web design"],
+      cases: [
+        { url: "https://cafe-one.example.com/", title: "Cafe One", why: "安靜的照片與窄欄", host: "cafe-one.example.com" },
+        { url: "https://roaster-two.example.net/work", title: "Roaster Two", why: "大字與單色", host: "roaster-two.example.net" },
+        { url: "https://studio-three.example.org/", title: "Studio Three", why: "雜誌式排版", host: "studio-three.example.org" },
+      ],
+      searchCalls: 1, inputTokens: 900, outputTokens: 200,
+    };
+  },
+  async analyseInspiration(images) {
+    const looks = [
+      { composition: "editorial-column", focal: "photo", typeFamily: "serif", typeScale: "modest", space: "airy", colorMode: "duo", lightness: "light", imageRatio: "landscape", interaction: ["reveal-on-scroll"], pattern: "窄欄配大照片" },
+      { composition: "type-led", focal: "headline", typeFamily: "sans", typeScale: "huge", space: "dense", colorMode: "mono", lightness: "dark", imageRatio: "portrait", interaction: ["marquee"], pattern: "超大字壓住版面" },
+      { composition: "split-image-right", focal: "photo", typeFamily: "serif", typeScale: "large", space: "balanced", colorMode: "duo", lightness: "light", imageRatio: "landscape", interaction: ["none-visible"], pattern: "左文右圖穩定好讀" },
+    ] as const;
+    return { cases: images.map((im, i) => ({ n: im.n, relevance: 3 - (i % 2), ...looks[i % 3], interaction: [...looks[i % 3].interaction] })), inputTokens: 600, outputTokens: 300 };
+  },
+  async critique(_image, page) {
+    const [hero, second] = page.sections;
+    return { answer: { overall: "照片有氣氛，但段落節奏太平", findings: [
+      { issue: "flat-rhythm", targetId: second?.id ?? hero.id, fix: "change-tone", why: "連續同色，換個底色分段" },
+      { issue: "weak-focus", targetId: hero.id, fix: "none", why: "首屏第一眼不夠明確" },
+    ] }, inputTokens: 700, outputTokens: 150 };
+  },
 };
 
 /** A valid outline refinement for the real-provider adapter tests (keeps the local plan's order). */

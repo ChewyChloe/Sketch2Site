@@ -27,18 +27,28 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
       if (s.backgroundColor && s.backgroundColor !== "rgba(0, 0, 0, 0)") { ctx.fillStyle = s.backgroundColor; ctx.fillRect(x, y, w, h); }
       if (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none") { ctx.fillStyle = s.borderTopColor; ctx.fillRect(x, y, w, Math.max(1, parseFloat(s.borderTopWidth) * scale)); }
     }
-    // 2. Pictures, cropped the way the page crops them (cover by default).
+    // 2. Pictures, cropped the way the page crops them (cover by default). A lazy picture that
+    //    has not scrolled into view yet is loaded here from the same address, so it is drawn
+    //    as the visitor will see it rather than as an empty frame.
+    const loaded = async (img: HTMLImageElement): Promise<CanvasImageSource & { naturalWidth: number; naturalHeight: number }> => {
+      if (img.complete && img.naturalWidth) return img;
+      const copy = new Image();
+      copy.src = img.currentSrc || img.src;
+      await copy.decode();
+      return copy;
+    };
     for (const img of root.querySelectorAll("img")) {
       if (!visible(img)) continue;
       const [x, y, w, h] = at(img.getBoundingClientRect());
       if (y > height || w < 2 || h < 2) continue;
       try {
-        if (!img.complete || !img.naturalWidth) throw new Error("not loaded");
+        const pic = await loaded(img);
+        if (!pic.naturalWidth) throw new Error("not loaded");
         const fit = getComputedStyle(img).objectFit;
-        const s = fit === "contain" ? Math.min(w / img.naturalWidth, h / img.naturalHeight) : Math.max(w / img.naturalWidth, h / img.naturalHeight);
-        const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+        const s = fit === "contain" ? Math.min(w / pic.naturalWidth, h / pic.naturalHeight) : Math.max(w / pic.naturalWidth, h / pic.naturalHeight);
+        const dw = pic.naturalWidth * s, dh = pic.naturalHeight * s;
         ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        ctx.drawImage(pic, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
         ctx.restore();
       } catch { ctx.fillStyle = "#c8c8c8"; ctx.fillRect(x, y, w, h); }
     }

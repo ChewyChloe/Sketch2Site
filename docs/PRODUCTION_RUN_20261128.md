@@ -109,11 +109,33 @@ npx tsx scripts/draft-hash.ts draft.json
 2. 在雲端環境設定 → **Network secrets** 加入：主機 `api.cloudflare.com`，標頭 `Authorization`，值 `Bearer <權杖>`。
 3. 回到對話說「已加好」。我只會執行第 1 節的 `wrangler pages deploy`，不會改其他設定或 D1。
 
-## 7. 正式站的網路靈感截圖（下一輪）
+## 7. 正式站的上網找靈感與 AI 看畫面
 
-Pages 沒有瀏覽器，正式站截圖要用 Cloudflare Browser Rendering。等正式站端點完成後才需要：
+端點已完成：`/api/generation/inspiration/search`、`/capture`、`/analyse`、`/api/generation/critic`。它們和生成一樣：
 
-- `CF_ACCOUNT_ID`：帳號 ID
-- `CF_BROWSER_TOKEN`：只有 **Browser Rendering → Edit** 權限的權杖，存成 Secret
+- 只有擁有者登入、同網域、帶 CSRF 才能用
+- 只在測試時段內（`SKETCH_AI_TEST_EXPIRES_AT`）可用
+- 每一步付費呼叫先在 D1 原子預扣一個名額，用了就不退
 
-目前網路靈感只能在本機開發伺服器使用。
+在 **Settings → Variables and Secrets → Production** 加上：
+
+1. `CF_ACCOUNT_ID`：Cloudflare 帳號 ID（Dashboard 右側欄可複製），一般變數即可。
+2. `CF_BROWSER_TOKEN`：存成 **Secret**。到 **My Profile → API Tokens → Create Token → Custom token**，權限只選 **Account → Browser Rendering → Edit**。
+3. `SKETCH_AI_BUDGET_USD`：至少 `0.10`。一次搜尋最多預扣約 US$0.035（含最多三次網路搜尋費），分析約 US$0.002，AI 看畫面約 US$0.002。
+4. `SKETCH_AI_MAX_CALLS`：至少 `3`，夠一次搜尋、一次分析、一次 AI 看畫面。
+
+Browser Rendering 在 Workers 免費方案每天有少量免費時數，超過要付費；一次截圖最多 6 個網站。
+
+## 8. AI 看畫面（Visual Critic）驗收：需要你授權第 5 次付費呼叫
+
+本機驗收腳本已修好（先存回答再套用）。你授權後我會先免費重拍新版畫面，再付費跑一次，不會重試：
+
+```bash
+node scripts/critic-snapshot.cjs outputs/art-direction-live/candidate-1.json outputs/critic-live/before
+```
+
+```bash
+NODE_USE_ENV_PROXY=1 OPENAI_API_KEY=sk-placeholder npx tsx scripts/critic-live.ts outputs/art-direction-live/candidate-1.json
+```
+
+也可以在正式站自己操作：預覽 → 上線前檢查 → 「請 AI 看一眼畫面」→「一次修正」→ 不滿意按「撤銷修改」。

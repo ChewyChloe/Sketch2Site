@@ -134,8 +134,8 @@
     gap: clamp(12px, 1.6cqi, 24px) !important;
   }
   .rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked~="layout"]) > .page-container > .page-grid > :first-child {
-    grid-column: span 2;
-    grid-row: span 2;
+    grid-column: span 2 !important;
+    grid-row: span 2 !important;
   }
   .rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked~="layout"]) > .page-container > .page-grid img {
     width: 100%;

@@ -61,3 +61,26 @@ describe("AI visual critic", () => {
     expect(r.findings[1].fixed).toBe(false);
   });
 });
+
+import { detailOf, phraseLength } from "./artDirectionSchema";
+import { refineJSONSchema } from "./outline";
+describe("art direction detail", () => {
+  it("is derived from the seven lines when an earlier answer has none, and kept when given", () => {
+    expect(detailOf(art)).toMatchObject({ scale: "editorial", photo: "warm", mobile: "image-first", ornament: "hairline", rhythm: "quiet", mark: "footer-wordmark" });
+    expect(detailOf({ ...art, typeSystem: "grotesk", imagery: "full-bleed", space: "tight", signature: "oversized-numbers" })).toMatchObject({ scale: "poster", photo: "duotone", mobile: "poster", ornament: "numbers", rhythm: "band" });
+    expect(detailOf({ ...art, accent: "monochrome", imagery: "contained" })).toMatchObject({ photo: "mono", mobile: "column", mark: "none" });
+    const own = { scale: "quiet", crop: "square", photo: "natural", mobile: "overlay", ornament: "none", rhythm: "quiet", mark: "none" } as const;
+    expect(detailOf({ ...art, detail: own })).toEqual(own);
+  });
+  it("asks the AI for every detail key in strict structured output", () => {
+    const dir = (refineJSONSchema as unknown as { properties: { directions: { items: { properties: { art: { anyOf: { properties?: Record<string, unknown>; required?: string[] }[] } } } } } }).properties.directions.items.properties.art;
+    const obj = dir.anyOf.find((x) => x.properties)!;
+    expect(obj.required).toContain("detail");
+  });
+  it("measures the longest phrase of a heading", () => {
+    expect(phraseLength("每天一杯，剛剛好的手沖咖啡")).toBe(8);
+    expect(phraseLength("我們的堅持")).toBe(5);
+    expect(phraseLength("短")).toBe(4);
+    expect(phraseLength("一二三四五六七八九十一二三四五")).toBe(12);
+  });
+});

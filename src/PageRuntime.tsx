@@ -45,6 +45,8 @@ import "./pageRuntime.css";
 import "./artPlan.css";
 import "./compositionPlan.css";
 import "./artDirection.css";
+import "./artDetail.css";
+import { detailOf, phraseLength } from "./artDirectionSchema";
 import { composeOf } from "./compositionPlan";
 type Effect = PageNode["effects"][number];
 export const animationRegistry = Object.fromEntries(motionIds.filter(id=>motionCatalog[id].status==="DONE").map(id=>[id,{entrance:["fade-in","slide-up","scale-in"].includes(id),hover:["hover-lift","hover-glow"].includes(id),stagger:id==="stagger-reveal"}])) as Record<typeof motionIds[number],{entrance?:boolean;hover?:boolean;stagger?:boolean}>;
@@ -540,6 +542,9 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       "--art-focus": node.artPlan.imageFocusX + "% " + node.artPlan.imageFocusY + "%",
       "--art-fit": node.artPlan.imageFit,
     }),
+    // Longest phrase of a heading (in CJK characters), so the art direction can size display type
+    // to keep phrases whole instead of leaving one or two characters on the last line.
+    ...(node.type === "heading" && node.content && { "--phrase": phraseLength(node.content) }),
     ...textCss(node.text),
   } as CSSProperties;
   return (
@@ -916,6 +921,7 @@ export function PageRuntime({
     }
     setView(pageId);
   };
+  const adDetail = page.artDirection ? detailOf(page.artDirection) : undefined;
   const sources=new Map<string,PageNode>();const collect=(n:PageNode)=>{sources.set(n.id,n);n.children?.forEach(collect);};current.sections.forEach(collect);
   return (
     <AssetUrls.Provider value={assetUrls}><MotionPreview.Provider value={motionPreview}><ThemedPage.Provider value={!!page.theme}><PageExtras.Provider value={page.extras ?? noExtras}>
@@ -938,6 +944,7 @@ export function PageRuntime({
           data-ad-imagery={page.artDirection?.imagery}
           data-ad-signature={page.artDirection?.signature}
           data-ad-accent={page.artDirection?.accent}
+          {...(adDetail && { "data-ad-scale": adDetail.scale, "data-ad-crop": adDetail.crop, "data-ad-photo": adDetail.photo, "data-ad-mobile": adDetail.mobile, "data-ad-ornament": adDetail.ornament, "data-ad-rhythm": adDetail.rhythm, "data-ad-mark": adDetail.mark })}
           data-concept={page.concept}
           data-layout-theme={page.designControl?.layoutTheme === undefined ? page.theme : page.designControl.layoutTheme ?? undefined}
           data-layout-concept={page.designControl?.composition ? undefined : page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept ?? undefined}

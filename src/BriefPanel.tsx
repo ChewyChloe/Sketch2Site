@@ -8,6 +8,7 @@ import { GenerationReview } from "./GenerationReview";
 import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { WebInspiration } from "./WebInspiration";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
 import { requestReferenceStyle } from "./referenceRequest";
 import { useEscapeToClose } from "./useEscape";
@@ -418,6 +419,12 @@ export function BriefPanel({
           )}
         </section>
       </details>
+      <WebInspiration
+        query={{ purpose: brief.purpose.slice(0, 20), audience: brief.audience.slice(0, 20), mood: brief.mood.slice(0, 20), ...(brief.note.trim() ? { note: brief.note.trim().slice(0, 100) } : {}) }}
+        aiReady={aiReady}
+        hints={brief.inspiration}
+        onHints={(inspiration) => setBrief((b) => ({ ...b, inspiration }))}
+      />
       {!aiReady && <p className="brief-note">選的感覺會換成搭配的顏色，想被注意的區塊會放前面</p>}
       <div className="brief-actions">
         <button type="button" className="brief-reset" onClick={() => { setBrief(emptyBrief); setReferences([]); setRefNote(""); setActive("audience"); }}>全部清除</button>
