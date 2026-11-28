@@ -74,7 +74,9 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
   const url = t.url;
   if (!process.env.HTTPS_PROXY && !(await publicHost(url.hostname))) return { url: raw, skipped: "unsafe" };
   if (!(await allowed(url, fetchImpl))) return { url: raw, skipped: "robots" };
-  const { chromium } = await import("playwright");
+  // Local Node server only. A computed name keeps the Cloudflare bundle from pulling Playwright in.
+  const name = "playwright";
+  const { chromium } = (await import(/* @vite-ignore */ name)) as typeof import("playwright");
   // Use the environment's outbound proxy when there is one (the browser does not read HTTPS_PROXY itself).
   const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
   try {
