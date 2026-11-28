@@ -1017,7 +1017,7 @@ export default function App() {
       if (!slot || !bar || !picked.length || window.innerWidth <= 760) { setTtPos((p) => (p ? null : p)); return; }
       const s = slot.getBoundingClientRect(), view = canvasScroll.current?.getBoundingClientRect() ?? s;
       // The motion label and resize handles stick out of the box: keep clear of them too.
-      const rects = picked.flatMap((e) => [e, ...e.querySelectorAll<HTMLElement>(".effect-tags, .resize-handle")].map((el) => el.getBoundingClientRect()).filter((r) => r.width || r.height));
+      const rects = picked.flatMap((e) => [e, ...e.querySelectorAll<HTMLElement>(".effect-tags, .resize-handle")].map((el) => el.getBoundingClientRect()).filter((r, i) => i === 0 || r.width || r.height));
       const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
       const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
       const h = bar.offsetHeight, w = bar.offsetWidth;
