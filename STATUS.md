@@ -1,3 +1,7 @@
+## GitHub Actions 部署（2026-11-28 第九段）
+- 部署改由 GitHub Actions 進行，不需本機指令。推送 → 測試、建置、預覽；正式版需在 Actions 手動觸發並輸入確認字。
+- 測試與建置在 GitHub 上 PASS；部署 BLOCKED：等待 repo Secrets（CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID）。Production 仍是 8a117b6。
+
 ## 圈選生成（2026-11-28 第八段，付費 OpenAI 呼叫 0）
 - 草稿工具列「圈選生成」：圈出或拖出範圍 → 旁邊輸入「這裡想放什麼？」→ 立即生成或先存起來。結果先在原位置預覽，「套用」後才成為草稿元件，一步可復原。
 - 不會改範圍外或鎖定的元件；放不下會提出建議大小。已存的範圍在「生成網站」時一次送出。

@@ -558,3 +558,8 @@
 - PASS：src/regionPlan.test.ts 7、server/region.test.ts 4、tests/draw-generate.spec.ts 5（滑鼠圈選、50% 縮放拖矩形、存兩個再整頁生成只有一次範圍請求、放不下的建議、平板觸控筆跡；規劃為標示 Mock 的測試替身）、單元 843/843、相關 E2E 27/27。
 - NOT TESTED：真實 AI 的範圍規劃品質（需付費呼叫，未授權）。
 - PARTIAL：Pages 正式站尚未部署本功能（部署阻礙同上一段）。
+
+## GitHub Actions 部署（2026-11-28 第九段）
+- DONE：.github/workflows/deploy-pages.yml。沿用 Cloudflare Pages 專案 sketch2site，Direct Upload（wrangler-action，Wrangler 4.20.0）。推送開發分支：單元測試→正式建置→秘密掃描→預覽部署（分支網址，不動 Production）。Production：Actions 手動 Run workflow，target=production 並輸入 `deploy production`，部署到專案的 production 分支 main，之後檢查網站 200 與 /api/generation/status 回 OWNER_REQUIRED。只上傳 dist 與 functions，不讀寫 Cloudflare 上的 Secrets、D1、Browser Rendering 或登入設定。
+- PASS：run #3（1fc4cf8）測試、建置、秘密掃描、預覽 job 全部成功。
+- BLOCKED：部署步驟略過，因為 repo 尚未設定 CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID。設定後執行一次 production 即可上線。
