@@ -62,6 +62,8 @@ import type { PageSpec } from "./pageSpec";
 import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
 import { ImageBriefCard } from "./ImageBriefCard";
+import { ProposalReview } from "./ProposalReview";
+import { acceptProposal, type BuiltProposal } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
 import { type CandidateResult } from "./demo";
 import { createSiteCandidate } from "./siteGeneration";
@@ -122,6 +124,8 @@ export default function App() {
     target: { sessionId: string; revision: number };
   } | null>(null);
   const [generationError, setGenerationError] = useState("");
+  // 自由創作: sections the AI proposed with the accepted site, waiting for the author's decision.
+  const [proposals, setProposals] = useState<BuiltProposal[]>([]);
   const [mode, setMode] = useState<"draft" | "preview" | "home">(startInDraft ? "draft" : "home");
   const [motionFull,setMotionFull]=useState(false);
   const [history, setHistory] = useState<History>({
@@ -418,6 +422,7 @@ export default function App() {
           const merged = filled ? mergeFill(h.present, filled) : h.present;
           return merged === h.present ? { ...h, present: markSiteBuilt(h.present) } : commit(h, markSiteBuilt(merged));
         });
+        setProposals(candidate.result.proposals ?? []);
         setSyncSaves((n) => n + 1);
         setCandidate(null);
       } else
@@ -1782,6 +1787,20 @@ node ? (
             setBriefOpen(false);
             if (!spec.nodes.length) { saveBrief(brief); report("先在畫布放一些內容，再生成網站", true); return; }
             if (saveBrief(brief)) setPendingGenerate(true);
+          }}
+        />
+      )}
+      {proposals.length > 0 && !candidate && (
+        <ProposalReview
+          proposals={proposals}
+          onClose={() => setProposals([])}
+          onReject={(p) => { setProposals((all) => all.filter((x) => x.key !== p.key)); report("沒有加入「" + p.label + "」"); }}
+          onAccept={(p) => {
+            const next = acceptProposal(state.current.present, p);
+            if (!next) { report("草稿放不下這個區塊，先刪掉一些元件再試", true); return; }
+            if (!change(next)) return;
+            setProposals((all) => all.filter((x) => x.key !== p.key));
+            report("已把「" + p.label + "」加入草稿最後；不要的話按復原");
           }}
         />
       )}

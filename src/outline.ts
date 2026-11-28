@@ -10,6 +10,7 @@ import { conceptIds, pickableThemes, sectionRoles } from "./pageSpec";
 import { LayoutV2Schema, type LayoutV2 } from "./generation";
 import { smartLayout } from "./smartLayout";
 import { blanksOf } from "./smartFill";
+import { proposalSlots } from "./proposals";
 import { FillAnswerSchema } from "./smartFillSchema";
 
 // Outline-based AI: instead of sending the whole draft, the local planner lays the
@@ -67,7 +68,7 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
   const sectionOf = new Map(plan.sections.flatMap((s, i) => [...s.intro, ...s.items, ...s.outro, ...s.aside].map((item) => [item.sourceId, i] as const)));
   return {
     // Blanks the model may fill (the first 24, to stay inside the output limit): short handles, the section, the box size and a length budget.
-    ...(mode !== "faithful" ? { fill: { mode, blanks: blanksOf(canvas).slice(0, 24).map(({ id, ...b }) => ({ ...b, section: sectionOf.get(id) ?? null })) } } : {}),
+    ...(mode !== "faithful" ? { fill: { mode, ...(mode === "create" ? { proposalSlots: proposalSlots() } : {}), blanks: blanksOf(canvas).slice(0, 24).map(({ id, ...b }) => ({ ...b, section: sectionOf.get(id) ?? null })) } } : {}),
     name: preview(canvas.metadata.name, 40),
     ...(brief ? { brief: { ...brief, style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
     constraints: canvas.constraints,

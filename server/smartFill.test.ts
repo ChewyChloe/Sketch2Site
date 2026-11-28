@@ -15,7 +15,7 @@ const servers: ReturnType<typeof createGenerationServer>[] = [];
 afterEach(() => { for (const s of servers.splice(0)) { s.closeAllConnections(); s.close(); } });
 
 /** Only blank headings, text, buttons and picture frames: three template sections, untouched. */
-function blankDraft(mode?: "fill" | "faithful"): CanvasSpec {
+function blankDraft(mode?: "fill" | "faithful" | "create"): CanvasSpec {
   let c = CanvasSchema.parse({ schemaVersion: 1, metadata: { name: "未命名草稿", width: 1440, height: 2400 }, nodes: [], constraints: [] });
   for (const t of ["hero", "features", "cta"] as const) { const b = createBlock(c, t)!; c = { ...c, nodes: [...c.nodes, ...b.nodes], metadata: { ...c.metadata, height: b.height } }; }
   return mode ? { ...c, metadata: { ...c.metadata, brief: { audience: "附近居民", purpose: "介紹小店", mood: "安靜", focus: "", note: "", mode } } } : c;
@@ -39,6 +39,13 @@ it("a draft of only blanks gets a fill request inside the limits", () => {
   // Every blank knows its section, and no element id reaches the model.
   expect(outline.fill.blanks.every((b: { section: number | null }) => typeof b.section === "number")).toBe(true);
   expect(JSON.stringify(outline.fill)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
+  expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
+});
+
+it("create mode adds the proposable sections and still fits the request limit; other modes drop proposals", () => {
+  const r = buildLunaRequest(prepareIntent(blankDraft("create")));
+  const outline = JSON.parse(r.input[1].content as string);
+  expect(Object.keys(outline.fill.proposalSlots)).toContain("faq");
   expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
 });
 
@@ -70,6 +77,6 @@ it("the server fills blanks, keeps facts pending, briefs empty frames and the br
 
 it("faithful ignores a fill even if the model returns one", async () => {
   const draft = blankDraft("faithful");
-  const r = applyFill(draft, { fill: [{ ref: "b1", text: "不該出現", pending: [] }], imageBriefs: [], siteName: null }, "faithful");
+  const r = applyFill(draft, { fill: [{ ref: "b1", text: "不該出現", pending: [] }], imageBriefs: [], proposals: [], siteName: null }, "faithful");
   expect(r.canvas).toBe(draft);
 });

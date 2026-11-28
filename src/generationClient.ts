@@ -10,6 +10,7 @@ import {
 import type { CanvasSpec } from "./spec";
 import { draftSnapshot } from "./draftSnapshot";
 import { applyFill } from "./smartFill";
+import { buildProposals } from "./proposals";
 export async function requestGeneration(
   canvasSpec: CanvasSpec,
   signal: AbortSignal,
@@ -81,7 +82,9 @@ export async function requestGeneration(
     const filled = applyFill(canvasSpec, fill.answer, canvasSpec.metadata.brief?.mode ?? "faithful");
     if (filled.applied.join() !== fill.applied.join()) throw new GenerationError("INVALID_OUTPUT");
     verifyPreservation(filled.canvas, result.data.page);
-    return { ...result.data, filledDraft: filled.canvas };
+    const mode = canvasSpec.metadata.brief?.mode;
+    const proposals = mode === "create" ? buildProposals(filled.canvas, fill.answer.proposals) : [];
+    return { ...result.data, filledDraft: filled.canvas, ...(proposals.length ? { proposals } : {}) };
   }
   verifyPreservation(canvasSpec, result.data.page);
   return result.data;

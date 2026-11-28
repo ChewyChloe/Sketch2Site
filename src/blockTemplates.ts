@@ -181,3 +181,6 @@ export function createBlock(spec: CanvasSpec, id: BlockTemplateId): { nodes: Can
 
 /** Every placeholder text the starter sections put on the canvas (smartFill treats these as blank). */
 export const templatePlaceholders: ReadonlySet<string> = new Set(Object.values(templates).flatMap((t) => t.parts.filter((p) => p[0] !== "image").map((p) => p[1].trim())));
+
+/** The parts of a starter section (type and box size), for AI proposals (proposals.ts). */
+export const templateParts = (id: BlockTemplateId) => templates[id].parts.map(([type, , , , width, height]) => ({ type, width, height }));

@@ -17,9 +17,8 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
   const modes = panel.getByRole("radiogroup", { name: "生成方式" });
-  // 忠實還原 is the default; 自由創作 is not offered yet.
+  // 忠實還原 is the default.
   await expect(modes.getByRole("radio", { name: /忠實還原/ })).toBeChecked();
-  await expect(modes.getByRole("radio", { name: /自由創作/ })).toBeDisabled();
   const note = panel.locator(".fill-mode-note");
   await expect(note).toContainText(/還空著：\d+ 個標題、\d+ 段文字/);
   await expect(note).toContainText("個圖片框");
@@ -58,4 +57,41 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");
   await expect(canvas).not.toContainText("Mock 標題：每天一杯");
+});
+
+test("free create: proposed sections are reviewed one by one, added as one undo step, redo brings them back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  for (const n of ["首屏介紹", "三欄特色"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
+  await page.getByRole("button", { name: "描述網站" }).click();
+  const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await panel.getByRole("button", { name: "附近居民" }).click();
+  await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
+  await panel.getByRole("button", { name: "查看生成計畫" }).click();
+  await panel.getByRole("radiogroup", { name: "生成方式" }).getByRole("radio", { name: /自由創作/ }).check();
+  await expect(panel.locator(".fill-mode-note")).toContainText("最多提議兩個新區塊");
+  await panel.getByRole("button", { name: "確認生成" }).click();
+  await expect(page.getByRole("main", { name: "生成候選預覽" })).toBeVisible();
+  // Proposals wait until the site is accepted, and are not in the site.
+  await expect(page.getByRole("dialog", { name: "AI 提議新增的區塊" })).toHaveCount(0);
+  await expect(page.getByRole("main", { name: "生成候選預覽" })).not.toContainText("Mock 常見問題");
+  await page.getByRole("button", { name: "使用此版本", exact: true }).click();
+  const review = page.getByRole("dialog", { name: "AI 提議新增的區塊" });
+  const faq = review.getByRole("listitem", { name: "提議：常見問題" });
+  await expect(faq).toContainText("Mock：先回答訪客最常問的事");
+  await expect(faq.getByRole("list", { name: "內容預覽" })).toContainText("第一次來要準備什麼？");
+  await expect(faq).toContainText("待確認：連結");
+  await review.screenshot({ path: "test-results/smart-fill-proposals.png" });
+  await page.getByRole("button", { name: "草稿", exact: true }).click();
+  const canvas = page.locator(".canvas-stage, .canvas").first();
+  await expect(canvas).not.toContainText("Mock 常見問題");
+  await faq.getByRole("button", { name: "加入草稿" }).click();
+  await expect(review).toHaveCount(0);
+  await expect(canvas).toContainText("Mock 常見問題");
+  await page.screenshot({ path: "test-results/smart-fill-proposal-added.png" });
+  await page.keyboard.press("Control+z");
+  await expect(canvas).not.toContainText("Mock 常見問題");
+  await page.keyboard.press("Control+Shift+z");
+  await expect(canvas).toContainText("Mock 常見問題");
 });

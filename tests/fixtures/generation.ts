@@ -36,6 +36,8 @@ export const mockProvider: LayoutProvider = {
     const fill = blanks && {
       fill: blanks.filter((b) => b.type !== "image").map((b) => ({ ref: b.ref, text: words[b.type] ?? "Mock", pending: b.type === "text" ? ["hours" as const] : [] })),
       imageBriefs: blanks.filter((b) => b.type === "image").map((b) => ({ ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的咖啡", style: "photo" as const, direction: "安靜自然", color: "暖木色", light: "側光", material: "木紋", subjectPosition: "right" as const, negativeSpace: "left" as const, ratio: "4:5" as const, crop: "杯子在右三分之一", mobileCrop: "杯子置中", consistency: "同一種光線", avoid: "人物正臉", mustBeReal: true })),
+      // 自由創作 stand-in: one fixed Mock proposal (an FAQ) when the author chose create.
+      proposals: intent.canvas.metadata.brief?.mode === "create" ? [{ template: "faq" as const, why: "Mock：先回答訪客最常問的事", texts: ["Mock 常見問題", "第一次來要準備什麼？\n什麼都不用帶。", "可以帶小孩嗎？\n可以，［待確認：兒童規定］。", "怎麼預約？\n［待確認：預約方式］"], pending: ["link" as const] }] : [],
       siteName: null,
     };
     return { layout: mockLayout(intent), ...(fill ? { fill } : {}), inputTokens: 250, outputTokens: 400 };

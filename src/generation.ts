@@ -583,12 +583,14 @@ export function materializeWithFill(canvasInput: unknown, layout: unknown, fill:
   const mode = canvas.metadata.brief?.mode ?? "faithful";
   const answer = fill === undefined || fill === null ? undefined : FillAnswerSchema.safeParse(fill);
   if (answer && !answer.success) throw new GenerationError("INVALID_OUTPUT");
-  const filled = applyFill(canvas, answer?.data, mode);
+  // Proposals are only for 自由創作; otherwise they are dropped before anything else sees them.
+  const checked = answer?.data && mode !== "create" ? { ...answer.data, proposals: [] } : answer?.data;
+  const filled = applyFill(canvas, checked, mode);
   let page = materialize(filled.canvas, layout);
   const ai = filled.canvas.metadata.aiContent;
   if (ai && filled.applied.length) page = { ...page, aiContent: Object.fromEntries(Object.entries(ai).filter(([id]) => filled.applied.includes(id))) };
   return {
     page, canvas: filled.canvas,
-    ...(answer?.data && filled.applied.length + filled.rejected.length ? { fill: { answer: answer.data, applied: filled.applied, rejected: filled.rejected.map((r) => ({ ref: r.ref, reason: r.reason.slice(0, 80) })), ...(filled.siteName ? { siteName: filled.siteName } : {}) } } : {}),
+    ...(checked && filled.applied.length + filled.rejected.length + checked.proposals.length ? { fill: { answer: checked, applied: filled.applied, rejected: filled.rejected.map((r) => ({ ref: r.ref, reason: r.reason.slice(0, 80) })), ...(filled.siteName ? { siteName: filled.siteName } : {}) } } : {}),
   };
 }

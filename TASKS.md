@@ -520,4 +520,6 @@
 - PASS：src/smartFill.test.ts 6、server/smartFill.test.ts 4（Mock 伺服器全流程）、tests/smart-fill.spec.ts 1（Mock，非 AI 寫作品質證據）、單元 816/816、generation／web-inspiration／site-check／visual-critic／export E2E 21/21。
 - NOT TESTED：真實 AI 補全文字品質（需付費呼叫，本輪未授權）。
 - PARTIAL：圖片管理既有預覽、替換、裁切、焦點、清空、鎖定、復原；尚缺每張圖的來源／作者／授權欄位與匯出授權清單。
-- NOT STARTED：P2 自由創作（提議區塊的預覽、接受、拒絕、復原、匯出）。
+- DONE（P2）：自由創作。AI 最多提議兩個新區塊，只能從不需要事實的範本挑（三欄特色、圖片展示、拼貼、常見問題、行動呼籲），附用途說明；文字同樣檢查字數與事實。新區塊由受信任程式以範本建立、取得新 ID；網站接受後逐一顯示內容預覽，「加入草稿」為一步可復原／重做，「不要」則不加。加入後即一般草稿元件（可鎖定、進版本歷史、重新生成、React 匯出）。
+- PASS：src/proposals.test.ts 3、server/smartFill.test.ts 5、tests/smart-fill.spec.ts 2（Mock）、單元 820/820、generation／smart-fill／export／brief E2E 17/17。
+- PARTIAL：提議預覽為文字清單，未在網站版面中即時渲染；新區塊加在草稿最後，需自行拖到位置。

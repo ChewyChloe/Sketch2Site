@@ -35,6 +35,7 @@ describe("applying a fill", () => {
       { ref: ref("button"), text: "看菜單", pending: [] },
     ],
     imageBriefs: [{ ref: ref("image"), alt: "窗邊木桌上的手沖咖啡", ...brief }],
+    proposals: [],
     siteName: "巷口咖啡",
   };
   it("faithful changes nothing", () => {

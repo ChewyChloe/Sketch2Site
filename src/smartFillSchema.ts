@@ -39,6 +39,18 @@ export const AssetBriefSchema = z.object({
 }).strict();
 export type AssetBrief = z.infer<typeof AssetBriefSchema>;
 
+/** Starter sections the AI may propose: none that would need facts (prices, partners, numbers, contact). */
+export const proposalTemplates = ["features", "gallery", "collage", "faq", "cta"] as const;
+export const ProposalSchema = z.object({
+  template: z.enum(proposalTemplates),
+  // Why this section helps this site (shown to the author), one short sentence.
+  why: z.string().trim().min(4).max(60),
+  // Text for the section's text parts, in order (see outline.fill.proposalSlots).
+  texts: z.array(z.string().trim().min(1).max(200)).max(12),
+  pending: z.array(z.enum(factKinds)).max(6),
+}).strict();
+export type Proposal = z.infer<typeof ProposalSchema>;
+
 /** What the model may return for blanks (part of the one generation request). */
 export const FillAnswerSchema = z.object({
   fill: z.array(z.object({
@@ -47,6 +59,9 @@ export const FillAnswerSchema = z.object({
     pending: z.array(z.enum(factKinds)).max(6),
   }).strict()).max(40),
   imageBriefs: z.array(AssetBriefSchema.extend({ ref: z.string().regex(/^b\d{1,3}$/), alt: z.string().trim().min(2).max(60) }).strict()).max(20),
+  // 自由創作 only (empty otherwise): up to two new sections built from starter sections, each with
+  // its purpose; the author accepts or rejects each one (proposals.ts).
+  proposals: z.array(ProposalSchema).max(2),
   // A name for the site when the author has not given one (a suggestion, shown, never forced).
   siteName: z.string().trim().max(30).nullable(),
 }).strict();
@@ -54,7 +69,7 @@ export type FillAnswer = z.infer<typeof FillAnswerSchema>;
 
 /** Where AI content came from, kept on the draft and the site (page.aiContent). */
 export const AiContentSchema = z.object({
-  kind: z.enum(["text", "image-brief"]),
+  kind: z.enum(["text", "image-brief", "proposed"]),
   pending: z.array(z.enum(factKinds)).max(6).optional(),
   brief: AssetBriefSchema.optional(),
 }).strict();

@@ -1247,3 +1247,18 @@ body{background:var(--neo-cream)}
 .asset-providers li{display:grid;gap:2px;padding:6px 8px;border:1px solid #d4d7dc;border-radius:8px;background:#fff;color:#1d2420}
 .asset-providers li.off{color:#5b6068}
 .asset-providers button{justify-self:start;margin-top:2px}
+/* 自由創作: proposed sections */
+.proposal-review{position:fixed;right:16px;bottom:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;padding:14px 16px;border:2px solid #0d0e11;border-radius:16px;background:#fff;color:#1d2420;box-shadow:4px 4px 0 #0d0e11;font-size:13px;line-height:1.55}
+.proposal-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.proposal-head h2{margin:0;font-size:16px}
+.proposal-head button{border:0;background:none;cursor:pointer;width:32px;height:32px}
+.proposal-review>p{margin:6px 0 10px;color:#4a4f57}
+.proposal-review ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.proposal-review ol>li{display:grid;gap:4px;padding:10px;border:1.5px solid #c9ccd1;border-radius:12px}
+.proposal-why{color:#2b2f36}
+.proposal-texts{margin:2px 0;padding:6px 8px 6px 22px;border-radius:8px;background:#f5f6f2;white-space:pre-line}
+.proposal-heading{font-weight:800}
+.proposal-image,.proposal-note{color:#6a5a12}
+.proposal-actions{display:flex;justify-content:flex-end;gap:8px}
+.proposal-actions button{min-height:36px;padding:0 14px;border:2px solid #0d0e11;border-radius:999px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
+.proposal-actions .primary{background:#10e560}
