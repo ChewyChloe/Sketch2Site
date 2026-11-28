@@ -1016,12 +1016,13 @@ export default function App() {
       const picked = [...document.querySelectorAll<HTMLElement>('[data-testid="canvas-node"].selected')];
       if (!slot || !bar || !picked.length || window.innerWidth <= 760) { setTtPos((p) => (p ? null : p)); return; }
       const s = slot.getBoundingClientRect(), view = canvasScroll.current?.getBoundingClientRect() ?? s;
-      const rects = picked.map((e) => e.getBoundingClientRect());
+      // The motion label and resize handles stick out of the box: keep clear of them too.
+      const rects = picked.flatMap((e) => [e, ...e.querySelectorAll<HTMLElement>(".effect-tags, .resize-handle")].map((el) => el.getBoundingClientRect()).filter((r) => r.width || r.height));
       const top = Math.min(...rects.map((r) => r.top)), bottom = Math.max(...rects.map((r) => r.bottom));
       const left = Math.min(...rects.map((r) => r.left)), right = Math.max(...rects.map((r) => r.right));
       const h = bar.offsetHeight, w = bar.offsetWidth;
-      let y = top - h - 14;
-      if (y < view.top + 6) y = Math.min(bottom + 14, view.bottom - h - 6);
+      let y = top - h - 16;
+      if (y < view.top + 6) y = Math.min(bottom + 16, view.bottom - h - 6);
       const x = Math.min(Math.max((left + right) / 2 - w / 2, view.left + 8), Math.max(view.left + 8, view.right - w - 8));
       const next = { top: Math.round(y - s.top), left: Math.round(x - s.left), max: Math.round(view.width - 16) };
       setTtPos((p) => (p && p.top === next.top && p.left === next.left && p.max === next.max ? p : next));

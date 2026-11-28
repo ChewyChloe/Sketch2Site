@@ -17,6 +17,7 @@
   - 菜單品項仍是範本文字（AI 不會編價格）。
   - （已修正）只有在 AI 已設定時，註解才交給 AI；未設定時照舊說明看不懂的部分，瀏覽網站時不會發出請求。
   - 長時間操作偶爾出現巢狀按鈕警告。
+- 文字工具列與選取元件之間保留 16px，並避開動畫標籤與縮放把手（原本貼在一起）。
 - 驗證：單元 854/854 PASS；typecheck、build PASS；完整 E2E 426 passed、6 failed、8 skipped，6 項失敗修正或單獨重跑後 71/71 PASS（annotation、review2 為本輪造成並已修正；reference-motions、scroll-counter 為間歇性）。
 - 部署：BLOCKED，等待 GitHub Secrets（使用者明天設定）。
 
