@@ -27,8 +27,8 @@ export const RefineSchema = z
     // Three clearly different directions for the author to compare (docs/WORKFLOW_STUDY.md).
     directions: z.array(DirectionSchema).length(3),
     nav: z.boolean(),
-    // Kept for compatibility; trusted code keeps the author's section order and ignores it.
-    order: z.array(z.number().int().min(0).max(19)).max(20),
+    // No longer asked for (the author's order is kept); older answers may still carry it.
+    order: z.array(z.number().int().min(0).max(19)).max(20).optional(),
     sections: z
       .array(
         z
@@ -54,10 +54,47 @@ const refineShape = {
   // Strict structured output: every key present; detail inside art is required there (nullable).
   directions: DirectionSchema.extend({ art: ArtDirectionSchema.extend({ detail: ArtDetailSchema.nullable() }).nullable() }).required().array().length(3),
 };
-// 忠實還原 sends the original schema unchanged (no fill key); 智慧補全 adds fill.
-export const refineJSONSchema = toJSONSchema(RefineSchema.omit({ fill: true }).extend(refineShape), { target: "draft-7" });
-export const refineFillJSONSchema = toJSONSchema(RefineSchema.extend({ ...refineShape, fill: FillAnswerSchema.nullable() }), { target: "draft-7" });
+/**
+ * The same JSON schema in fewer bytes (the request has a 16 KB limit): no $schema line, nullable
+ * strings as type ["string","null"], number choices as one integer enum, and no string length
+ * keywords (the rules give the lengths and RefineSchema enforces them). Strict structured
+ * output accepts these forms; the answer is still checked with RefineSchema.
+ */
+export function compactSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(compactSchema);
+  if (!node || typeof node !== "object") return node;
+  const { $schema: _s, ...o } = node as Record<string, unknown>;
+  if (o.type === "string") { delete o.minLength; delete o.maxLength; }
+  const any = o.anyOf as Record<string, unknown>[] | undefined;
+  if (any?.length === 2 && any[1].type === "null" && typeof any[0].type === "string" && any[0].type !== "object" && any[0].type !== "array") {
+    const { anyOf: _a, ...rest } = o;
+    const base = any[0];
+    return compactSchema({ ...rest, ...base, type: [base.type, "null"], ...(base.enum ? { enum: [...(base.enum as unknown[]), null] } : {}) });
+  }
+  if (any?.length && any.every((x) => "const" in x && typeof x.const === "number")) {
+    const { anyOf: _a, ...rest } = o;
+    return { ...rest, type: "integer", enum: any.map((x) => x.const) };
+  }
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, compactSchema(v)]));
+}
+/** Enum lists that appear more than once (concepts, fact kinds) are written once under $defs. */
+function withDefs(schema: unknown) {
+  const seen = new Map<string, number>();
+  const walk = (n: unknown, f: (o: Record<string, unknown>) => unknown): unknown => Array.isArray(n) ? n.map((x) => walk(x, f)) : n && typeof n === "object" ? f(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, walk(v, f)]))) : n;
+  const key = (o: Record<string, unknown>) => (o.type === "string" && Array.isArray(o.enum) && Object.keys(o).length === 2 ? JSON.stringify(o.enum) : "");
+  walk(schema, (o) => { const k = key(o); if (k.length > 60) seen.set(k, (seen.get(k) ?? 0) + 1); return o; });
+  const names = new Map([...seen].filter(([, n]) => n > 1).map(([k], i) => [k, "e" + i]));
+  if (!names.size) return schema;
+  const out = walk(schema, (o) => { const n = names.get(key(o)); return n ? { $ref: "#/$defs/" + n } : o; }) as Record<string, unknown>;
+  return { ...out, $defs: Object.fromEntries([...names].map(([k, n]) => [n, { type: "string", enum: JSON.parse(k) }])) };
+}
+// 忠實還原 sends no fill key; 智慧補全 adds fill.
+export const refineJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ fill: true, order: true }).extend(refineShape), { target: "draft-7" }))) as Record<string, unknown>;
+export const refineFillJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true }).extend({ ...refineShape, fill: FillAnswerSchema.omit({ proposals: true }) }), { target: "draft-7" }))) as Record<string, unknown>;
+// 自由創作 adds proposals.
+export const refineCreateJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true }).extend({ ...refineShape, fill: FillAnswerSchema }), { target: "draft-7" }))) as Record<string, unknown>;
 
+const textLength = (all: CanvasSpec["nodes"]) => all.filter(n => n.type === "text" || n.type === "heading").reduce((sum, n) => sum + n.content.length, 0);
 const preview = (s: string, n = 24) => (s.length > n ? s.slice(0, n) + "…" : s);
 
 /** One short line of facts per planned section (no full text, no ids, no positions). */
@@ -68,10 +105,11 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
   const sectionOf = new Map(plan.sections.flatMap((s, i) => [...s.intro, ...s.items, ...s.outro, ...s.aside].map((item) => [item.sourceId, i] as const)));
   return {
     // Blanks the model may fill (the first 24, to stay inside the output limit): short handles, the section, the box size and a length budget.
-    ...(mode !== "faithful" ? { fill: { mode, ...(mode === "create" ? { proposalSlots: proposalSlots() } : {}), blanks: blanksOf(canvas).slice(0, 24).map(({ id, ...b }) => ({ ...b, section: sectionOf.get(id) ?? null })) } } : {}),
+    ...(mode !== "faithful" ? { fill: { mode, ...(mode === "create" ? { proposals: Object.fromEntries(Object.entries(proposalSlots()).filter(([id]) => !plan.sections.some((x) => x.role === id))) } : {}), // One string per blank: "ref type budget section", pictures "ref image WxH section".
+    blanks: blanksOf(canvas).slice(0, 24).map((b) => [b.ref, b.type, b.type === "image" ? b.size.join("x") : b.budget, "s" + (sectionOf.get(b.id) ?? "?")].join(" ")) } } : {}),
     name: preview(canvas.metadata.name, 40),
-    ...(brief ? { brief: { ...brief, style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
-    constraints: canvas.constraints,
+    ...(brief ? { brief: { ...Object.fromEntries(Object.entries(brief).filter(([k, v]) => v !== "" && k !== "mode")), style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
+    ...(canvas.constraints.length ? { constraints: canvas.constraints } : {}),
     reflow: canvas.metadata.layoutMode === "reflow",
     designEvidence: retrieveDesignCases({
       purpose: brief?.purpose,
@@ -79,7 +117,7 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
       avoid: Object.keys(brief?.caseFeedback ?? {}).filter(id => brief?.caseFeedback?.[id] === "avoid"),
       images: canvas.nodes.filter(node => node.type === "image").length,
       hasVideo: canvas.nodes.some(node => node.type === "media"),
-    }).map(({ id, guidance }) => ({ case: id, guidance })),
+    }).slice(0, 3).map(({ guidance }) => guidance),
     sections: plan.sections.map((s, i) => {
       const ids = [...s.intro, ...s.items, ...s.outro, ...s.aside].map(item => item.sourceId);
       const all = ids.map(id => byId.get(id)).filter(Boolean) as CanvasSpec["nodes"];
@@ -96,10 +134,10 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
         // First line of up to three cards, so the model knows what the section is about.
         ...(all.some((n) => n.type === "card") ? { cards: all.filter((n) => n.type === "card").slice(0, 3).map((n) => preview(n.content.split("\n")[0], 12)) } : {}),
         counts,
-        introTypes: s.intro.map(item => item.presentation),
-        media: all.filter(n => n.type === "image").map(n => ({ draftWidth: n.width, draftHeight: n.height })),
-        textLength: all.filter(n => n.type === "text" || n.type === "heading").reduce((sum, n) => sum + n.content.length, 0),
-        geometryLocked: all.some(n => n.locked),
+        // Picture frames as "width x height" of the draft.
+        ...(all.some(n => n.type === "image") ? { media: all.filter(n => n.type === "image").map(n => `${Math.round(n.width)}x${Math.round(n.height)}`) } : {}),
+        ...(textLength(all) ? { textLength: textLength(all) } : {}),
+        ...(all.some(n => n.locked) ? { geometryLocked: true } : {}),
 
         ...(prices ? { cardsWithNumbers: prices } : {}),
         ...(questions ? { questionCards: questions } : {}),

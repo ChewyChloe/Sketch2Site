@@ -1397,8 +1397,15 @@ node ? (
                         <button type="button" aria-label="刪除元件" title="刪除" onClick={remove}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></button>
                       </div>
                     </div>
-                    {node.type === "image" && spec.metadata.aiContent?.[node.id]?.brief && !isPhoto(node) && (
-                      <ImageBriefCard brief={spec.metadata.aiContent[node.id].brief!} onPickPhoto={() => { imageTarget.current = node.id; imageInput.current?.click(); }} />
+                    {node.type === "image" && spec.metadata.aiContent?.[node.id]?.brief && (
+                      <ImageBriefCard
+                        brief={spec.metadata.aiContent[node.id].brief!}
+                        alt={node.content}
+                        src={isPhoto(node) ? imageUrls[node.assetId!] || import.meta.env.BASE_URL + node.assetId!.slice(1) : null}
+                        source={!isPhoto(node) ? "empty" : isLocalAsset(node.assetId!) ? "own" : "built-in"}
+                        onUpload={() => { imageTarget.current = node.id; imageInput.current?.click(); }}
+                        onUse={(asset) => { if (patch(node.id, { assetId: asset })) report("已放入內建圖庫的示意圖，上線前可換成自己的照片"); }}
+                      />
                     )}
                     {node.type === "image" && (
                       <InspectorSection id="photo" title="照片">

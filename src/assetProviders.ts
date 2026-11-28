@@ -19,8 +19,8 @@ export type AssetProvider = {
 
 export const assetProviders: AssetProvider[] = [
   {
-    id: "local", name: "你的照片", ready: true,
-    purpose: "上傳自己拍的照片，或用內建的示意圖",
+    id: "local", name: "你的照片與內建圖庫", ready: true,
+    purpose: "上傳自己拍的照片，或從內建圖庫挑一張示意圖",
     keeps: "照片只存在這台電腦的瀏覽器裡；匯出時一起打包",
   },
   {
@@ -42,3 +42,29 @@ export const assetProviders: AssetProvider[] = [
     keeps: "標示「AI 生成」、產生時的需求說明",
   },
 ];
+
+/** The built-in sample pictures with what they show, so a picture brief can be matched to them. */
+export const builtInLibrary: { src: string; label: string; tags: string[] }[] = [
+  { src: "/assets/samples/cafe.jpg", label: "咖啡店吧台", tags: ["咖啡", "店", "吧台", "空間", "cafe", "coffee", "space"] },
+  { src: "/assets/samples/coffee-pourover.jpg", label: "手沖咖啡", tags: ["咖啡", "手沖", "飲品", "coffee", "drink"] },
+  { src: "/assets/samples/coffee-flatwhite.jpg", label: "拿鐵", tags: ["咖啡", "拿鐵", "飲品", "coffee", "drink"] },
+  { src: "/assets/samples/coffee-tonic.jpg", label: "咖啡通寧", tags: ["咖啡", "飲品", "夏天", "coffee", "drink"] },
+  { src: "/assets/samples/coffee-coldbrew.jpg", label: "冷萃咖啡", tags: ["咖啡", "冷萃", "飲品", "coffee", "drink"] },
+  { src: "/assets/samples/camera.jpg", label: "相機", tags: ["相機", "攝影", "拍照", "camera", "photo"] },
+  { src: "/assets/samples/club-camera.jpg", label: "社團拍攝", tags: ["社團", "攝影", "相機", "活動", "club", "camera"] },
+  { src: "/assets/samples/club-shadow.jpg", label: "光影練習", tags: ["社團", "攝影", "光影", "作品", "club", "photo"] },
+  { src: "/assets/samples/club-exhibit.jpg", label: "成果展", tags: ["社團", "展覽", "作品", "活動", "club", "exhibit"] },
+  { src: "/assets/samples/course-slide.jpg", label: "課程簡報", tags: ["課程", "簡報", "學習", "教學", "course"] },
+  { src: "/assets/samples/course-dashboard.jpg", label: "資料儀表板", tags: ["課程", "資料", "數據", "專題", "dashboard", "data"] },
+  { src: "/assets/samples/course-data.jpg", label: "資料分析", tags: ["資料", "分析", "研究", "data"] },
+  { src: "/assets/samples/course-result.jpg", label: "專題成果", tags: ["專題", "成果", "作品", "研究", "course"] },
+];
+
+/** Built-in pictures that fit a brief's words, best first (none when nothing fits). */
+export function recommendBuiltIn(words: string) {
+  const text = words.toLowerCase();
+  return builtInLibrary
+    .map((p) => ({ ...p, score: p.tags.filter((t) => text.includes(t.toLowerCase())).length }))
+    .filter((p) => p.score > 0)
+    .sort((a, b) => b.score - a.score);
+}

@@ -14,11 +14,10 @@ const budgetOf = (p: { type: string; width: number; height: number }) => {
   return p.type === "button" ? Math.min(10, perLine) : Math.min(200, perLine * lines);
 };
 
-/** What the model sees for each proposable section: its name, purpose and text slots in order. */
-export const proposalSlots = () => Object.fromEntries(proposalTemplates.map((id) => [id, {
-  ...blockTemplateInfo(id),
-  slots: templateParts(id).filter((p) => textual.has(p.type)).map((p) => ({ type: p.type, budget: budgetOf(p), ...(p.type === "card" ? { lines: 2 } : {}) })),
-}]));
+/** What the model sees for each proposable section: its text slots in order, as type letter + budget
+ * (h heading, t text, b button, c card), e.g. "h16 c44 c44 c44". */
+export const proposalSlots = () => Object.fromEntries(proposalTemplates.map((id) => [id,
+  templateParts(id).filter((p) => textual.has(p.type)).map((p) => ({ heading: "h", text: "t", button: "b", card: "c" } as Record<string, string>)[p.type] + budgetOf(p)).join(" ")]));
 
 export type BuiltProposal = { key: string; template: Proposal["template"]; label: string; why: string; nodes: CanvasNode[]; refused: number; pending: Proposal["pending"] };
 

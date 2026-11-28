@@ -7,7 +7,7 @@ import { applyFill } from "../src/smartFill";
 import { createBlock } from "../src/blockTemplates";
 import { CanvasSchema, type CanvasSpec } from "../src/spec";
 import { refineJSONSchema } from "../src/outline";
-import { LUNA_FILL_MAX_REQUEST_BYTES, LUNA_MAX_REQUEST_BYTES } from "./lunaPolicy";
+import { LUNA_MAX_REQUEST_BYTES } from "./lunaPolicy";
 
 // 智慧補全 through the real local server path (owner session, CSRF, schemas) with the Mock provider.
 // Mock: the copy is fixed test text, not evidence of AI writing quality.
@@ -26,6 +26,7 @@ it("faithful requests are unchanged: no fill rules, no fill in the schema", () =
   expect(r.input[0].content).toBe(systemRules);
   expect(JSON.stringify(r.text.format.schema)).not.toContain('"fill"');
   expect(r.text.format.schema).toBe(refineJSONSchema);
+  expect(LUNA_MAX_REQUEST_BYTES).toBe(16384);
   expect(JSON.stringify(r).length).toBeLessThan(LUNA_MAX_REQUEST_BYTES);
 });
 
@@ -34,19 +35,19 @@ it("a draft of only blanks gets a fill request inside the limits", () => {
   expect(r.input[0].content).toContain(fillRules);
   const outline = JSON.parse(r.input[1].content as string);
   expect(outline.fill.mode).toBe("fill");
-  const types = outline.fill.blanks.map((b: { type: string }) => b.type);
+  const types = outline.fill.blanks.map((b: string) => b.split(" ")[1]);
   expect(types).toEqual(expect.arrayContaining(["heading", "text", "button", "image"]));
   // Every blank knows its section, and no element id reaches the model.
-  expect(outline.fill.blanks.every((b: { section: number | null }) => typeof b.section === "number")).toBe(true);
+  expect(outline.fill.blanks.every((b: string) => /^b\d+ \w+ [\dx]+ s\d+$/.test(b))).toBe(true);
   expect(JSON.stringify(outline.fill)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
-  expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
+  expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_MAX_REQUEST_BYTES);
 });
 
 it("create mode adds the proposable sections and still fits the request limit; other modes drop proposals", () => {
   const r = buildLunaRequest(prepareIntent(blankDraft("create")));
   const outline = JSON.parse(r.input[1].content as string);
-  expect(Object.keys(outline.fill.proposalSlots)).toContain("faq");
-  expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
+  expect(Object.keys(outline.fill.proposals)).toContain("faq");
+  expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_MAX_REQUEST_BYTES);
 });
 
 it("the server fills blanks, keeps facts pending, briefs empty frames and the browser can verify it", async () => {
@@ -66,7 +67,7 @@ it("the server fills blanks, keeps facts pending, briefs empty frames and the br
   expect(texts).toContain("Mock 標題：每天一杯");
   expect(texts).toContain("［待確認：營業時間］");
   const imageId = draft.nodes.find((n) => n.type === "image")!.id;
-  expect(data.page.aiContent?.[imageId]).toMatchObject({ kind: "image-brief", brief: { mustBeReal: true } });
+  expect(data.page.aiContent?.[imageId]).toMatchObject({ kind: "image-brief", brief: { mustBeReal: false, ratio: "4:5" } });
   // The browser applies the same answer to the same draft and checks the site against it.
   const filled = applyFill(draft, data.fill!.answer, "fill");
   expect(filled.applied).toEqual(data.fill!.applied);
@@ -81,16 +82,16 @@ it("faithful ignores a fill even if the model returns one", async () => {
   expect(r.canvas).toBe(draft);
 });
 
-// Faithful is not checked here: its request is byte-for-byte the earlier one, and the cafe sample
-// already exceeded the 16 KB guard before this round (recorded in STATUS.md as a known problem).
-it("sample drafts (cafe, club, course) in fill and create: requests fit, written content is never a blank", async () => {
+// The cafe and club samples used to exceed the 16 KB guard; the rules, schema and outline were
+// made smaller (the limit itself is unchanged).
+it("sample drafts (cafe, club, course) in every mode fit the unchanged 16 KB limit; written content is never a blank", async () => {
   const { starterDrafts } = await import("../src/starters");
   const { blanksOf } = await import("../src/smartFill");
   for (const d of starterDrafts()) {
-    for (const mode of ["fill", "create"] as const) {
-      const draft = { ...d, metadata: { ...d.metadata, brief: { audience: "附近居民", purpose: "介紹", mood: "安靜", focus: "", note: "", mode } } };
+    for (const mode of ["faithful", "fill", "create"] as const) {
+      const draft = { ...d, metadata: { ...d.metadata, brief: { audience: "附近居民", purpose: "介紹小店給附近的人", mood: "安靜", focus: "", note: "", ...(mode === "faithful" ? {} : { mode }) } } };
       const r = buildLunaRequest(prepareIntent(draft));
-      expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_FILL_MAX_REQUEST_BYTES);
+      expect(new TextEncoder().encode(JSON.stringify(r)).length).toBeLessThan(LUNA_MAX_REQUEST_BYTES);
     }
     // The samples carry the author's own words and photos: nothing in them counts as blank text.
     const blankTexts = blanksOf(d).filter((b) => b.type !== "image");

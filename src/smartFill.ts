@@ -14,7 +14,7 @@ import { localAssets } from "./pageSpec";
 // which the pre-launch check lists.
 
 export * from "./smartFillSchema";
-import { AiContentSchema, AssetBriefSchema, factKinds, FillAnswerSchema, type AiContent, type FillAnswer, type GenerationMode } from "./smartFillSchema";
+import { AiContentSchema, AssetBriefSchema, expandBrief, factKinds, FillAnswerSchema, type AiContent, type FillAnswer, type GenerationMode } from "./smartFillSchema";
 void AiContentSchema; void AssetBriefSchema; void FillAnswerSchema;
 
 const textual = new Set(["heading", "text", "button", "card"]);
@@ -96,8 +96,7 @@ export function applyFill(canvas: CanvasSpec, answer: FillAnswer | undefined, mo
     if (!b || b.type !== "image") { rejected.push({ ref: i.ref, reason: "不是空白的圖片框" }); continue; }
     if (inventedFacts(i.alt).length) { rejected.push({ ref: i.ref, reason: "替代文字寫出了沒有提供的資訊" }); continue; }
     briefs.set(b.id, i);
-    const { ref: _r, alt: _a, ...brief } = i;
-    ai[b.id] = { kind: "image-brief", brief };
+    ai[b.id] = { kind: "image-brief", brief: expandBrief(i) };
   }
   const nodes = canvas.nodes.map((n) => {
     const t = texts.get(n.id), img = briefs.get(n.id);

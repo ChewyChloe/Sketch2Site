@@ -7,7 +7,7 @@ export const generationModes = ["faithful", "fill", "create"] as const;
 export type GenerationMode = (typeof generationModes)[number];
 export const modeText: Record<GenerationMode, { name: string; idea: string }> = {
   faithful: { name: "忠實還原", idea: "保留你的文字、圖片和版面，不新增內容，也不補空白" },
-  fill: { name: "智慧補全", idea: "保留你已寫的內容，只補還空著的標題、文字、按鈕與圖片需求" },
+  fill: { name: "智慧補全", idea: "保留你已寫的內容，只補還空著的標題、文字、按鈕與圖片" },
   create: { name: "自由創作", idea: "除了補全，AI 也可以提議新增區塊與元素，你逐項決定要不要" },
 };
 
@@ -51,6 +51,28 @@ export const ProposalSchema = z.object({
 }).strict();
 export type Proposal = z.infer<typeof ProposalSchema>;
 
+/**
+ * The picture brief as the model writes it (few words, inside the 16 KB request); trusted code
+ * expands it to the full AssetBrief kept on the draft (smartFill.applyFill).
+ */
+export const ModelBriefSchema = z.object({
+  ref: z.string().regex(/^b\d{1,3}$/),
+  alt: z.string().trim().min(2).max(60),
+  role: AssetBriefSchema.shape.role,
+  subject: AssetBriefSchema.shape.subject,
+  style: AssetBriefSchema.shape.style,
+  ratio: AssetBriefSchema.shape.ratio,
+  // Direction, colour, light and material in one phrase.
+  look: z.string().trim().max(60),
+  crop: z.string().trim().max(40),
+  mustBeReal: z.boolean(),
+}).strict();
+export type ModelBrief = z.infer<typeof ModelBriefSchema>;
+export const expandBrief = ({ ref: _r, alt: _a, look, crop, ...b }: ModelBrief): AssetBrief => ({
+  ...b, direction: look, color: "", light: "", material: "", subjectPosition: "center", negativeSpace: "none",
+  crop, mobileCrop: crop, consistency: "", avoid: "",
+});
+
 /** What the model may return for blanks (part of the one generation request). */
 export const FillAnswerSchema = z.object({
   fill: z.array(z.object({
@@ -58,10 +80,10 @@ export const FillAnswerSchema = z.object({
     text: z.string().trim().min(1).max(400),
     pending: z.array(z.enum(factKinds)).max(6),
   }).strict()).max(40),
-  imageBriefs: z.array(AssetBriefSchema.extend({ ref: z.string().regex(/^b\d{1,3}$/), alt: z.string().trim().min(2).max(60) }).strict()).max(20),
+  imageBriefs: z.array(ModelBriefSchema).max(20),
   // 自由創作 only (empty otherwise): up to two new sections built from starter sections, each with
   // its purpose; the author accepts or rejects each one (proposals.ts).
-  proposals: z.array(ProposalSchema).max(2),
+  proposals: z.array(ProposalSchema).max(2).default([]),
   // A name for the site when the author has not given one (a suggestion, shown, never forced).
   siteName: z.string().trim().max(30).nullable(),
 }).strict();

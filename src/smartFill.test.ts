@@ -9,7 +9,7 @@ const withHero = () => {
   const block = createBlock(c, "hero")!;
   return { ...c, nodes: block.nodes } as CanvasSpec;
 };
-const brief = { role: "hero" as const, subject: "手沖咖啡與木桌", style: "photo" as const, direction: "自然光、安靜", color: "暖木色", light: "窗邊側光", material: "木紋、陶杯", subjectPosition: "right" as const, negativeSpace: "left" as const, ratio: "4:5" as const, crop: "杯子在右三分之一", mobileCrop: "杯子置中", consistency: "與其他照片同一個光線", avoid: "人物正臉、文字", mustBeReal: true };
+const brief = { role: "hero" as const, subject: "手沖咖啡與木桌", style: "photo" as const, ratio: "4:5" as const, look: "自然光、暖木色", crop: "杯子在右三分之一", mustBeReal: true };
 
 describe("blank elements", () => {
   it("template placeholders and empty frames are blank; the author's words and locked elements are not", () => {

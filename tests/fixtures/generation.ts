@@ -31,11 +31,14 @@ export function mockLayout(intent: Intent): LayoutV1 {
 export const mockProvider: LayoutProvider = {
   async generate(intent) {
     // 智慧補全 stand-in: fixed Mock copy for each blank the outline lists (not AI writing).
-    const blanks = (outlineOf(intent.canvas) as { fill?: { blanks: { ref: string; type: string }[] } }).fill?.blanks;
+    const blanks = (outlineOf(intent.canvas) as { fill?: { blanks: string[] } }).fill?.blanks.map((line) => { const [ref, type] = line.split(" "); return { ref, type }; });
     const words: Record<string, string> = { heading: "Mock 標題：每天一杯", text: "Mock 內文：歡迎坐坐，營業時間［待確認：營業時間］。", button: "看菜單", card: "Mock 卡片\n一句說明" };
     const fill = blanks && {
       fill: blanks.filter((b) => b.type !== "image").map((b) => ({ ref: b.ref, text: words[b.type] ?? "Mock", pending: b.type === "text" ? ["hours" as const] : [] })),
-      imageBriefs: blanks.filter((b) => b.type === "image").map((b) => ({ ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的咖啡", style: "photo" as const, direction: "安靜自然", color: "暖木色", light: "側光", material: "木紋", subjectPosition: "right" as const, negativeSpace: "left" as const, ratio: "4:5" as const, crop: "杯子在右三分之一", mobileCrop: "杯子置中", consistency: "同一種光線", avoid: "人物正臉", mustBeReal: true })),
+      // The first picture may be a stand-in (a drink); the rest must be the author's own (the shop).
+      imageBriefs: blanks.filter((b) => b.type === "image").map((b, i) => (i === 0
+        ? { ref: b.ref, alt: "Mock：窗邊的咖啡", role: "hero" as const, subject: "窗邊木桌上的手沖咖啡", style: "photo" as const, ratio: "4:5" as const, look: "安靜自然、暖木色、側光", crop: "杯子在右三分之一", mustBeReal: false }
+        : { ref: b.ref, alt: "Mock：店裡的座位", role: "space" as const, subject: "店裡的座位", style: "photo" as const, ratio: "3:2" as const, look: "安靜自然", crop: "座位置中", mustBeReal: true })),
       // 自由創作 stand-in: one fixed Mock proposal (an FAQ) when the author chose create.
       proposals: intent.canvas.metadata.brief?.mode === "create" ? [{ template: "faq" as const, why: "Mock：先回答訪客最常問的事", texts: ["Mock 常見問題", "第一次來要準備什麼？\n什麼都不用帶。", "可以帶小孩嗎？\n可以，［待確認：兒童規定］。", "怎麼預約？\n［待確認：預約方式］"], pending: ["link" as const] }] : [],
       siteName: null,

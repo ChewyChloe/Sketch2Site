@@ -10,7 +10,7 @@
 | 4 | 鎖定元素 | PASS | 免費 | src/smartFill.test.ts（鎖定不算空白）；提議只新增、不動既有元素（src/proposals.test.ts） |
 | 5 | 只有文字、沒有圖片 | PASS | 免費 | src/smartFill.test.ts（圖片需求只對空相框） |
 | 6 | 作品集多圖 | NOT TESTED | — | 沒有作品集範例草稿；空相框邏輯同 #1 |
-| 7 | 咖啡店 | PASS（請求大小、空白判定） | 免費 | server/smartFill.test.ts（補全／自由創作請求 < 24 KB） |
+| 7 | 咖啡店 | PASS（請求大小、空白判定） | 免費 | server/smartFill.test.ts（三種模式皆 < 16 KB） |
 | 8 | 社團 | PASS（同上，並修正「立即報名」誤判） | 免費 | 同上 |
 | 9 | 素材來源未設定 | PASS | Mock | smart-fill.spec.ts 檢查「授權圖庫搜尋（尚未設定）」；不產生假圖 |
 | 10 | 網站封鎖擷取 | PASS | Mock | tests/web-inspiration.spec.ts「網站不允許 AI 擷取」 |
@@ -21,5 +21,5 @@
 | 15 | 真實 AI 補全品質 | NOT TESTED | 真實 | 本輪未授權付費呼叫 |
 
 ## 已知問題（本輪之前就存在）
-- 忠實還原模式下，「巷口咖啡小店」範例的生成請求超過 16 KB 上限（社團範例加上描述也超過），本機請求會回「LIMIT」。已用上一個 commit 2bb36a2 的 worktree 確認位元組數相同，不是本輪造成的。要放寬需調整請求上限（費用政策），等擁有者決定；本輪未修改。
+- 已解決：咖啡、社團範例超過 16 KB 的問題，改以精簡規則、schema 與 outline 解決，上限未放寬（server/smartFill.test.ts 檢查三範例 × 三模式）。
 - graphics-motion-modes「scroll-counter」：本輪之前的 3064ecb 就已失敗，未修改該測試。

@@ -31,7 +31,7 @@ export function FillModeChooser({ draft, mode, aiReady, onChange }: { draft: Can
       <p role="status" className="fill-mode-note">
         {missing ? `還空著：${missing}。` : "草稿沒有空白的元素。"}
         {mode !== "faithful" && missing && (aiReady
-          ? "AI 會在同一次生成裡補上，不另外計費。地址、電話、價格、營業時間等事實不會亂寫，會標成「待確認」。圖片框只會收到圖片需求說明，不會放 AI 圖片。"
+          ? "AI 會在同一次生成裡補上，不另外計費。地址、電話、價格、營業時間等事實不會亂寫，會標成「待確認」。空的圖片框會從內建圖庫推薦一張，按一下就能放入；店面、商品、人物要用你自己的照片。圖庫搜尋與 AI 生圖尚未開通。"
           : "智慧補全需要 AI；目前 AI 沒有開啟，這次只會排版，空白會保留。")}
         {mode === "create" && aiReady && "AI 最多提議兩個新區塊，做好網站後逐一讓你決定要不要加入。"}
       </p>

@@ -15,7 +15,7 @@ describe("proposals (自由創作)", () => {
   it("offers only sections that need no facts, with text slots and budgets", () => {
     const slots = proposalSlots();
     expect(Object.keys(slots).sort()).toEqual(["collage", "cta", "faq", "features", "gallery"]);
-    expect(slots.faq.slots[0]).toMatchObject({ type: "heading" });
+    expect(slots.faq).toMatch(/^h\d+( c\d+)+/);
   });
   it("model answers with anything else are refused by the schema", () => {
     const base = { fill: [], imageBriefs: [], siteName: null };

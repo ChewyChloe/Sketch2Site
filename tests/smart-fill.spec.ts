@@ -10,7 +10,7 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   page.on("request", (r) => { if (r.method() === "POST" && /\/api\/generation$/.test(r.url())) bodies.push(r.postData() ?? ""); });
   await page.goto("/?draft");
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
-  for (const n of ["首屏介紹", "三欄特色", "行動呼籲"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
+  for (const n of ["首屏介紹", "三欄特色", "圖片展示", "行動呼籲"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
   await panel.getByRole("button", { name: "附近居民" }).click();
@@ -36,27 +36,46 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await page.screenshot({ path: "test-results/smart-fill-candidate.png" });
   await page.getByRole("button", { name: "使用此版本", exact: true }).click();
   await expect(page.getByRole("main", { name: "生成候選預覽" })).toHaveCount(0);
-  // The pre-launch check lists the pending fact and the missing real photo.
+  // The pre-launch check lists the pending fact and the pictures still missing.
   await pageAction(page, "上線前檢查");
   const check = page.getByRole("dialog", { name: "上線前檢查" });
   await expect(check).toContainText("還有待確認的資訊");
+  await expect(check).toContainText("還缺一張圖片");
   await expect(check).toContainText("這裡要放你自己的照片");
   await check.screenshot({ path: "test-results/smart-fill-check.png" });
   await check.getByRole("button", { name: "關閉" }).first().click();
-  // The draft carries the copy; an empty frame shows what picture it needs.
+  // The draft carries the copy; one undo takes all of it out, redo brings it back.
   await page.getByRole("button", { name: "草稿", exact: true }).click();
   const canvas = page.locator(".canvas-stage, .canvas").first();
   await expect(canvas).toContainText("Mock 標題：每天一杯");
-  await page.getByRole("img", { name: "Mock：窗邊的咖啡（尚未放入圖片）" }).first().click();
-  const brief = page.getByRole("region", { name: "AI 的圖片需求" });
-  await expect(brief).toContainText("窗邊木桌上的咖啡");
-  await expect(brief).toContainText("不能用 AI 圖代替");
-  await expect(brief.getByRole("list", { name: "圖片來源" })).toContainText("授權圖庫搜尋（尚未設定）");
-  await page.screenshot({ path: "test-results/smart-fill-brief.png" });
-  // One undo takes all AI copy out of the draft again.
-  await page.keyboard.press("Escape");
   await page.keyboard.press("Control+z");
   await expect(canvas).not.toContainText("Mock 標題：每天一杯");
+  await page.keyboard.press("Control+Shift+z");
+  await expect(canvas).toContainText("Mock 標題：每天一杯");
+  // An empty frame: the picture comes first, details stay folded, unset sources say so.
+  await page.getByRole("img", { name: "Mock：窗邊的咖啡（尚未放入圖片）" }).first().click();
+  const fill = page.getByRole("region", { name: "圖片補全" });
+  await expect(fill.getByRole("img", { name: /推薦的圖片/ })).toBeVisible();
+  await expect(fill).toContainText("內建圖庫，還沒放入");
+  await expect(fill).toContainText("圖庫搜尋、AI 生圖：尚未開通");
+  await expect(fill.getByText("窗邊木桌上的手沖咖啡")).toBeHidden();
+  await expect(fill).not.toContainText("光線");
+  const first = await fill.getByRole("img", { name: /推薦的圖片/ }).getAttribute("src");
+  await fill.getByRole("button", { name: "重新推薦" }).click();
+  await expect(fill.getByRole("img", { name: /推薦的圖片/ })).not.toHaveAttribute("src", first!);
+  await page.screenshot({ path: "test-results/smart-fill-brief.png" });
+  await fill.getByRole("button", { name: "使用這張" }).click();
+  await expect(fill).toContainText("內建圖庫示意圖");
+  await expect(fill.getByRole("button", { name: "更換圖片" })).toBeVisible();
+  await fill.getByText("進階設定").click();
+  await expect(fill.getByText("窗邊木桌上的手沖咖啡")).toBeVisible();
+  await page.screenshot({ path: "test-results/smart-fill-picture-used.png" });
+  // A frame that must be the author's own: a short note, no stand-in offered.
+  await page.keyboard.press("Escape");
+  await page.getByRole("img", { name: "Mock：店裡的座位（尚未放入圖片）" }).first().click();
+  await expect(fill).toContainText("這裡請放你自己的照片");
+  await expect(fill.getByRole("button", { name: "使用這張" })).toHaveCount(0);
+  await expect(fill.getByRole("button", { name: "上傳圖片" })).toBeVisible();
 });
 
 test("free create: proposed sections are reviewed one by one, added as one undo step, redo brings them back", async ({ page }) => {
