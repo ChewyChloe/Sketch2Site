@@ -1253,7 +1253,7 @@ body{background:var(--neo-cream)}
 .proposal-actions button{min-height:36px;padding:0 14px;border:2px solid #0d0e11;border-radius:999px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
 .proposal-actions .primary{background:#10e560}
 /* 智慧補全: one picture frame, picture first */
-.image-fill{display:grid;gap:8px;margin:10px 0;padding:10px;border:1.5px solid #0d0e11;border-radius:12px;background:#fff;color:#1d2420;font-size:12.5px;line-height:1.5}
+.image-fill{display:grid;gap:10px;margin:14px 16px;padding:12px 14px;border:1.5px solid #0d0e11;border-radius:12px;background:#fff;color:#1d2420;font-size:12.5px;line-height:1.5}
 .image-fill-preview{margin:0;display:grid;gap:4px}
 .image-fill-preview img,.image-fill-empty{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:#eef0ea}
 .image-fill-preview.suggested img{opacity:.72;outline:2px dashed #0d0e11;outline-offset:-2px}
