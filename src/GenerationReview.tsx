@@ -55,7 +55,7 @@ export function GenerationReview({ draft, aiReady, savedSite, onDraftChange, pen
         <dt>重點與首屏</dt><dd>{[brief?.focus, brief?.ask?.hero && heroLabels[brief.ask.hero]].filter(Boolean).join("，") || automatic}</dd>
         <dt>視覺風格</dt><dd>{style ? "已指定：" + style : automatic}{pendingReferenceAnalysis && "。確認後依指定用途分析參考圖。"}</dd>
         <dt>布局偏好</dt><dd>{draft.metadata.layoutMode === "reflow" ? "已指定：智慧排版" : "保留草稿位置"}{draft.metadata.layoutMode === "reflow" && "；未指定的區塊" + automatic}</dd>
-        <dt>動畫偏好</dt><dd>{animated ? `保留 ${animated} 個元件的既有動畫` : "草稿尚未設定動畫"}</dd>
+        <dt>動畫偏好</dt><dd>{animated ? `保留 ${animated} 個元件的既有動畫` : "沒有動畫"}</dd>
         <dt>避用項目</dt><dd>{brief?.ask?.avoid?.map(id => avoidLabels[id]).join("、") || "未指定"}</dd>
         {(brief?.note || brief?.details || brief?.ask?.refs) && <><dt>其他要求</dt><dd>{[brief.note, brief.details, brief.ask?.refs].filter(Boolean).join("；")}</dd></>}
       </dl>

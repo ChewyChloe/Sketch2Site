@@ -9,8 +9,8 @@ test("video, carousel and flipbook from draft to site; character and 3D object a
   await page.route(/youtube-nocookie\.com|player\.vimeo\.com/, (r) => { players.push(r.request().url()); return r.fulfill({ contentType: "text/html", body: "<p>player</p>" }); });
   await page.goto("/?draft");
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
-  // Still in development: shown greyed out, cannot be added.
-  for (const soon of ["動畫角色", "3D 物件"]) await expect(page.getByRole("button", { name: soon + "（開發中）" })).toBeDisabled();
+  // Still in development: not listed at all.
+  for (const soon of ["動畫角色", "3D 物件"]) await expect(page.getByRole("button", { name: new RegExp(soon) })).toHaveCount(0);
   for (const kind of ["影片", "輪播圖片", "翻頁書"]) {
     await page.getByRole("tab", { name: "元件", exact: true }).click();
     await page.getByRole("button", { name: "新增" + kind }).click();

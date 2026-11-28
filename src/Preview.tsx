@@ -63,7 +63,7 @@ function changeLabel(c: Change) {
           : "屬性";
 }
 function valueLabel(value: unknown): string {
-  if (value === undefined) return "未設定";
+  if (value === undefined) return "無";
   if (typeof value === "boolean") return value ? "啟用" : "停用";
   if(value && typeof value === "object" && "presetId" in value && typeof value.presetId === "string" && value.presetId in motionCatalog) return motionCatalog[value.presetId as MotionId].nameZh;
   if (value && typeof value === "object" && "duration" in value)
@@ -72,7 +72,7 @@ function valueLabel(value: unknown): string {
     return (
       value
         .map((v) => effectLabels[v as keyof typeof effectLabels] ?? String(v))
-        .join("、") || "未設定"
+        .join("、") || "無"
     );
   if (typeof value === "string")
     return (
@@ -561,7 +561,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
       setCheck({ ...check, critic: r.critic, applied: false, ai: { state: "done", overall: r.overall } });
     } catch (e) {
       const code = e instanceof GenerationError ? e.code : "UNAVAILABLE";
-      setCheck({ ...check, ai: { state: "error", message: code === "NOT_CONFIGURED" ? "AI 尚未設定，請先登入擁有者帳號" : code === "LIMIT" ? "本輪 AI 次數或預算已用完" : "AI 暫時沒有回應，請稍後再試" } });
+      setCheck({ ...check, ai: { state: "error", message: code === "NOT_CONFIGURED" ? "目前無法使用 AI" : code === "LIMIT" ? "本輪 AI 次數或預算已用完" : "AI 暫時沒有回應，請稍後再試" } });
     }
   };
   const runCritic = () => (frameRef.current ? critique(frameRef.current, current.current.history.present) : undefined);
@@ -1437,7 +1437,7 @@ options={[{ value: "start", label: "靠左" }, { value: "center", label: "置中
                             node.id,
                           )
                         }
-options={[{ value: "/assets/workspace.svg", label: "示意圖" }, ...localImages.map((ref, index) => ({ value: ref, label: "我的照片 " + (index + 1) }))]}
+options={[{ value: "/assets/workspace.svg", label: "預設圖片" }, ...localImages.map((ref, index) => ({ value: ref, label: "我的照片 " + (index + 1) }))]}
 />
                     </label>
                     <button

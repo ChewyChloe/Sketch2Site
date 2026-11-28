@@ -71,7 +71,7 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   await page.screenshot({ path: "test-results/smart-fill-picture-used.png" });
   // A frame that must be the author's own: a short note, no search, upload only.
   await page.keyboard.press("Escape");
-  await page.getByRole("img", { name: "Mock：店裡的座位（尚未放入圖片）" }).first().click();
+  await page.getByRole("img", { name: "Mock：店裡的座位，可放入照片" }).first().click();
   await expect(fill).toContainText("這裡請放你自己的照片");
   await expect(fill.getByRole("button", { name: "找一張圖" })).toHaveCount(0);
   await expect(fill.getByRole("button", { name: "上傳圖片" })).toBeVisible();

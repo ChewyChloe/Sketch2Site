@@ -20,7 +20,12 @@ export const Effect = z.enum([
 ]);
 export const canvasMaxHeight = 4800;
 export const Kind = z.enum(["text", "button", "card", "heading", "image", "form", "media"]);
-export const NodeSchema = z.preprocess(bindMotionInput,z
+/** Older drafts named empty pictures 「內建圖片示意」; they read as plain 「圖片」 now. */
+const renameOldImage = (input: unknown): unknown => {
+  const v = bindMotionInput(input) as Record<string, unknown> | null;
+  return v && typeof v === "object" && v.type === "image" && v.content === "內建圖片示意" ? { ...v, content: "圖片" } : v;
+};
+export const NodeSchema = z.preprocess(renameOldImage,z
   .object({
     id: z.string().uuid(),
     type: Kind,
@@ -271,7 +276,7 @@ export function createNode(
       button: "了解更多",
       card: "卡片標題\n補充內容與說明",
       heading: "網站標題",
-      image: "內建圖片示意",
+      image: "圖片",
       form: "姓名\nEmail\n訊息",
       media: "",
     }[type],

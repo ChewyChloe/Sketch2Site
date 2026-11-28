@@ -286,7 +286,7 @@ test("透過既有元件庫建立標題、圖片與可操作按鈕再生成", as
     "href",
     "https://example.com",
   );
-  await expect(page.getByRole("img", { name: "內建圖片示意" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "圖片", exact: true }).first()).toBeVisible();
 });
 
 test('six animations survive generation, PageSpec validation, preview and persistence (Mock, no paid calls)',async({page})=>{

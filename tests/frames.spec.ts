@@ -26,7 +26,7 @@ test("frames hold photos with crop and adjustments, in the draft and on the site
   const heart = page.getByTestId("canvas-node").filter({ has: page.locator('[data-frame="heart"]') });
   await expect(heart).toHaveCount(1);
   // An empty frame invites a photo.
-  await expect(heart.getByRole("img")).toHaveAccessibleName(/尚未放入圖片/);
+  await expect(heart.getByRole("img")).toHaveAccessibleName(/可放入照片/);
   await dropPhoto(page, heart);
   await expect(page.getByText("照片放好了！").first()).toBeVisible();
   await expect(heart.locator(".page-frame-photo img")).toBeVisible();
@@ -74,6 +74,6 @@ test("frames hold photos with crop and adjustments, in the draft and on the site
   // Clearing keeps the shape, ready for another photo.
   await page.getByTestId("canvas-node").filter({ has: page.locator('[data-frame="circle"]') }).click();
   await page.getByRole("button", { name: "清空相框" }).click();
-  await expect(page.getByTestId("canvas-node").filter({ has: page.locator('[data-frame="circle"]') }).getByRole("img")).toHaveAccessibleName(/尚未放入圖片/);
+  await expect(page.getByTestId("canvas-node").filter({ has: page.locator('[data-frame="circle"]') }).getByRole("img")).toHaveAccessibleName(/可放入照片/);
   expect(errors).toEqual([]);
 });

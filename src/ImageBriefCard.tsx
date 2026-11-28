@@ -41,8 +41,7 @@ export function ImageBriefCard({ brief, alt, src, credit, own, onUpload, onPlace
       setNote(e instanceof GenerationError && e.code === "LIMIT" ? "圖庫暫時限制查詢，請稍後再試" : "現在找不到圖片，可以先上傳自己的");
     } finally { setBusy(false); }
   };
-  const later = assetProviders.filter((p) => !p.ready);
-  const sourceLine = own ? "你的照片" : credit ? null : src ? "內建示意圖" : "還沒有圖片";
+  const sourceLine = own ? "你的照片" : credit ? null : src ? "內建圖片" : "還沒有圖片";
   return (
     <section className="image-fill" aria-label="圖片補全">
       <figure className="image-fill-preview">
@@ -65,7 +64,6 @@ export function ImageBriefCard({ brief, alt, src, credit, own, onUpload, onPlace
         <dl>
           {([["用途", roleWords[brief.role]], ["畫面", brief.subject], ["比例", brief.ratio], ["感覺", brief.direction], ["裁切", brief.crop], ["搜尋字", brief.query ?? ""]] as const).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        <p className="image-fill-off">其他圖庫與 AI 生圖尚未開通：{later.map((p) => p.name).join("、")}。</p>
       </details>
     </section>
   );

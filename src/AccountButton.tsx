@@ -107,8 +107,8 @@ export function AccountButton() {
     }
   }
   if (!me) return null;
-  // Before sign-in is set up the button stays, but both options are shown as coming soon.
-  const soon = !me.providers.length && !me.user;
+  // No sign-in set up on this server: no button at all (nothing to do with it yet).
+  if (!me.providers.length && !me.user) return null;
   const user = me.user;
   return (
     <div className="account" ref={wrap}>
@@ -134,13 +134,6 @@ export function AccountButton() {
           ) : (
             <>
               <h2>登入</h2>
-              {soon && <p className="account-help">登入功能即將開放，現在不用登入也能使用全部功能</p>}
-              {soon && (
-                <div className="account-soon">
-                  <button type="button" disabled>用 Google 登入（即將開放）</button>
-                  <button type="button" disabled>用 GitHub 登入（即將開放）</button>
-                </div>
-              )}
               {me.google && <div ref={slot} className="account-google" aria-busy={busy} />}
               {me.providers.includes("github") && (
                 <a className="account-github" href="/api/auth/github/start">

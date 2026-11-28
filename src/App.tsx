@@ -1517,7 +1517,7 @@ node ? (
                         />
                       <label className="field insp-inline">
                         用哪張照片
-                        <Select label="草稿圖片素材" value={node.assetId ?? "/assets/workspace.svg"} onChange={(v) => patch(node.id, { assetId: v })} options={[{ value: "/assets/workspace.svg", label: "示意圖" }, ...localImages.map((ref, index) => ({ value: ref, label: "我的照片 " + (index + 1) }))]} />
+                        <Select label="草稿圖片素材" value={node.assetId ?? "/assets/workspace.svg"} onChange={(v) => patch(node.id, { assetId: v })} options={[{ value: "/assets/workspace.svg", label: "預設圖片" }, ...localImages.map((ref, index) => ({ value: ref, label: "我的照片 " + (index + 1) }))]} />
                       </label>
                       <p className="note">PNG 或 JPEG，每張最多 5 MB，也可以直接把照片拖到相框上</p>
                       </InspectorSection>
@@ -1564,7 +1564,7 @@ node ? (
                         按鈕連結
                         <input
                           aria-label="按鈕連結"
-                          placeholder="尚未設定連結"
+                          placeholder="https://"
                           value={linkDraft}
                           onChange={(e) => {setLinkDraft(e.target.value);setLinkError("");}}
                           onBlur={() => {
@@ -2394,7 +2394,7 @@ node ? (
                             </span>
                           ) : n.type === "image" && (n.assetId === localAssets[0] || brokenImages.has(n.id + n.assetId)) ? (
                             // The built-in sample (and any image that fails to load) shows as an empty frame to fill.
-                            framed(n, <span className="image-placeholder" role="img" aria-label={n.content + "（尚未放入圖片）"}>
+                            framed(n, <span className="image-placeholder" role="img" aria-label={n.content + "，可放入照片"}>
                               <WorkbenchIcon name="image" />
                               <strong>{n.content}</strong>
                               <small>{n.look?.frame ? "拖入照片或雙擊選擇" : "雙擊替換圖片"}</small>
@@ -2673,26 +2673,24 @@ node ? (
                           </button>
                         ))}
                       {mediaKinds.some((k) => mediaKindLabels[k].includes(search)) && <p className="library-subhead media-subhead">媒體與互動</p>}
-                      {mediaKinds.filter((k) => mediaKindLabels[k].includes(search)).map((k) => {
-                        // Characters and 3D objects are still being built: shown, but greyed out and not usable yet.
-                        const soon = k === "character" || k === "object3d";
+                      {mediaKinds.filter((k) => k !== "character" && k !== "object3d" && mediaKindLabels[k].includes(search)).map((k) => {
+                        // Characters and 3D objects are still being built: not listed until they work.
                         return (
                         <button
                           key={k}
-                          className={soon ? "is-coming" : undefined}
-                          draggable={!disabled && !soon}
-                          disabled={soon || disabled || spec.nodes.length >= 100}
-                          aria-label={soon ? mediaKindLabels[k] + "（開發中）" : "新增" + mediaKindLabels[k]}
+                          draggable={!disabled}
+                          disabled={disabled || spec.nodes.length >= 100}
+                          aria-label={"新增" + mediaKindLabels[k]}
                           onDragEnd={() => { setDraftDragging(false); }}
-                          onDragStart={(e) => { if (soon) { e.preventDefault(); return; } setTimeout(() => setDraftDragging(true), 0); e.dataTransfer.setData(dragType, JSON.stringify({ type: "media", value: k })); }}
-                          onClick={() => { if (!soon) addMedia(k); }}
+                          onDragStart={(e) => { setTimeout(() => setDraftDragging(true), 0); e.dataTransfer.setData(dragType, JSON.stringify({ type: "media", value: k })); }}
+                          onClick={() => addMedia(k)}
                         >
                           <span className="glyph" aria-hidden="true"><WorkbenchIcon name={k} /></span>
                           <span>
                             <strong>{mediaKindLabels[k]}</strong>
                             <small>{{ video: "貼上 YouTube／Vimeo 網址", carousel: "多張照片左右滑動", flipbook: "照片當書頁，點一下翻頁", character: "會動的小角色", object3d: "可拖曳轉動的立體相簿", chart: "長條、折線或圓餅圖", table: "幾列幾欄的資料" }[k]}</small>
                           </span>
-                          {soon ? <span className="coming-badge" aria-hidden="true">開發中</span> : <WorkbenchIcon name="grip" />}
+                          <WorkbenchIcon name="grip" />
                         </button>
                         );
                       })}

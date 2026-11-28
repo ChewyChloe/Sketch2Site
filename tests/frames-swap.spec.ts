@@ -39,7 +39,7 @@ test("swap photos between frames by dragging, and smart crop", async ({ page }) 
   await expect(heart).toHaveAttribute("data-swap-target", "");
   await page.mouse.up();
   await expect(heart.locator("img")).toBeVisible();
-  await expect(circle.getByRole("img")).toHaveAccessibleName(/尚未放入圖片/);
+  await expect(circle.getByRole("img")).toHaveAccessibleName(/可放入照片/);
   // The circle stayed where it was.
   expect((await circle.boundingBox())!.x).toBeCloseTo(before.x, 0);
   await page.locator(".canvas-tools").getByRole("button", { name: "還原", exact: true }).click();

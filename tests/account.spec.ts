@@ -3,16 +3,12 @@ import { test, expect } from "@playwright/test";
 // menu with logout, and the message after coming back from GitHub.
 const ready = (page: import("@playwright/test").Page) => page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
 
-test("before sign-in is set up, the button shows both options as coming soon", async ({ page }) => {
+test("before sign-in is set up, there is no sign-in button", async ({ page }) => {
   await ready(page);
   await page.route(/\/api\/auth\/me$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ providers: [], user: null }) }));
   await page.goto("/?draft");
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
-  await page.getByRole("button", { name: "登入", exact: true }).click();
-  const card = page.getByRole("dialog", { name: "登入" });
-  await expect(card.getByRole("button", { name: "用 Google 登入（即將開放）" })).toBeDisabled();
-  await expect(card.getByRole("button", { name: "用 GitHub 登入（即將開放）" })).toBeDisabled();
-  await expect(card.getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "登入", exact: true })).toHaveCount(0);
 });
 
 test("sign in card offers Google and GitHub; signed-in menu logs out", async ({ page }) => {

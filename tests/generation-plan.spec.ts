@@ -42,7 +42,7 @@ test("a local animation suggestion previews without editing, then reaches genera
   await expect(preview).toBeVisible();
   const id = await preview.getAttribute("data-page-id");
   const effect = await preview.getAttribute("data-effects");
-  await expect(panel).toContainText("草稿尚未設定動畫");
+  await expect(panel).toContainText("沒有動畫");
   await recommendation.getByRole("button", { name: /^套用/ }).click();
   await expect(trial).toHaveCount(0);
   await expect(panel).toContainText("保留 1 個元件的既有動畫");

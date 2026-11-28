@@ -525,8 +525,6 @@ body{background:var(--neo-cream)}
 .account-github svg { width: 20px; height: 20px; }
 .account-who small + small { color: #8a8d86; font-size: 12px; }
 
-.account-soon { display: grid; gap: 8px; }
-.account-soon button { min-height: 44px; border: 2px dashed #b8bab2; border-radius: 999px; background: #f4f4f0; color: #8a8d86; font: inherit; font-weight: 800; cursor: not-allowed; }
 /* 排版方式: a styled menu instead of the native select. */
 .topbar .layout-choice .workbench-menu > summary { min-height: 40px; padding: 0 14px 0 16px; border: 2px solid #0d0e11; border-radius: 999px; background: #fff; font-weight: 800; font-size: 14px; }
 .layout-choice .workbench-menu-content { min-width: 240px; padding: 6px; display: grid; gap: 4px; }
@@ -801,12 +799,6 @@ body{background:var(--neo-cream)}
   .device-toggle.in-menu button { flex: 1; justify-content: center; }
 }
 /* Media kinds still in development: greyed out, read-only, with a 開發中 badge over them. */
-.neo-workspace .sidebar button.is-coming { position: relative; opacity: 1 !important; cursor: not-allowed; filter: grayscale(1); }
-.neo-workspace .sidebar button.is-coming::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(60 62 60 / .55); pointer-events: none; }
-.neo-workspace .sidebar button.is-coming .coming-badge { position: absolute; top: 50%; left: 50%; translate: -50% -50%; z-index: 1; padding: 4px 10px; border-radius: 999px; background: #2a2d2b; border: 1px solid #5a5e5a; color: #d6dad3; font-size: 12px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
-.neo-workspace .sidebar button.is-coming .coming-badge { top: 8px; left: auto; right: 8px; translate: none; padding: 2px 8px; font-size: 11px; }
-.neo-workspace .sidebar button.is-coming:hover, .neo-workspace .sidebar button.is-coming:focus-visible { border-color: #34383a !important; background: inherit; transform: none; }
-.neo-workspace .sidebar button.is-coming .coming-badge { top: 6px; left: 50%; right: auto; translate: -50% 0; padding: 1px 8px; font-size: 10.5px; line-height: 1.4; }
 
 /* Status bar: one slim line so it does not eat into the canvas. */
 .footer { min-height: 0 !important; height: auto; padding: 4px 16px !important; align-items: center; line-height: 1.4; }
@@ -1265,10 +1257,8 @@ body{background:var(--neo-cream)}
 .image-fill .image-fill-actions button{min-height:34px;padding:0 12px;border:2px solid #0d0e11;border-radius:999px;background:#fff;color:#1d2420;font:inherit;font-weight:800;cursor:pointer}
 .image-fill .image-fill-actions button:hover{background:#f1fff6;color:#1d2420}
 .image-fill .image-fill-actions .primary,.image-fill .image-fill-actions .primary:hover{background:#10e560;color:#0d0e11}
-.image-fill-off{color:#5b6068}
-.image-fill-off details,.image-fill-advanced{margin-top:2px}
-.image-fill-off summary,.image-fill-advanced summary{cursor:pointer;color:#1d2420}
-.image-fill-off ul{margin:4px 0 0;padding-left:18px}
+.image-fill-advanced{margin-top:2px}
+.image-fill-advanced summary{cursor:pointer;color:#1d2420}
 .image-fill-advanced dl{display:grid;gap:2px;margin:6px 0 0}
 .image-fill-advanced dl div{display:grid;grid-template-columns:4em 1fr;gap:6px}
 .image-fill-advanced dt{color:#5b6068}.image-fill-advanced dd{margin:0}
