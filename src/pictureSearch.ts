@@ -56,9 +56,9 @@ export async function takePicture(id: string, signal?: AbortSignal, csrf?: strin
  * person or work) gets the best licensed picture, if one is good enough. One at a time, stopping
  * when Openverse asks to slow down. Returns the draft with pictures and credits, and what was done.
  */
-export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal) {
+export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only?: Set<string>) {
   const ai = draft.metadata.aiContent ?? {};
-  const frames = draft.nodes.filter((n) => n.type === "image" && isBlank(n, draft) && ai[n.id]?.brief && !ai[n.id]!.brief!.mustBeReal && pictureQuery(ai[n.id]!.brief!)).slice(0, 6);
+  const frames = draft.nodes.filter((n) => n.type === "image" && (!only || only.has(n.id)) && isBlank(n, draft) && ai[n.id]?.brief && !ai[n.id]!.brief!.mustBeReal && pictureQuery(ai[n.id]!.brief!)).slice(0, 6);
   const placed = new Map<string, string>(), credits: Record<string, AssetCredit> = {};
   let none = 0, stopped: string | null = null;
   if (!frames.length) return { draft, placed, none, stopped };

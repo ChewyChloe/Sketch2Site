@@ -26,11 +26,13 @@ import {
 } from "../src/generation";
 import {
   inputTokenBound,
+  buildRegionRequest,
   validUsage,
   ProviderFailure,
   type ProviderUsage,
   type LayoutProvider,
 } from "./provider";
+import { RegionAnswerSchema, RegionRequestSchema, regionInput } from "../src/regionPlan";
 import { PictureError, PictureQuerySchema, type Picture, type PictureQuery } from "./openverse";
 const requestSchema = z
   // snapshot: a small JPEG drawn from the author's own draft (src/draftSnapshot.ts), optional.
@@ -147,7 +149,7 @@ export function createGenerationServer(options: Options = {}) {
         snapshot: true,
       });
     }
-    const extra = ["/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch"];
+    const extra = ["/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
     if ((req.url !== "/api/generation" && req.url !== "/api/generation/check" && req.url !== "/api/generation/copy" && req.url !== "/api/generation/rewrite" && req.url !== "/api/generation/reference" && !extra.includes(req.url ?? "")) || req.method !== "POST")
       return json(res, 404, { code: "UNAVAILABLE" });
     const id = req.headers.cookie?.match(
@@ -165,7 +167,7 @@ export function createGenerationServer(options: Options = {}) {
     )
       return failure(res, 403, "FORBIDDEN");
     // A reference picture is a small JPEG; every other request is short text.
-    const maxBody = req.url === "/api/generation/reference" ? 1250000 : req.url === "/api/generation/inspiration/analyse" || req.url === "/api/generation/critic" ? 2500000 : req.url === "/api/generation/rewrite" ? 300000 : req.url === "/api/generation" ? 32768 + snapshotLimits.maxChars + 1024 : 32768;
+    const maxBody = req.url === "/api/generation/reference" ? 1250000 : req.url === "/api/generation/inspiration/analyse" || req.url === "/api/generation/critic" ? 2500000 : req.url === "/api/generation/rewrite" || req.url === "/api/generation/region" ? 300000 : req.url === "/api/generation" ? 32768 + snapshotLimits.maxChars + 1024 : 32768;
     if (
       req.headers["content-type"] !== "application/json" ||
       Number(req.headers["content-length"] ?? 0) > maxBody
@@ -240,6 +242,19 @@ export function createGenerationServer(options: Options = {}) {
       return paid("critic", input.requestId, rate(9000, 2000), (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references }, page, signal), (r) => {
         const answer = CriticAnswerSchema.safeParse(r.answer);
         return answer.success ? { overall: answer.data.overall, critic: criticResultFrom(page, answer.data) } : null;
+      });
+    }
+    // 圈選生成: plans for circled areas (one paid call for one area or several saved ones).
+    if (req.url === "/api/generation/region") {
+      let input: z.infer<typeof RegionRequestSchema>;
+      try { input = RegionRequestSchema.parse(JSON.parse(body)); } catch { return failure(res, 400, "INVALID_INPUT"); }
+      const provider = options.provider;
+      if (!provider?.planRegions) return failure(res, 503, "NOT_CONFIGURED");
+      let prompt: ReturnType<typeof regionInput>;
+      try { prompt = regionInput(input.canvasSpec, input.regions); buildRegionRequest(prompt); } catch { return failure(res, 413, "LIMIT"); }
+      return paid("region", input.requestId, rate(6000, 2000), (signal) => provider.planRegions!(prompt, signal), (r) => {
+        const answer = RegionAnswerSchema.safeParse(r.answer);
+        return answer.success ? { plans: answer.data.regions } : null;
       });
     }
     // Web inspiration, step 1: real web search; only addresses the search tool cited are kept.

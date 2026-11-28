@@ -2,6 +2,7 @@ import { AskSchema } from "./directions";
 import { commitHistory, undoHistory, redoHistory } from "./history";
 import { z } from "zod";
 import { AiContentSchema, AssetCreditSchema, generationModes } from "./smartFillSchema";
+import { RegionSchema } from "./regionSchema";
 import { imageSource } from "./assetRef";
 import { MotionSchema, bindMotionInput, compatibleMotion, combinationReason, withinMotionBudget } from "./motion";
 import { EvidenceSchema, ReferencePurposesSchema, ReferenceStyleSchema } from "./referenceStyle";
@@ -104,6 +105,8 @@ export const CanvasSchema = z
         nav: NavSettingsSchema.optional(),
         // Where AI-written copy and image briefs came from (smartFill.ts), by element id.
         aiContent: z.record(z.string().uuid(), AiContentSchema).optional(),
+        // 圈選生成: areas saved with an instruction, generated together later.
+        regions: z.array(RegionSchema).max(12).optional(),
         // Licensed pictures by asset reference: creator, source and licence.
         assetCredits: z.record(z.string().max(90), AssetCreditSchema).optional(),
         // Short fingerprint of the draft the current site was built from (siteSync.ts).

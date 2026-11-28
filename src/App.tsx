@@ -63,6 +63,9 @@ import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
 import { fillPictures, pageWithPictures } from "./pictureSearch";
 import { ImageBriefCard } from "./ImageBriefCard";
+import { DrawToGenerate } from "./DrawToGenerate";
+import { previewRegions, type RegionPreview } from "./regionRequest";
+import type { Region } from "./regionPlan";
 import { ProposalReview } from "./ProposalReview";
 import { acceptProposal, type BuiltProposal } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
@@ -126,6 +129,12 @@ export default function App() {
   } | null>(null);
   const [generationError, setGenerationError] = useState("");
   const [pictureNote, setPictureNote] = useState("");
+  // 圈選生成: the tool, a request in flight, its preview (not yet in the draft) and errors.
+  const [regionTool, setRegionTool] = useState(false);
+  const [regionBusy, setRegionBusy] = useState(false);
+  const [regionError, setRegionError] = useState("");
+  const [regionPreview, setRegionPreview] = useState<(RegionPreview & { thenGenerate?: boolean; version: number }) | null>(null);
+  const [regionOriginal, setRegionOriginal] = useState(false);
   // 自由創作: sections the AI proposed with the accepted site, waiting for the author's decision.
   const [proposals, setProposals] = useState<BuiltProposal[]>([]);
   const [mode, setMode] = useState<"draft" | "preview" | "home">(startInDraft ? "draft" : "home");
@@ -292,7 +301,7 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   const imageUrls = useAssetUrls(
     // Canvas images, the brand logo, and (only while the brand kit is open) the other local images.
-    [...spec.nodes.flatMap((n) => [...(n.assetId ? [n.assetId] : []), ...mediaAssetRefs(n.media)]), ...(brandOpen || spec.nodes.find((n) => n.id === selected)?.media ? localImages : []), ...[spec.metadata.brand?.logo, spec.metadata.brand?.logoAlt, spec.metadata.brand?.icon].filter((r): r is string => Boolean(r))],
+    [...spec.nodes.flatMap((n) => [...(n.assetId ? [n.assetId] : []), ...mediaAssetRefs(n.media)]), ...(regionPreview?.spec.nodes.flatMap((n) => (n.assetId ? [n.assetId] : [])) ?? []), ...(brandOpen || spec.nodes.find((n) => n.id === selected)?.media ? localImages : []), ...[spec.metadata.brand?.logo, spec.metadata.brand?.logoAlt, spec.metadata.brand?.icon].filter((r): r is string => Boolean(r))],
   );
   if (canvasHead.current !== spec) {
     canvasVersion.current++;
@@ -305,8 +314,59 @@ export default function App() {
     },
     [],
   );
-  async function generate(demo = false, previewOnly = false) {
+  useEffect(() => {
+    if (!regionTool) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !regionPreview && !(e.target as HTMLElement | null)?.closest?.(".region-ask")) setRegionTool(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [regionTool, regionPreview]);
+  const regionMessage = (e: unknown) => e instanceof GenerationError
+    ? e.code === "NOT_CONFIGURED" || e.code === "UNAVAILABLE" ? "AI 目前沒有開啟，可以先存起來，之後一起生成" : e.code === "LIMIT" ? "今天的 AI 次數或範圍大小到上限了" : e.message
+    : "生成失敗，草稿沒有改變";
+  async function runRegions(regions: Region[], thenGenerate = false) {
+    if (regionBusy) return;
+    setRegionBusy(true); setRegionError(""); setRegionOriginal(false);
+    const version = canvasVersion.current;
+    try {
+      const p = await previewRegions(state.current.present, regions);
+      if (version !== canvasVersion.current) throw new GenerationError("STALE");
+      setRegionPreview({ ...p, thenGenerate, version });
+      report(thenGenerate ? "先看圈選的結果，再生成網站" : "這是預覽，按「套用」才會加入草稿");
+    } catch (e) {
+      setRegionError(regionMessage(e));
+      if (thenGenerate) report(regionMessage(e), true);
+    } finally { setRegionBusy(false); }
+  }
+  function applyRegions() {
+    const p = regionPreview;
+    if (!p) return;
+    if (p.version !== canvasVersion.current) { setRegionPreview(null); setRegionError("草稿剛剛變了，請再圈一次"); return; }
+    const done = new Set(p.regions.map((r) => r.id));
+    const left = (p.spec.metadata.regions ?? []).filter((r) => !done.has(r.id));
+    const { regions: _r, ...metadata } = p.spec.metadata;
+    if (!change({ ...p.spec, metadata: left.length ? { ...metadata, regions: left } : metadata })) return;
+    setRegionPreview(null);
+    // Back to normal editing so the new elements can be changed right away.
+    setRegionTool(false);
+    setSelectedIds(p.added); if (p.added[0]) setPrimarySelected(p.added[0]);
+    report(`已加入 ${p.added.length} 個元件${p.changed.length ? `、調整 ${p.changed.length} 個` : ""}；不要的話按復原`);
+    if (p.thenGenerate) setTimeout(() => void generate(false, false, true), 0);
+  }
+  function saveRegion(r: Region) {
+    const now = state.current.present;
+    if (change({ ...now, metadata: { ...now.metadata, regions: [...(now.metadata.regions ?? []), r].slice(0, 6) } }))
+      report(`已存第 ${(now.metadata.regions?.length ?? 0) + 1} 個圈選；按「生成網站」時會一起處理（一次 AI 請求）`);
+  }
+  function deleteRegion(id: string) {
+    const now = state.current.present, rest = (now.metadata.regions ?? []).filter((r) => r.id !== id);
+    const { regions: _r, ...metadata } = now.metadata;
+    change({ ...now, metadata: rest.length ? { ...metadata, regions: rest } : metadata });
+  }
+  async function generate(demo = false, previewOnly = false, skipRegions = false) {
     if (generating || abortRef.current || !ready || loadError) return;
+    // Saved 圈選 areas go first, all in one request; the site is generated after the author decides.
+    const savedRegions = state.current.present.metadata.regions ?? [];
+    if (!demo && !skipRegions && savedRegions.length && !regionPreview) { void runRegions(savedRegions, true); return; }
     const target = previewRef.current?.target();
     if (!target) {
       setGenerationError("網站那邊還有沒套用的修改，請先套用或取消");
@@ -1622,7 +1682,7 @@ node ? (
   );
   const disabled = !ready || loadError;
   const dragBase=drag.current?.copies&&moving?{...spec,nodes:[...spec.nodes,...drag.current.copies]}:spec;
-  const displayedNodesAll=resizing?spec.nodes.map(n=>n.id===resizing.id?{...n,...resizing}:n):moving&&drag.current?translateSelection(dragBase,drag.current.ids,moving.x-drag.current.node.x,moving.y-drag.current.node.y).nodes:spec.nodes;
+  const displayedNodesAll=regionPreview&&!regionOriginal?regionPreview.spec.nodes:resizing?spec.nodes.map(n=>n.id===resizing.id?{...n,...resizing}:n):moving&&drag.current?translateSelection(dragBase,drag.current.ids,moving.x-drag.current.node.x,moving.y-drag.current.node.y).nodes:spec.nodes;
   const displayedNodes=displayedNodesAll.filter(n=>onCurrentPage(n,spec));
   return (
     <>
@@ -1937,6 +1997,16 @@ node ? (
                   </label>
                   
                   <button
+                    type="button"
+                    className="region-tool"
+                    aria-pressed={regionTool}
+                    disabled={disabled || !!regionPreview}
+                    title="圈選生成：在畫布上圈出範圍，說說想放什麼（Esc 結束）"
+                    onClick={() => { setRegionTool((v) => !v); setRegionError(""); if (!regionTool) report("圈選生成：在畫布上隨手圈出或拖出範圍"); }}
+                  >
+                    圈選生成{(spec.metadata.regions?.length ?? 0) > 0 && <span className="region-count" aria-label={`已存 ${spec.metadata.regions!.length} 個圈選`}>{spec.metadata.regions!.length}</span>}
+                  </button>
+                  <button
                     className="format-brush"
                     aria-pressed={brush}
                     title="格式刷：複製選取元件的尺寸與動畫，再點一下要套用的元件（Esc 取消）"
@@ -2129,6 +2199,30 @@ node ? (
                         </div>
                       ));
                     })()}
+                    <DrawToGenerate
+                      spec={spec}
+                      scale={scale}
+                      pageId={currentPage}
+                      active={regionTool}
+                      busy={regionBusy}
+                      error={regionError}
+                      preview={regionPreview}
+                      showOriginal={regionOriginal}
+                      saved={spec.metadata.regions ?? []}
+                      onRun={(rs) => void runRegions(rs)}
+                      onSave={saveRegion}
+                      onDelete={deleteRegion}
+                      onApply={applyRegions}
+                      onCancel={() => { setRegionPreview(null); report("沒有套用，草稿不變"); }}
+                      onDismiss={() => { setRegionPreview(null); void generate(false, false, true); }}
+                      onToggleOriginal={() => setRegionOriginal((v) => !v)}
+                      onGrow={(r, w, h) => {
+                        const width = Math.min(w, 1440 - r.x), height = Math.min(h, spec.metadata.height - r.y);
+                        setRegionPreview(null);
+                        void runRegions([{ ...r, width: Math.max(r.width, width), height: Math.max(r.height, height) }]);
+                      }}
+                    />
+                    {regionPreview && <div className="region-layer locked" aria-hidden="true" />}
                     {marquee && (
                       <div
                         className="canvas-marquee"
@@ -2173,7 +2267,9 @@ node ? (
                           className={
                             "node " +
                             n.type +
-                            (selectedIds.includes(n.id) ? " selected" : "")
+                            (selectedIds.includes(n.id) ? " selected" : "") +
+                            (regionPreview && !regionOriginal && regionPreview.added.includes(n.id) ? " region-new" : "") +
+                            (regionPreview && !regionOriginal && regionPreview.changed.includes(n.id) ? " region-changed" : "")
                           }
                           style={{
                             left: n.x,

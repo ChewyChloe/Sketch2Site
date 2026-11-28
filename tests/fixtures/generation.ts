@@ -45,6 +45,23 @@ export const mockProvider: LayoutProvider = {
     };
     return { layout: mockLayout(intent), ...(fill ? { fill } : {}), inputTokens: 250, outputTokens: 400 };
   },
+  // 圈選生成 stand-in (Mock, not AI): fixed plans by area kind. "很多" asks for a bigger area.
+  async planRegions(input) {
+    const regions = input.regions.map((r) => {
+      const base = { n: r.n, grow: null, add: [] as unknown[], change: [] as unknown[], pending: [] as string[] };
+      if (r.instruction.includes("很多")) return { ...base, summary: "Mock：需要更大的範圍", grow: { w: Math.min(1440, r.box.w * 2), h: r.box.h * 2, why: "Mock：放不下這麼多卡片" } };
+      if (r.kind === "existing") return { ...base, summary: "Mock：置中並加上動畫", change: r.elements.filter((e) => !e.locked).map((e) => ({ ref: e.ref, x: Math.max(0, Math.round((r.box.w - e.w) / 2)), y: e.y, w: e.w, h: e.h, align: "center", motion: "slide-up" })) };
+      const half = Math.round(r.box.w * (r.box.w > 600 ? 0.55 : 1)) - 8;
+      const add: unknown[] = [
+        { type: "heading", x: 0, y: 0, w: half, h: 72, text: "Mock 區塊標題", size: "medium", image: null, motion: "fade-in" },
+        { type: "text", x: 0, y: 88, w: half, h: 72, text: "Mock 說明：" + r.instruction.slice(0, 20), size: null, image: null, motion: null },
+      ];
+      if (r.box.h >= 240) add.push({ type: "button", x: 0, y: 176, w: 160, h: 56, text: "看更多", size: null, image: null, motion: null });
+      if (r.box.w > 600) add.push({ type: "image", x: half + 16, y: 0, w: r.box.w - half - 16, h: Math.min(r.box.h, 320), text: "", size: null, image: { alt: "Mock：咖啡杯", role: "product", subject: "桌上的咖啡杯", style: "photo", ratio: "4:3", look: "暖色", crop: "置中", query: "coffee cup", mustBeReal: false }, motion: null });
+      return { ...base, summary: r.kind === "mixed" ? "Mock：保留原本內容，補上標題與按鈕" : "Mock：新增標題、說明與圖片", add };
+    });
+    return { answer: { regions }, inputTokens: 600, outputTokens: 300 };
+  },
   // Deterministic stand-in for copy suggestions (test server only).
   async suggestCopy(input) {
     const base = input.text.replace(/\s+/g, " ").slice(0, input.kind === "button" ? 6 : 20);

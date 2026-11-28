@@ -546,3 +546,15 @@
 - BLOCKED：部署。權杖有效，建置與 Worker 編譯成功；但環境的網路密鑰會覆寫 Pages 上傳用的 JWT，上傳回 Authorization failed。Production 維持 8a117b6，未被改動。步驟見 docs/PRODUCTION_RUN_20261128.md。
 - 回歸：完整 E2E 423 passed／4 failed／8 skipped。3 項為執行中改檔造成，單獨重跑 PASS；motion-library-quality 1440 為間歇性（單獨 6 次中 1 次失敗），未修改測試。scroll-counter 本次通過。
 - 修正：inspirationCapture 的 Playwright 動態載入改為不被 Cloudflare 打包（只在本機伺服器使用）。
+
+## 圈選生成 Draw to Generate（2026-11-28 第八段，付費 OpenAI 呼叫 0）
+- DONE：草稿畫布下方工具列「圈選生成」。開啟後可隨手圈（不需閉合）或直接拖出矩形，範圍取外框；座標為畫布像素（1440 寬），與縮放、平移、捲動無關；滑鼠與觸控皆可（touch-action: none）。Esc 結束；原有框選、標記、網站上的手繪註記不變。
+- DONE：圈完後在範圍旁出現圓角輸入框（「這裡想放什麼？」＋送出箭頭＋「先存起來」），顯示空白範圍／已有元件／部分已有內容。
+- DONE：範圍紀錄（src/regionSchema.ts）：id、頁面 id、x／y／寬／高、筆跡點、涉及元件 id、指令；已存的範圍放在草稿 metadata.regions（最多 6 個），畫布上以編號虛線框顯示，可刪除。
+- DONE：AI 端（/api/generation/region，本機與 Pages）：一次請求可處理 1–6 個範圍；沿用付費呼叫的 session／擁有者、CSRF、次數、每分鐘、預算與不重試規則；輸出上限 2,000 tokens，請求 16 KB 內。模型只看到範圍大小、種類、範圍內元件（e1… 代號）與鄰近元件、描述、品味與美術參數，回答固定格式（新增 heading／text／button／image／card、調整既有元件位置／對齊／動畫、待確認事實、放不下時的建議大小）。
+- DONE：受信任轉換（src/regionPlan.ts）：新元件用新 ID、同一群組、全部限制在範圍內；不蓋住、不修改鎖定元件；不改作者文字；捏造的事實拒絕；不適合的動畫拒絕（沿用動畫相容性檢查）；按鈕連到範圍內的標題；圖片框帶圖片需求，可用時自動放入 Openverse 授權圖片。範圍外元件逐一比對不變才顯示預覽。
+- DONE：預覽在原位置顯示（新元件綠框、調整的元件黃框），可「看原本／看新的」；「套用」為一步可復原／重做，結果是一般 CanvasSpec 元件（可編輯、可鎖定，生成網站與 React 匯出照常）。放不下時顯示建議大小與「放大範圍再生成」，不會自行超出範圍。
+- DONE：已存的範圍在按「生成網站」時先一起送出（一次請求），預覽後可「套用並生成網站」或「不套用，直接生成網站」。
+- PASS：src/regionPlan.test.ts 7、server/region.test.ts 4、tests/draw-generate.spec.ts 5（滑鼠圈選、50% 縮放拖矩形、存兩個再整頁生成只有一次範圍請求、放不下的建議、平板觸控筆跡；規劃為標示 Mock 的測試替身）、單元 843/843、相關 E2E 27/27。
+- NOT TESTED：真實 AI 的範圍規劃品質（需付費呼叫，未授權）。
+- PARTIAL：Pages 正式站尚未部署本功能（部署阻礙同上一段）。

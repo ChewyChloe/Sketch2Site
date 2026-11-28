@@ -306,7 +306,7 @@ body{background:var(--neo-cream)}
   .showcase-track{grid-auto-columns:280px}.showcase-scale{transform:scale(.215)}.showcase-frame{height:200px}
 }
 .home-page{grid-auto-rows:max-content}
-.neo-workspace .canvas-tools .format-brush[aria-pressed=true]{background:#10e560;color:#0d0e11}
+.neo-workspace .canvas-tools .format-brush[aria-pressed=true],.neo-workspace .canvas-tools .region-tool[aria-pressed=true]{background:#10e560;color:#0d0e11}
 .canvas.brush-active .node{cursor:copy}
 /* Resize handles: scale-independent size so they stay grabbable at any zoom. */
 .resize-handle{position:absolute;z-index:4;width:calc(12px / var(--draft-scale,1));height:calc(12px / var(--draft-scale,1));background:#fff;border:calc(2px / var(--draft-scale,1)) solid #0d0e11;border-radius:calc(3px / var(--draft-scale,1));box-sizing:border-box;touch-action:none}
@@ -1274,3 +1274,29 @@ body{background:var(--neo-cream)}
 .image-fill-advanced dt{color:#5b6068}.image-fill-advanced dd{margin:0}
 .image-fill-note{margin:0;color:#6a5a12}
 .image-fill-preview figcaption a{color:#1d2420;text-decoration:underline}
+/* ---- 圈選生成 (draw to generate) ---- */
+.region-layer { position: absolute; inset: 0; z-index: 40; cursor: crosshair; touch-action: none; }
+.region-layer.locked { cursor: default; z-index: 39; }
+.region-stroke { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.region-stroke polyline { fill: none; stroke: #0d0e11; stroke-width: calc(3px / var(--s, 1)); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: calc(8px / var(--s, 1)) calc(6px / var(--s, 1)); }
+.region-mark { position: absolute; z-index: 41; pointer-events: none; border: calc(2px / var(--s, 1)) dashed #0d0e11; border-radius: calc(10px / var(--s, 1)); background: color-mix(in srgb, #10e560 8%, transparent); }
+.region-mark.saved { z-index: 38; border-color: #2c7a4b; background: color-mix(in srgb, #10e560 5%, transparent); }
+.region-mark.previewing { border-color: #10a34a; background: none; }
+.region-badge { position: absolute; left: 0; top: 0; transform: translate(-30%, -60%) scale(calc(1 / var(--s, 1))); transform-origin: top left; display: inline-flex; align-items: center; gap: 6px; max-width: 320px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #0d0e11; color: #fff; font-size: 13px; font-weight: 800; pointer-events: auto; white-space: nowrap; }
+.region-badge em { overflow: hidden; text-overflow: ellipsis; font-style: normal; font-weight: 500; color: #d9f8e4; }
+.region-badge button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #2c3031; color: #fff; cursor: pointer; }
+.note-bubble.region-ask, .note-bubble.region-preview { position: absolute; z-index: 45; width: 400px; padding: 8px; transform: scale(calc(1 / var(--s, 1))); transform-origin: top left; box-shadow: 3px 3px 0 #0d0e11; }
+.region-ask form.note-pill { background: #fff; }
+.region-hint { margin: 6px 6px 0; font-size: 12.5px; color: #4a4f57; }
+.region-hint b { color: #a3341f; font-weight: 700; }
+.region-error { position: absolute; left: 16px; top: 16px; z-index: 45; transform: scale(calc(1 / var(--s, 1))); transform-origin: top left; margin: 0; padding: 6px 12px; border-radius: 999px; background: #fff2d6; font-size: 13px; }
+.region-preview ul { margin: 2px 6px 6px; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+.region-grow { margin: 6px; font-size: 13px; }
+.region-grow button { margin-left: 6px; min-height: 30px; padding: 0 10px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.region-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.region-actions button { min-height: 36px; padding: 0 14px; border: 2px solid #0d0e11; border-radius: 999px; background: #fff; color: #0d0e11; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.region-actions .primary { background: #10e560; }
+.node.region-new { outline: calc(2px / var(--s, 1)) dashed #10a34a; outline-offset: calc(3px / var(--s, 1)); }
+.node.region-changed { outline: calc(2px / var(--s, 1)) dashed #c58a00; outline-offset: calc(3px / var(--s, 1)); }
+.region-tool[aria-pressed="true"] { background: #10e560; color: #0d0e11; }
+.region-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #10e560; color: #0d0e11; font-size: 11px; font-weight: 900; }

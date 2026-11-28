@@ -4,12 +4,13 @@ import { z } from 'zod';
 import { CanvasSchema } from '../src/spec';
 import { GenerationError, prepareIntent, materialize, materializeWithFill, type GenerationCode } from '../src/generation';
 import { configFromEnv, pagesMaxCalls } from './config';
-import { openAIProvider, validUsage, type LayoutProvider, type ProviderUsage } from './provider';
+import { buildRegionRequest, openAIProvider, validUsage, type LayoutProvider, type ProviderUsage } from './provider';
 import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
 import { captureWithBrowserRendering } from './inspirationCapture';
 import { fetchPicture, PictureError, PictureQuerySchema, searchPictures } from './openverse';
+import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
 import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 import {exactInputProof} from './sitesPreflight';
@@ -80,7 +81,7 @@ function config(env: SitesEnv, now: number, pages: boolean) {
 }
 /** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
 const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
-const extraPaths = new Set(['/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse']);
+const extraPaths = new Set(['/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
 async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const matches = await Promise.all([day, day - 1].map(async d => {
@@ -198,7 +199,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       if (!c.ready || !c.apiKey) return fail('NOT_CONFIGURED', 503);
       if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
       let body: unknown;
-      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : 32768); }
+      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : url.pathname === '/api/generation/region' ? 300000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
       if (url.pathname === '/api/generation/inspiration/capture') {
         const parsed = InspirationCaptureRequestSchema.safeParse(body);
@@ -229,6 +230,16 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         requestId = input.requestId; reserved = reserve(30000, 2000, 30000);
         run = (signal) => provider.searchInspiration!(input.query, input.seen, signal);
         answer = (r) => ({ keywords: r.keywords, cases: r.cases, searchCalls: r.searchCalls });
+      } else if (url.pathname === '/api/generation/region') {
+        // 圈選生成: one paid slot for one area or several saved ones.
+        const parsed = RegionRequestSchema.safeParse(body);
+        if (!parsed.success) return fail('INVALID_INPUT', 400);
+        if (!provider.planRegions) return fail('NOT_CONFIGURED', 503);
+        let prompt: ReturnType<typeof regionInput>;
+        try { prompt = regionInput(parsed.data.canvasSpec, parsed.data.regions); buildRegionRequest(prompt); } catch { return fail('LIMIT', 413); }
+        requestId = parsed.data.requestId; reserved = reserve(6000, 2000);
+        run = (signal) => provider.planRegions!(prompt, signal);
+        answer = (r) => { const a = RegionAnswerSchema.safeParse(r.answer); return a.success ? { plans: a.data.regions } : null; };
       } else {
         const parsed = InspirationAnalyseRequestSchema.safeParse(body);
         if (!parsed.success || !parsed.data.images.every((i) => isJpeg(i.jpeg))) return fail('INVALID_INPUT', 400);

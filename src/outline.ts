@@ -78,15 +78,16 @@ export function compactSchema(node: unknown): unknown {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, compactSchema(v)]));
 }
 /** Enum lists that appear more than once (concepts, fact kinds) are written once under $defs. */
-function withDefs(schema: unknown) {
+export function withDefs(schema: unknown) {
   const seen = new Map<string, number>();
   const walk = (n: unknown, f: (o: Record<string, unknown>) => unknown): unknown => Array.isArray(n) ? n.map((x) => walk(x, f)) : n && typeof n === "object" ? f(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, walk(v, f)]))) : n;
-  const key = (o: Record<string, unknown>) => (o.type === "string" && Array.isArray(o.enum) && Object.keys(o).length === 2 ? JSON.stringify(o.enum) : "");
+  // A string enum, nullable or not, with nothing else on it.
+  const key = (o: Record<string, unknown>) => ((o.type === "string" || JSON.stringify(o.type) === '["string","null"]') && Array.isArray(o.enum) && Object.keys(o).length === 2 ? JSON.stringify(o) : "");
   walk(schema, (o) => { const k = key(o); if (k.length > 60) seen.set(k, (seen.get(k) ?? 0) + 1); return o; });
   const names = new Map([...seen].filter(([, n]) => n > 1).map(([k], i) => [k, "e" + i]));
   if (!names.size) return schema;
   const out = walk(schema, (o) => { const n = names.get(key(o)); return n ? { $ref: "#/$defs/" + n } : o; }) as Record<string, unknown>;
-  return { ...out, $defs: Object.fromEntries([...names].map(([k, n]) => [n, { type: "string", enum: JSON.parse(k) }])) };
+  return { ...out, $defs: Object.fromEntries([...names].map(([k, n]) => [n, JSON.parse(k)])) };
 }
 // 忠實還原 sends no fill key; 智慧補全 adds fill.
 export const refineJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ fill: true, order: true }).extend(refineShape), { target: "draft-7" }))) as Record<string, unknown>;
