@@ -19,12 +19,10 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   const modes = panel.getByRole("radiogroup", { name: "生成方式" });
   // 忠實還原 is the default.
   await expect(modes.getByRole("radio", { name: /忠實還原/ })).toBeChecked();
-  const note = panel.locator(".fill-mode-note");
-  await expect(note).toContainText(/還空著：\d+ 個標題、\d+ 段文字/);
-  await expect(note).toContainText("個圖片框");
+  // Names only; 自由創作 carries a 開發中 tag.
+  await expect(modes.getByRole("radio", { name: /自由創作/ })).toBeEnabled();
+  await expect(modes).toContainText("開發中");
   await modes.getByRole("radio", { name: /智慧補全/ }).check();
-  await expect(note).toContainText("不另外計費");
-  await expect(note).toContainText("待確認");
   await panel.screenshot({ path: "test-results/smart-fill-plan.png" });
   await panel.getByRole("button", { name: "確認生成" }).click();
   await expect.poll(() => bodies.length).toBe(1);
@@ -89,7 +87,6 @@ test("free create: proposed sections are reviewed one by one, added as one undo 
   await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
   await panel.getByRole("radiogroup", { name: "生成方式" }).getByRole("radio", { name: /自由創作/ }).check();
-  await expect(panel.locator(".fill-mode-note")).toContainText("最多提議兩個新區塊");
   await panel.getByRole("button", { name: "確認生成" }).click();
   await expect(page.getByRole("main", { name: "生成候選預覽" })).toBeVisible();
   // Proposals wait until the site is accepted, and are not in the site.

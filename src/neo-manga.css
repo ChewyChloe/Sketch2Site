@@ -1149,7 +1149,7 @@ body{background:var(--neo-cream)}
   scrollbar-color: #708577 transparent;
 }
 .preview-inspector .inspector-content { scrollbar-width: thin; scrollbar-color: #708577 transparent; }
-.direction-card .direction-plan { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #0d0e11; color: #10e560; font-weight: 800; }
+.direction-card .direction-plan { display: block; margin-top: 2px; padding-top: 6px; border-top: 1px solid #e3e5e8; color: #5b6068; font-size: 12px; font-weight: 600; }
 .check-group.critic li { border-left: 6px solid #10e560; }
 .check-group.critic h3 span { background: #0b6b35; }
 .critic-auto { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #e8f8ee; color: #0b6b35; font-size: 12px; font-weight: 800; }
@@ -1231,12 +1231,13 @@ body{background:var(--neo-cream)}
 /* 生成方式 (smart fill mode) in the plan step */
 .fill-mode{margin:0 0 14px;padding:12px 14px;border:2px solid #0d0e11;border-radius:14px;background:#fff}
 .fill-mode h3{margin:0 0 8px;font-size:15px}
-.fill-mode [role=radiogroup]{display:grid;gap:6px}
+.fill-mode [role=radiogroup]{display:flex;flex-wrap:wrap;gap:8px}
 .fill-mode-option{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1.5px solid #c9ccd1;border-radius:10px;cursor:pointer;font-size:13px;line-height:1.5}
 .fill-mode-option.on{border-color:#0d0e11;background:#f1fff6}
-.fill-mode-option b{display:block;font-size:14px}
+.fill-mode-option{align-items:center}
+.fill-mode-option b{font-size:14px}
+.fill-mode-tag{margin-left:8px;padding:1px 8px;border:1px solid #c9ccd1;border-radius:999px;color:#5b6068;font-size:11px;font-style:normal;font-weight:700}
 .fill-mode-option:has(input:disabled){opacity:.55;cursor:not-allowed}
-.fill-mode-note{margin:8px 0 0;font-size:13px;line-height:1.6;color:#2b2f36}
 /* 自由創作: proposed sections */
 .proposal-review{position:fixed;right:16px;bottom:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;padding:14px 16px;border:2px solid #0d0e11;border-radius:16px;background:#fff;color:#1d2420;box-shadow:4px 4px 0 #0d0e11;font-size:13px;line-height:1.55}
 .proposal-head{display:flex;justify-content:space-between;align-items:center;gap:8px}

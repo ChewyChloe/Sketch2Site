@@ -212,7 +212,7 @@ export function BriefPanel({
         <button type="button" className="brief-close" aria-label="關閉" onClick={() => onClose(brief)}><svg className="x-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </div>
       {review ? <>
-        <FillModeChooser draft={draft} mode={brief.mode ?? "faithful"} aiReady={aiReady}
+        <FillModeChooser mode={brief.mode ?? "faithful"}
           onChange={(m) => setBrief((b) => { const { mode: _m, ...rest } = b; return m === "faithful" ? rest : { ...rest, mode: m }; })} />
         <GenerationReview draft={withGenerationBrief(draft, brief)} aiReady={aiReady} savedSite={savedSite} onDraftChange={onDraftChange}
           pendingReferenceAnalysis={aiReady && references.length > 0} />
