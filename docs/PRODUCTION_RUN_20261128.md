@@ -1,3 +1,34 @@
+# 部署最新版（2026-11-28 更新）
+
+**目前 Production：** `8a117b6`（09:17 UTC）。本輪最新版 `c3c6f94` 已建置成功（Worker 編譯通過），但無法從雲端容器上傳：
+
+- 環境的網路密鑰會把送往 `api.cloudflare.com` 的 `Authorization` 標頭都換成 API 權杖。
+- Pages 上傳檔案（`/pages/assets/check-missing`、`/pages/assets/upload`）要用短期上傳 JWT，被換掉後回 `Authorization failed (8000013)`。
+- 權杖本身有效，也能讀到專案設定。Production 沒有被這次嘗試改動。
+
+在自己的電腦上（已登入 Cloudflare，或設定 `CLOUDFLARE_API_TOKEN`）執行：
+
+```bash
+git fetch origin claude/gallant-cerf-2vjpdm && git checkout c3c6f94
+```
+
+```bash
+npm ci && npm run build
+```
+
+```bash
+npx wrangler@4.20.0 pages deploy dist --project-name sketch2site --branch main
+```
+
+部署後確認：
+
+- `https://sketch2site.pages.dev/` 回 200。
+- 無痕視窗打開 `https://sketch2site.pages.dev/api/generation/status`，回 `403 OWNER_REQUIRED`。
+
+這個指令只上傳靜態檔與 Functions，不會變更 Secrets、D1 綁定或 OWNER_REQUIRED 等設定。
+
+---
+
 # 正式部署與真實 AI 生成測試（2026-11-28）
 
 這一輪的程式已推到 `claude/gallant-cerf-2vjpdm`。開發環境碰不到 Production，有三個原因：

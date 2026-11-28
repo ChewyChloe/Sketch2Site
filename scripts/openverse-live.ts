@@ -15,7 +15,8 @@ const report: unknown[] = [];
 for (const b of briefs) {
   const started = Date.now();
   try {
-    const { pictures, rejected } = await searchPictures(b);
+    const { name: _n, ...query } = b;
+    const { pictures, rejected } = await searchPictures(query);
     const entry: Record<string, unknown> = { brief: b, ms: Date.now() - started, rejected, pictures };
     if (pictures[0]) {
       const got = await fetchPicture(pictures[0].id);

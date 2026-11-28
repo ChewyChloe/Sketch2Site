@@ -531,3 +531,18 @@
 - DONE：自由創作可選，說明不再寫「還在開發」。
 - NOT TESTED：精簡後的規則對真實 AI 輸出品質的影響（需付費呼叫，本輪未授權）。
 - BLOCKED：部署到 sketch2site.pages.dev。容器沒有 Cloudflare 權杖；Production 目前仍是舊版（未含生成方式），/api/generation/status 回 403 OWNER_REQUIRED。
+
+## Openverse 授權圖片與部署（2026-11-28 第七段，付費 OpenAI 呼叫 0）
+- DONE：server/openverse.ts。匿名 Openverse 搜尋（不需金鑰），只收 CC0 與公有領域（pdm），排除成人內容；只從已知圖片主機（Flickr、Wikimedia、StockSnap、Rawpixel）以 HTTPS 下載，轉址逐次重查；以 id 回 Openverse 重查授權與網址，不接受瀏覽器給的網址；限 JPEG／PNG、6 MB、型別與大小檢查；Wikimedia 大圖改取 1600 px。
+- DONE：篩選與排序：解析度（至少 1000×650）、與圖框比例的差距、照片／插畫分類、色調與氛圍字詞比對標籤；不夠好就回空清單，不補低品質圖。被拒原因按類別統計。
+- DONE：路由 /api/generation/assets/search、/assets/fetch：本機伺服器沿用 session＋CSRF；Pages 需要擁有者登入、同源與 CSRF，不受 AI 測試時窗限制（不計費、不占付費額度）。限流時回 LIMIT，畫面寫「圖庫暫時限制查詢」。
+- DONE：智慧補全：生成後、顯示候選前，自動為可用示意圖的空圖片框放入最合適的授權圖片（一次一張，遇限流即停）；需要真實店面／商品／人物的圖框不放。圖片與文字一起以一步可復原寫回草稿。
+- DONE：圖片補全卡：預覽、「重新推薦」（換下一張，可復原）、上傳／更換；來源一行（作者連結・授權・Openverse）；細節與其他圖庫收在「進階設定」。
+- DONE：署名與匯出：metadata.assetCredits／page.credits 保留作者、原始網址、授權與版本；React 匯出附 CREDITS.md。CC0／公有領域可商用、可修改，與匯出相容。
+- DONE：擴充介面保留 Pexels（暫停核發金鑰）、Pixabay、Unsplash、AI 生圖，皆標未開通。
+- DONE：模型的圖片需求多了英文搜尋字（query）；請求仍在 16 KB 內。
+- PASS：server/openverse.test.ts 10 項（替身 fetch）、單元 832/832、smart-fill／generation／export／site-check／web-inspiration／visual-critic／assets／concept E2E 31/31（圖片來源為標示 Mock 的測試替身）。
+- BLOCKED：真實 Openverse 搜尋。匿名查詢在兩次請求後被限流（約 100 分鐘），已排定之後自動重跑 scripts/openverse-live.ts。
+- BLOCKED：部署。權杖有效，建置與 Worker 編譯成功；但環境的網路密鑰會覆寫 Pages 上傳用的 JWT，上傳回 Authorization failed。Production 維持 8a117b6，未被改動。步驟見 docs/PRODUCTION_RUN_20261128.md。
+- 回歸：完整 E2E 423 passed／4 failed／8 skipped。3 項為執行中改檔造成，單獨重跑 PASS；motion-library-quality 1440 為間歇性（單獨 6 次中 1 次失敗），未修改測試。scroll-counter 本次通過。
+- 修正：inspirationCapture 的 Playwright 動態載入改為不被 Cloudflare 打包（只在本機伺服器使用）。

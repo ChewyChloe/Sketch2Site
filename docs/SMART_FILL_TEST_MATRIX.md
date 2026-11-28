@@ -12,7 +12,7 @@
 | 6 | 作品集多圖 | NOT TESTED | — | 沒有作品集範例草稿；空相框邏輯同 #1 |
 | 7 | 咖啡店 | PASS（請求大小、空白判定） | 免費 | server/smartFill.test.ts（三種模式皆 < 16 KB） |
 | 8 | 社團 | PASS（同上，並修正「立即報名」誤判） | 免費 | 同上 |
-| 9 | 素材來源未設定 | PASS | Mock | smart-fill.spec.ts 檢查「授權圖庫搜尋（尚未設定）」；不產生假圖 |
+| 9 | 素材來源 | PASS（Mock）／BLOCKED（真實） | Mock | smart-fill.spec.ts：自動放入、重新推薦、復原、真實圖框不放；server/openverse.test.ts 篩選與下載安全。真實 Openverse 查詢被匿名限流，待重跑 |
 | 10 | 網站封鎖擷取 | PASS | Mock | tests/web-inspiration.spec.ts「網站不允許 AI 擷取」 |
 | 11 | 桌機／平板／手機 | PARTIAL | 免費 | 桌機 1440 E2E；平板、手機的計畫步驟與提議面板未截圖驗證 |
 | 12 | React 匯出 | PASS | 免費 | tests/export.spec.ts（含 smartFillSchema.ts 打包、獨立建置） |
