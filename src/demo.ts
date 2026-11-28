@@ -9,6 +9,8 @@ import { smartLayout } from "./smartLayout";
 export type CandidateResult = Omit<GenerationResponse, "mode"> & {
   /** 智慧補全: the draft with the AI copy in its blank elements (merged into the draft on accept). */
   filledDraft?: CanvasSpec;
+  /** Multi-page AI sites: pages laid out locally because the AI could not do them. */
+  localPages?: string[];
   /** 自由創作: proposed sections, reviewed one by one after the site is accepted. */
   proposals?: import("./proposals").BuiltProposal[];
   mode: GenerationResponse["mode"] | "demo";

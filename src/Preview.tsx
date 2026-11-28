@@ -213,6 +213,8 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
   const [replacedWith, setReplacedWith] = useState<import("./pageSpec").PageSpec | null>(null);
   // Notes left on several elements, sent together (NoteBatch.tsx).
   const [notes, setNotes] = useState<StagedNote[]>([]);
+  // Bumped to send the staged notes now (a note the local reader could not handle).
+  const [sendNotes, setSendNotes] = useState(0);
   const [noteToken, setNoteToken] = useState(0);
   const [notice, setNotice] = useState(""),
     [patchError, setPatchError] = useState(false);
@@ -1152,6 +1154,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                 stage={stageRef}
                 onApply={(patches, scope) => Boolean(patch(patches, scope))}
                 onStage={(text) => { setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: node.id, text }]); return notes.length + 1; }}
+                onAskAi={async (text) => { if (!(await aiConfigured())) return false; setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: node.id, text }]); setSendNotes((t) => t + 1); return true; }}
                 chip={false}
                 openToken={noteToken}
               />
@@ -1161,6 +1164,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
         </div>
         {ready && !loadError && (
           <NoteTray
+            sendToken={sendNotes}
             page={page}
             brief={brief}
             notes={notes}
@@ -1617,4 +1621,15 @@ options={effectIds.filter((id) => motionCatalog[id].status === "DONE").map((id) 
       </div>
     </main>
   );
+}
+
+/** Asked only when a note needs the AI: no request while just browsing the site. */
+async function aiConfigured(): Promise<boolean> {
+  if (import.meta.env.VITE_SITES_FRONTEND_ONLY === "true") return false;
+  try {
+    const c = (await (await fetch("/api/generation/status", { credentials: "same-origin", cache: "no-store" })).json()) as { configured?: boolean };
+    return c.configured === true;
+  } catch {
+    return false;
+  }
 }

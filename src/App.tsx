@@ -70,7 +70,7 @@ import { ProposalReview } from "./ProposalReview";
 import { acceptProposal, type BuiltProposal } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
 import { type CandidateResult } from "./demo";
-import { createSiteCandidate } from "./siteGeneration";
+import { createAiSiteCandidate, createSiteCandidate } from "./siteGeneration";
 import { generationFixtures } from "./demoFixtures";
 import { tabNavigation } from "./tabNavigation";
 import { requestGeneration } from "./generationClient";
@@ -381,13 +381,15 @@ export default function App() {
     setPictureNote("");
     try {
       const multiPage = (spec.metadata.pages?.length ?? 0) > 1;
-      let usedLocal = demo || multiPage;
+      let usedLocal = demo;
       let result;
-      // Multi-page sites are laid out page by page locally; AI generation handles one page per request.
-      if (demo || multiPage || aiOff.current) { result = createSiteCandidate(spec); usedLocal = true; }
+      // Multi-page sites: the AI lays out each page (one request per page), combined as one site.
+      if (demo || aiOff.current) { result = createSiteCandidate(spec); usedLocal = true; }
       else
         try {
-          const got: CandidateResult = await requestGeneration(pageDraft(spec, null), controller.signal);
+          const got: CandidateResult = multiPage
+            ? await createAiSiteCandidate(spec, (page) => requestGeneration(page, controller.signal))
+            : await requestGeneration(pageDraft(spec, null), controller.signal);
           result = got;
           // 智慧補全: empty frames get licensed pictures (Openverse) before the site is shown.
           if (got.filledDraft) {
@@ -441,7 +443,7 @@ export default function App() {
             : usedLocal && !demo
             ? "網站做好了！"
             : "網站做好了！"
-          : "AI 排好了，看看喜不喜歡",
+          : multiPage ? (result.localPages?.length ? `AI 排好了 ${spec.metadata.pages!.length - result.localPages.length} 頁；「${result.localPages.join("、")}」這次 AI 沒排成，先用本機排版` : `AI 排好了 ${spec.metadata.pages!.length} 頁，看看喜不喜歡`) : "AI 排好了，看看喜不喜歡",
       );
       setCandidate({ result, canvasVersion: version, target, previewOnly, aiFallback: usedLocal && !demo });
       setMode("preview");
@@ -599,17 +601,23 @@ export default function App() {
           report("畫布上的東西已經滿了，照片先幫你存起來", true);
           return;
         }
-        let position={x:80,y:80};
-        outer:for(let y=80;y<=1000;y+=220)for(let x=80;x<=1120;x+=320){
-          if(state.current.present.nodes.filter(n=>onCurrentPage(n)).every(n=>x+280<=n.x||x>=n.x+n.width||y+180<=n.y||y>=n.y+n.height)){position={x,y};break outer;}
+        const onPage=state.current.present.nodes.filter(n=>onCurrentPage(n));
+        // A free spot on the page; when there is none, below everything (the page grows), never on top of other things.
+        let position:{x:number;y:number}|null=null;
+        outer:for(let y=80;y<=state.current.present.metadata.height-180;y+=220)for(let x=80;x<=1120;x+=320){
+          if(onPage.every(n=>x+280<=n.x||x>=n.x+n.width||y+180<=n.y||y>=n.y+n.height)){position={x,y};break outer;}
         }
+        const bottom=Math.max(0,...onPage.map(n=>n.y+n.height));
+        const place=position??{x:80,y:bottom+24};
+        const height=Math.max(state.current.present.metadata.height,Math.min(canvasMaxHeight,Math.ceil((place.y+180+24)/600)*600));
         const next = {
-          ...withPage(createNode("image", position.x, position.y)),
+          ...withPage(createNode("image", place.x, place.y, height)),
           assetId: asset.ref,
           content: "匯入的圖片",
         };
         if(!change({
           ...state.current.present,
+          metadata: { ...state.current.present.metadata, height },
           nodes: [...state.current.present.nodes, next],
         }))throw new Error("image insertion rejected");
         setSelected(next.id);
@@ -1030,7 +1038,9 @@ export default function App() {
     const t = window.setTimeout(() => {
       const present = state.current.present;
       const fitted = withFittedText(present, present.nodes.filter((n) => textTypes.includes(n.type) && n.type !== "button").map((n) => n.id));
-      if (fitted !== present && CanvasSchema.safeParse(fitted).success) setHistory((h) => (h.present === present ? { ...h, present: fitted } : h));
+      // Fitting boxes to their text is not the author's edit: a site that matched the draft still does.
+      const kept = fitted !== present && present.metadata.siteBuiltFrom === draftFingerprint(present) ? markSiteBuilt(fitted) : fitted;
+      if (fitted !== present && CanvasSchema.safeParse(kept).success) setHistory((h) => (h.present === present ? { ...h, present: kept } : h));
     }, 250);
     return () => window.clearTimeout(t);
   }, [textFitKey, ready, fontsReady, editing, moving, currentPage, generating, accepting]);

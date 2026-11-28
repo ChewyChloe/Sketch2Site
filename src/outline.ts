@@ -56,15 +56,15 @@ const refineShape = {
 };
 /**
  * The same JSON schema in fewer bytes (the request has a 16 KB limit): no $schema line, nullable
- * strings as type ["string","null"], number choices as one integer enum, and no string length
- * keywords (the rules give the lengths and RefineSchema enforces them). Strict structured
+ * strings as type ["string","null"], and number choices as one integer enum. maxLength stays so the
+ * model sees every length limit (without it, long answers were refused); RefineSchema enforces it. Strict structured
  * output accepts these forms; the answer is still checked with RefineSchema.
  */
 export function compactSchema(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(compactSchema);
   if (!node || typeof node !== "object") return node;
   const { $schema: _s, ...o } = node as Record<string, unknown>;
-  if (o.type === "string") { delete o.minLength; delete o.maxLength; }
+  if (o.type === "string") delete o.minLength;
   const any = o.anyOf as Record<string, unknown>[] | undefined;
   if (any?.length === 2 && any[1].type === "null" && typeof any[0].type === "string" && any[0].type !== "object" && any[0].type !== "array") {
     const { anyOf: _a, ...rest } = o;

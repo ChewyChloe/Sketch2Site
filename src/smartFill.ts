@@ -2,6 +2,7 @@ import { z } from "zod";
 import { templatePlaceholders } from "./blockTemplates";
 import type { CanvasNode, CanvasSpec } from "./spec";
 import { localAssets } from "./pageSpec";
+import { compatibleMotion } from "./motion";
 
 // AI material fill (智慧補全). The author picks how free the AI may be:
 //   faithful (忠實還原): nothing is added or filled; the original contract (the model never writes prose).
@@ -84,10 +85,15 @@ export function applyFill(canvas: CanvasSpec, answer: FillAnswer | undefined, mo
   for (const f of answer.fill) {
     const b = blanks.get(f.ref);
     if (!b || b.type === "image") { rejected.push({ ref: f.ref, reason: "不是空白的文字元素" }); continue; }
+    if (!f.text.trim()) { rejected.push({ ref: f.ref, reason: "沒有寫內容" }); continue; }
     const text = b.type === "card" ? f.text.split("\n").slice(0, 3).join("\n") : f.text.replace(/\n+/g, b.type === "heading" || b.type === "button" ? "" : "\n");
     if (text.replace(/\s/g, "").length > Math.ceil(b.budget * 1.2) + 1) { rejected.push({ ref: f.ref, reason: "太長，會破壞版面" }); continue; }
     const facts = inventedFacts(text);
     if (facts.length) { rejected.push({ ref: f.ref, reason: "寫出了沒有提供的資訊：" + facts.join("、") }); continue; }
+    // The author's animations stay: text that one of them cannot play (e.g. too long for the
+    // typewriter, no number for count-up) is refused for this element.
+    const node = canvas.nodes.find((n) => n.id === b.id)!;
+    if (node.effects.some((e) => !compatibleMotion({ ...node, content: text }, e))) { rejected.push({ ref: f.ref, reason: "和這個元件的動畫不相容" }); continue; }
     texts.set(b.id, text);
     ai[b.id] = { kind: "text", ...(f.pending.length || marker.test(text) ? { pending: f.pending } : {}) };
   }

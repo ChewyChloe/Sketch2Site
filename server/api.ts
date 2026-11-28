@@ -221,6 +221,8 @@ export function createGenerationServer(options: Options = {}) {
         json(res, 200, { requestId, ...(body as object), usage });
       } catch (error) {
         const code = error instanceof GenerationError ? error.code : error instanceof ProviderFailure ? error.code : "UNAVAILABLE";
+        // Why a provider call failed (type, HTTP status, start of the message; never keys or bodies).
+        if (code === "UNAVAILABLE") console.warn(JSON.stringify({ event: "provider_error", kind, name: (error as Error)?.name, status: (error as { status?: number })?.status, message: String((error as Error)?.message ?? "").slice(0, 160) }));
         options.onUsage?.({ requestId, kind, outcome: code, reservedUsd: reserve, latencyMs: Date.now() - started });
         failure(res, code === "TIMEOUT" ? 504 : 502, code);
       } finally {
@@ -591,7 +593,10 @@ export function createGenerationServer(options: Options = {}) {
         !validUsage(result)
       )
         throw new GenerationError("INVALID_OUTPUT");
-      const { page, fill } = materializeWithFill(request.canvasSpec, result.layout, result.fill);
+      let built: ReturnType<typeof materializeWithFill>;
+      try { built = materializeWithFill(request.canvasSpec, result.layout, result.fill); }
+      catch (e) { console.warn(JSON.stringify({ event: "materialize_invalid", message: e instanceof Error ? e.message.slice(0, 120) : "?" })); throw e; }
+      const { page, fill } = built;
       const usage = {
         ...account(result),
         latencyMs: Date.now() - started,

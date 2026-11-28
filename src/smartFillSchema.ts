@@ -81,7 +81,8 @@ export const expandBrief = ({ ref: _r, alt: _a, look, crop, query, ...b }: Model
 export const FillAnswerSchema = z.object({
   fill: z.array(z.object({
     ref: z.string().regex(/^b\d{1,3}$/),
-    text: z.string().trim().min(1).max(400),
+    // May come back empty; an empty text is refused for that element only (applyFill).
+    text: z.string().trim().max(400),
     pending: z.array(z.enum(factKinds)).max(6),
   }).strict()).max(40),
   imageBriefs: z.array(ModelBriefSchema).max(20),

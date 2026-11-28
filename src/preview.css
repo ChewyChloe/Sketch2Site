@@ -400,3 +400,4 @@
 
 .theme-picker[aria-label="設計概念"] { flex-wrap: wrap; overflow-x: visible; }
 .theme-picker[aria-label="設計概念"] > span { flex-basis: 100%; }
+.direction-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

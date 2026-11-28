@@ -366,7 +366,16 @@ export function openAIProvider(
       let layout: unknown, refine: Refine;
       try {
         // The model refines the local plan; trusted code applies it.
-        refine = RefineSchema.parse(JSON.parse(response.output_text));
+        const raw = JSON.parse(response.output_text);
+        let parsed = RefineSchema.safeParse(raw);
+        // A malformed fill must not cost the whole page: keep the layout and design, drop only the fill.
+        if (!parsed.success && parsed.error.issues.every((i) => i.path[0] === "fill")) {
+          console.warn(JSON.stringify({ event: "fill_dropped", issues: parsed.error.issues.slice(0, 8).map((i) => ({ path: i.path.join("."), code: i.code })) }));
+          parsed = RefineSchema.safeParse({ ...raw, fill: null });
+        }
+        // Which fields failed (paths and codes only, never the model's text), for diagnosis.
+        if (!parsed.success) { console.warn(JSON.stringify({ event: "refine_invalid", issues: parsed.error.issues.slice(0, 8).map((i) => ({ path: i.path.join("."), code: i.code })) })); throw new Error("invalid"); }
+        refine = parsed.data;
         layout = applyRefine(smartLayout(intent.canvas), refine, intent.canvas);
       } catch {
         throw new ProviderFailure("INVALID_OUTPUT", usage);

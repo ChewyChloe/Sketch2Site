@@ -58,6 +58,9 @@
   margin-inline: 0 !important;
 }
 .rendered-page.rendered-page[data-ad-scale] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) > .page-container > .page-stack:first-child > .page-heading { text-align: start !important; margin-inline: 0 !important; word-break: keep-all; overflow-wrap: anywhere; }
+/* The text and button under a left-aligned heading follow it (they kept their own centring). */
+.rendered-page.rendered-page[data-ad-scale] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) > .page-container > .page-stack:first-child :is(.page-paragraph, .page-button, .page-stack) { text-align: start !important; margin-inline: 0 !important; align-self: flex-start; }
+.rendered-page.rendered-page[data-ad-scale] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) > .page-container > .page-stack:first-child .page-stack { align-items: flex-start !important; }
 .rendered-page.rendered-page[data-ad-scale="poster"] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) h2.page-heading:not([style*="font-size:"]) { font-size: clamp(36px, 6.4cqi, 88px) !important; font-weight: 900 !important; }
 .rendered-page.rendered-page[data-ad-scale="editorial"] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) h2.page-heading:not([style*="font-size:"]) { font-size: clamp(26px, 3.4cqi, 48px) !important; }
 .rendered-page.rendered-page[data-ad-scale="quiet"] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) h2.page-heading:not([style*="font-size:"]) { font-size: clamp(24px, 3cqi, 40px) !important; }
@@ -114,7 +117,7 @@
 
 /* ---------- Cross-section rhythm ---------- */
 /* Alternate: every other content section sits on the soft tint. */
-.rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:not(.role-hero):not(.role-footer):not([data-locked]):nth-child(even) { background: color-mix(in srgb, var(--accent, #888) 7%, var(--pg-page, #fff)) !important; }
+.rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:not(.role-hero):not(.role-footer):not(.role-cta):not([data-locked]):nth-child(even) { background: color-mix(in srgb, var(--accent, #888) 7%, var(--pg-page, #fff)) !important; }
 /* …and the closing invitation is the one deep band. */
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section.role-content:not([data-locked]):has(.page-button):has(+ .role-footer),
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section.role-cta:not([data-locked]) {
@@ -124,7 +127,7 @@
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:is(.role-cta, .role-content:has(.page-button):has(+ .role-footer)):not([data-locked]) :is(.page-heading, .page-paragraph) { color: inherit !important; }
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:is(.role-cta, .role-content:has(.page-button):has(+ .role-footer)):not([data-locked]) .page-button { background: var(--pg-cta-btn, var(--pg-page, #fff)) !important; color: var(--pg-cta-btn-ink, var(--ink, #111)) !important; border-color: transparent !important; }
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:is(.role-cta, .role-content:has(.page-button):has(+ .role-footer)):not([data-locked]) > .page-container > .page-stack:first-child { border-top-color: color-mix(in srgb, currentColor 35%, transparent) !important; }
-.rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:not(.role-hero):not(.role-footer):not([data-locked]):nth-child(odd) { background: var(--pg-page, #fff) !important; }
+.rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:not(.role-hero):not(.role-footer):not(.role-cta):not([data-locked]):nth-child(odd) { background: var(--pg-page, #fff) !important; }
 /* Band: one inverted band (the prices) breaks a single-colour page. */
 .rendered-page.rendered-page[data-ad-rhythm="band"] .page-main > .page-section.role-pricing:not([data-locked]) {
   background: var(--cream, var(--ink, #111)) !important;
@@ -215,3 +218,7 @@
   /* Footer wordmark fits the phone width. */
   .rendered-page[data-ad-mark="footer-wordmark"] .role-footer:not([data-locked]) > .page-container > .page-stack:first-child > .page-heading { font-size: calc((100cqi - 48px) / var(--phrase, 6)) !important; }
 }
+/* In a closing call-to-action or a text section, everything under the left-aligned heading
+   (the text and the button, wherever they sit) lines up with it. */
+.rendered-page.rendered-page[data-ad-scale] .page-section:is(.role-cta, .role-content):not([data-locked]) > .page-container, .rendered-page.rendered-page[data-ad-scale] .page-section:is(.role-cta, .role-content):not([data-locked]) > .page-container :is(.page-stack, .page-container) { align-items: flex-start !important; justify-content: flex-start !important; }
+.rendered-page.rendered-page[data-ad-scale] .page-section:is(.role-cta, .role-content):not([data-locked]) > .page-container :is(.page-paragraph, .page-button) { text-align: start !important; margin-inline: 0 !important; }

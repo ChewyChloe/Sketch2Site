@@ -297,11 +297,11 @@ function GalleryViews({ section, children, enableViews }: { section: PageNode; c
     </div>
   );
 }
-// These read the image pixels, so they keep a real <img>; clip/mask motions animate the frame fine.
-const pixelMotions = new Set(["cinematic-image-pan", "pixel-dissolve", "shutter-lens-transition", "glitch-slice-reveal", "liquid-distortion-reveal", "scroll-image-sequence"]);
 function SafeImage({ node }: { node: PageNode }) {
   const themed = useContext(ThemedPage);
-  if (themed && node.src === sampleImage && !node.effects.some((e) => pixelMotions.has(e.presetId)))
+  // An empty frame on a site is a quiet placeholder, also when it carries a picture motion: the
+  // built-in sample graphic must never pass for a real picture (the motion has nothing to play).
+  if (themed && node.src === sampleImage)
     return (
       <div className="page-image-placeholder" role="img" aria-label={node.alt}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m4 18 5-5 4 4 3-3 4 4" /></svg>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { LUNA_MODEL } from "./lunaPolicy";
 import { GenerationError } from "../src/generation";
 import { ProviderFailure, validUsage, type ProviderUsage } from "./provider";
-import { CriticAnswerSchema, criticOutline, type CriticAnswer } from "../src/visualCriticAi";
+import { CriticAnswerSchema, criticOutline, criticRequestJSONSchema, type CriticAnswer } from "../src/visualCriticAi";
 import type { PageSpec } from "../src/pageSpec";
 
 // Visual Critic, AI pass (src/visualCriticAi.ts): one call, never retried. The model sees a
@@ -41,7 +41,7 @@ export function buildCriticRequest(input: CriticInput, page: PageSpec) {
         ...images.flatMap((i) => [{ type: "input_text" as const, text: i.label }, { type: "input_image" as const, image_url: i.url, detail: "high" as const }]),
       ] },
     ],
-    text: { format: { type: "json_schema" as const, name: "visual_critic", strict: true, schema: z.toJSONSchema(CriticAnswerSchema, { target: "draft-7" }) } },
+    text: { format: { type: "json_schema" as const, name: "visual_critic", strict: true, schema: criticRequestJSONSchema } },
   };
 }
 

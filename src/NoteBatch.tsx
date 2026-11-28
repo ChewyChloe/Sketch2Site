@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { interpretAnnotation } from "./annotate";
 import { GenerationError, generationCodes } from "./generation";
 import { RewriteResponseSchema, sectionOf } from "./sectionRewrite";
@@ -175,7 +175,10 @@ export function NoteTray({
   onClear,
   onApply,
   onEdit,
+  sendToken,
 }: {
+  /** Changes when the notes should be sent now (without pressing 送出修改). */
+  sendToken?: number;
   page: PageSpec;
   notes: StagedNote[];
   brief?: NoteBrief;
@@ -189,6 +192,12 @@ export function NoteTray({
   const [result, setResult] = useState<{ outcomes: NoteOutcome[]; aiError?: string } | null>(null);
   const [error, setError] = useState("");
   const [own, setOwn] = useState<Record<string, string>>({});
+  const sent = useRef(sendToken ?? 0);
+  useEffect(() => {
+    if (!sendToken || sendToken === sent.current || phase !== "list" || !notes.length) return;
+    sent.current = sendToken;
+    void send();
+  });
   if (!notes.length && phase === "list") return null;
   // Answering a question: the note gets the clearer words and goes back to the list to send again.
   const answer = (key: string, text: string) => {

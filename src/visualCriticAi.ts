@@ -52,6 +52,8 @@ export const CriticAnswerSchema = z.object({
   }).strict()).max(6).optional(),
 }).strict();
 export type CriticAnswer = z.infer<typeof CriticAnswerSchema>;
+/** What the model is asked for: strict structured output needs every key, so designFixes is required there (it may be empty). */
+export const criticRequestJSONSchema = z.toJSONSchema(CriticAnswerSchema.extend({ designFixes: CriticAnswerSchema.shape.designFixes.unwrap() }), { target: "draft-7" });
 
 const jpegUrl = z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).max(1_200_000);
 export const CriticRequestSchema = z.object({

@@ -14,6 +14,7 @@ export function AnnotationBubble({
   stage,
   onApply,
   onStage,
+  onAskAi,
   chip = true,
   openToken = 0,
 }: {
@@ -23,6 +24,9 @@ export function AnnotationBubble({
   onApply: (patches: unknown[], scope: string[]) => boolean;
   /** Keeps the note in the list to send later (returns its number). */
   onStage?: (text: string) => number;
+  /** A note the local reader does not fully understand goes to the AI now (same path as 送出修改). */
+  /** Resolves false when the AI is not set up; the local explanation shows instead. */
+  onAskAi?: (text: string) => Promise<boolean>;
   /** false: the site toolbar shows the 註解 button instead of the small chip. */
   chip?: boolean;
   /** Changing this opens the note box (from the toolbar's 註解 button). */
@@ -79,8 +83,16 @@ export function AnnotationBubble({
     input.current?.focus({ preventScroll: true });
   }, [open]);
 
-  const submit = (instruction: string) => {
+  const submit = async (instruction: string) => {
     const result = interpretAnnotation(page, node.id, instruction);
+    // Not fully understood here: nothing is half-applied; the whole note goes to the AI instead.
+    if (onAskAi && (!result.ok || result.skipped.length) && (await onAskAi(instruction))) {
+      setStatus({ ok: true, message: "這句交給 AI，結果會出現在「修改結果」，確認後才套用" });
+      setText("");
+      // The bubble closes so the results tray (collapsed while the bubble is open) shows the answer.
+      setOpen(false);
+      return;
+    }
     if (!result.ok) return setStatus({ ok: false, message: result.message });
     if (result.patches.length && !onApply(result.patches, result.scope)) return setStatus({ ok: false, message: "這樣改不了，頁面沒有變動" });
     const extra = result.skipped.length ? `（看不懂：${result.skipped.join("、")}）` : "";
@@ -132,7 +144,7 @@ export function AnnotationBubble({
         className="note-pill"
         onSubmit={(e) => {
           e.preventDefault();
-          submit(text);
+          void submit(text);
         }}
       >
         <input
@@ -164,11 +176,11 @@ export function AnnotationBubble({
       </form>
       <div className="note-chips" role="group" aria-label="常用修改">
         {suggestionsFor(page, node.id).map((s) => (
-          <button key={s} type="button" onClick={() => submit(s)}>{s}</button>
+          <button key={s} type="button" onClick={() => void submit(s)}>{s}</button>
         ))}
       </div>
       <p className={"note-status" + (status && !status.ok ? " bad" : "")} role="status" aria-live="polite">
-        {status ? status.message + (status.ok && !status.message.startsWith("已暫存") ? " 可按「撤銷修改」復原" : "") : onStage ? "箭頭馬上改；「暫存」先記下，看不懂的會交給 AI" : "要改文字請用引號：改成「新的標題」"}
+        {status ? status.message + (status.ok && !status.message.startsWith("已暫存") && !status.message.startsWith("這句交給 AI") ? " 可按「撤銷修改」復原" : "") : onStage ? "箭頭馬上改；「暫存」先記下，看不懂的會交給 AI" : "要改文字請用引號：改成「新的標題」"}
       </p>
     </div>
   );

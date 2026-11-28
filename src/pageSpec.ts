@@ -387,11 +387,21 @@ export function fixContrast(color: string, against: string, min: number) {
   return darker ? "#000000" : "#ffffff";
 }
 /** A starting palette from one main colour: readable text, a soft background and a lively highlight. */
+/**
+ * One accent that sits well with the main colour: cool mains (greens, teals, blues, purples) get a
+ * warm, slightly muted amber or terracotta; warm mains get a deep teal. A loud complement (green →
+ * magenta) is avoided; the accent is used sparingly for highlights.
+ */
+function accentHue(h: number, s: number) {
+  const sat = Math.min(0.7, Math.max(0.45, s));
+  if (h >= 90 && h < 290) return fromHsl(h >= 200 ? 22 : 32, sat, 0.48);
+  return fromHsl(188, Math.min(0.6, sat), 0.34);
+}
 export function smartPalette(primary: string) {
   const [h, s] = toHsl(primary);
   return {
     secondary: fromHsl(h, Math.min(0.55, s), 0.94),
-    accent: fixContrast(fromHsl((h + 150) % 360, Math.max(0.6, s), 0.5), "#ffffff", 3),
+    accent: fixContrast(accentHue(h, s), "#ffffff", 3),
     neutral: fixContrast(fromHsl(h, Math.min(0.18, s), 0.16), "#ffffff", 7),
   };
 }

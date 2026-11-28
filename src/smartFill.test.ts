@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyFill, blanksOf, inventedFacts, isBlank, pendingFacts, type FillAnswer } from "./smartFill";
 import { createBlock } from "./blockTemplates";
+import { createMotion } from "./motion";
 import { CanvasSchema, type CanvasSpec } from "./spec";
 
 const empty = (): CanvasSpec => CanvasSchema.parse({ schemaVersion: 1, metadata: { name: "未命名草稿", width: 1440, height: 1200 }, nodes: [], constraints: [] });
@@ -72,6 +73,14 @@ describe("applying a fill", () => {
   it("too long for the box, unknown handles and filled elements are refused", () => {
     const r = applyFill(c, { ...answer, fill: [{ ref: ref("button"), text: "立即前往了解我們所有的服務內容", pending: [] }, { ref: "b99", text: "多出來的", pending: [] }] }, "fill");
     expect(r.rejected.map((x) => x.reason)).toEqual(["太長，會破壞版面", "不是空白的文字元素"]);
+  });
+  it("text an element's animation cannot play is refused; the animation stays", () => {
+    const heading = c.nodes.find((n) => n.type === "heading")!;
+    const withType = { ...c, nodes: c.nodes.map((n) => (n.id === heading.id ? { ...n, effects: [createMotion("typewriter", n.id)] } : n)) };
+    const long = "很".repeat(120);
+    const r = applyFill(withType, { ...answer, fill: [{ ref: ref("heading"), text: long, pending: [] }] }, "fill");
+    expect(r.canvas.nodes.find((n) => n.id === heading.id)!.content).toBe(heading.content);
+    expect(CanvasSchema.safeParse(r.canvas).success).toBe(true);
   });
   it("recognises facts written as if real", () => {
     expect(inventedFacts("電話 02-2345-6789")).toContain("phone");

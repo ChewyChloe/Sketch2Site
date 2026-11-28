@@ -270,15 +270,16 @@ export default function CandidatePreview({
           <h3>先選一個方向</h3>
           <button type="button" className="direction-toggle" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)}>{compareOpen ? "收起方向" : "比較三個方向"}</button>
         </div>
+        {/* Cards are not <button>s: each holds a small render of the site, which has its own buttons and links. */}
         {compareOpen && <div className="direction-cards" role="radiogroup" aria-label="三個方向">
           {directions.map((d, i) => (
-            <button key={d.name + i} type="button" role="radio" aria-label={d.name + "：" + d.why} aria-checked={sameDirection(d, theme, concept, composition, plan)} className="direction-card" onClick={() => chooseDirection(i)}>
+            <div key={d.name + i} role="radio" tabIndex={0} aria-label={d.name + "：" + d.why} aria-checked={sameDirection(d, theme, concept, composition, plan)} className="direction-card" onClick={() => chooseDirection(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseDirection(i); } }}>
               <span className="direction-thumb" aria-hidden="true" inert><span className="direction-thumb-page"><ThumbnailRender.Provider value={true}><PageRenderer input={thumbs[i]} /></ThumbnailRender.Provider></span></span>
               <strong>{d.name}</strong>
               <small>{d.why}</small>
               {d.compose ? <small className="direction-plan">構圖：{composeLabels.hero[d.compose.hero]}・{composeLabels.gallery[d.compose.gallery]}</small> : d.plan && <small className="direction-plan">構圖：{planText[d.plan].name}</small>}
               {d.art && <small className="direction-art">{describeArt(d.art).join("・")}</small>}
-            </button>
+            </div>
           ))}
         </div>}
         {compareOpen && taste.length > 0 && (
