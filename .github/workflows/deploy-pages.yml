@@ -1,7 +1,7 @@
 # Deploy Sketch2Site to the existing Cloudflare Pages project "sketch2site" with Direct Upload
 # (https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
 #
-# - Every push to the development branch: install, secret scan, unit tests, build, then a PREVIEW
+# - Every push to the development branch: install, unit tests, build, secret scan, then a PREVIEW
 #   deployment (a branch alias URL). Production is never touched by a push.
 # - Production: only by hand — Actions → "Deploy to Cloudflare Pages" → Run workflow, target
 #   "production", and type "deploy production" in the confirmation box.
@@ -57,12 +57,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Secret scan
-        run: npm run check:secrets
       - name: Unit tests
         run: npm test
       - name: Production build
         run: npm run build
+      # Scans the built files: no source maps, no keys.
+      - name: Secret scan
+        run: npm run check:secrets
       - uses: actions/upload-artifact@v4
         with:
           name: site
