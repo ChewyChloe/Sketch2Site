@@ -1176,6 +1176,11 @@ body{background:var(--neo-cream)}
 .mood-links li span { flex: 1; min-width: 0; color: #33322e; }
 .mood-links li button { width: 28px; height: 28px; border: 1.5px solid #0d0e11; border-radius: 50%; background: #fff; cursor: pointer; }
 .mood-link-form { display: grid; gap: 8px; }
+.critic-scores { display: grid; gap: 4px; margin: 6px 0; padding: 0; list-style: none; font-size: 13px; }
+.critic-scores li, .check-panel .critic-scores li { display: grid; grid-template-columns: 11em 2.6em 1fr; gap: 8px; align-items: baseline; padding: 5px 0; border: 0; border-bottom: 1px solid #e5e3da; border-radius: 0; background: none; box-shadow: none; }
+.critic-scores small, .critic-advice small { color: #55534d; }
+.critic-advice { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.critic-advice li { display: grid; gap: 2px; padding: 8px 10px; border: 1.5px dashed #c9c7bd; border-radius: 10px; }
 .web-inspiration { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1.5px solid #0d0e11; border-radius: 16px; background: #fff; }
 .web-inspiration-go { justify-self: start; min-height: 40px; padding: 0 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #10e560; font: inherit; font-weight: 800; cursor: pointer; }
 .web-inspiration-go:disabled { background: #eceae2; color: #6b6963; cursor: not-allowed; }

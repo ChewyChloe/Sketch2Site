@@ -50,7 +50,8 @@ describe("AI visual critic", () => {
     const [hero, second] = p.sections;
     const lockedPage = { ...p, sections: p.sections.map((s) => (s.id === second.id ? { ...s, lock: { layout: true } } : s)) };
     expect(criticOutline(p).length).toBeLessThanOrEqual(80);
-    const r = criticResultFrom(lockedPage as typeof p, { overall: "照片好，節奏平", findings: [
+    const sc = { score: 3, note: "測試用說明" };
+    const r = criticResultFrom(lockedPage as typeof p, { overall: "照片好，節奏平", scores: { artDirection: sc, composition: sc, typography: sc, imagery: sc, rhythm: sc, genericAI: sc, referenceFidelity: sc }, advice: [{ kind: "photo-treatment", change: "保留咖啡照片原色" }], findings: [
       { issue: "flat-rhythm", targetId: hero.id, fix: "change-tone", why: "換底色" },
       { issue: "crowded", targetId: second.id, fix: "more-padding", why: "太擠" },
       { issue: "weak-focus", targetId: "not-on-page", fix: "more-gap", why: "假" },
@@ -59,6 +60,8 @@ describe("AI visual critic", () => {
     expect(r.findings.map((f) => f.targetId)).toEqual([hero.id, second.id]);
     expect(r.patches).toEqual([{ operation: "set-style", targetId: hero.id, payload: { tone: hero.style.tone === "soft" ? "plain" : "soft" } }]);
     expect(r.findings[1].fixed).toBe(false);
+    // Advice no patch can express is kept as advice, never marked as applied.
+    expect(r.advice).toEqual([{ kind: "photo-treatment", change: "保留咖啡照片原色", applied: false, reason: expect.stringContaining("沒有修改它的 Patch") }]);
   });
 });
 

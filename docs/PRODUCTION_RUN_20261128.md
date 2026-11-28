@@ -121,8 +121,12 @@ npx tsx scripts/draft-hash.ts draft.json
 
 1. `CF_ACCOUNT_ID`：Cloudflare 帳號 ID（Dashboard 右側欄可複製），一般變數即可。
 2. `CF_BROWSER_TOKEN`：存成 **Secret**。到 **My Profile → API Tokens → Create Token → Custom token**，權限只選 **Account → Browser Rendering → Edit**。
-3. `SKETCH_AI_BUDGET_USD`：至少 `0.10`。一次搜尋最多預扣約 US$0.035（含最多三次網路搜尋費），分析約 US$0.002，AI 看畫面約 US$0.002。
-4. `SKETCH_AI_MAX_CALLS`：至少 `3`，夠一次搜尋、一次分析、一次 AI 看畫面。
+3. `SKETCH_AI_BUDGET_USD`：在既有已預扣金額上再加至少 `0.05`。
+   - 一次搜尋最多預扣約 US$0.035，含最多三次網路搜尋費
+   - 一次分析約 US$0.002
+   - 一次 AI 看畫面約 US$0.003（兩張高精細度圖）
+   - 預扣不足時會直接回 `LIMIT`，不會呼叫 AI
+4. `SKETCH_AI_MAX_CALLS`：在既有已用次數上再加 3，夠一次搜尋、一次分析、一次 AI 看畫面。正式站上限是 20。
 
 Browser Rendering 在 Workers 免費方案每天有少量免費時數，超過要付費；一次截圖最多 6 個網站。
 

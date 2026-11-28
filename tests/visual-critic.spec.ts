@@ -41,3 +41,39 @@ test("finds long lines, a repeated background and crowding; fixes them once, in 
   await expect(p2).not.toHaveClass(/width-content/);
   await expect(s3).not.toHaveClass(/tone-soft/);
 });
+
+test("AI looks at a picture of the page: scores, checked fixes applied once, advice it cannot apply stays advice", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const sent: { image?: string; page?: unknown }[] = [];
+  page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/api/generation/critic")) sent.push(JSON.parse(r.postData() ?? "{}")); });
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  await openWebsiteWorkspace(page);
+  await page.getByLabel("載入頁面檔案").setInputFiles({ name: "site.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(site)) });
+  await expect(page.getByTestId("page-save-status")).toHaveText("已儲存");
+  await pageAction(page, "上線前檢查");
+  const panel = page.getByRole("dialog", { name: "上線前檢查" });
+  const ai = panel.getByRole("region", { name: "AI 看畫面" });
+  await ai.getByRole("button", { name: "請 AI 看一眼畫面" }).click();
+  await expect(ai.getByRole("button", { name: "AI 已看過這一版" })).toBeDisabled();
+  // A small JPEG drawn from the page itself (no screen capture).
+  expect(sent).toHaveLength(1);
+  expect(sent[0].image).toMatch(/^data:image\/jpeg;base64,\/9j/);
+  const scores = ai.getByRole("list", { name: "AI 評分" }).getByRole("listitem");
+  await expect(scores).toHaveCount(7);
+  await expect(scores.first()).toContainText("藝術方向與品牌個性");
+  const advice = ai.getByRole("region", { name: "需要手動調整" });
+  await expect(advice).toContainText("保留照片原色");
+  await expect(advice).toContainText("沒有自動修正");
+  const critic = panel.getByRole("region", { name: "畫面建議" });
+  await expect(critic).toContainText("段落節奏太平");
+  await panel.screenshot({ path: "test-results/visual-critic-ai.png" });
+  await critic.getByRole("button", { name: /一次修正/ }).click();
+  await page.keyboard.press("Escape");
+  const second = page.locator(`.preview-frame [data-page-id="${uid(20)}"]`);
+  await expect(second).toHaveClass(/tone-soft/);
+  // The notice counts only fixes that changed the drawn page.
+  await expect(page.getByText("已依畫面建議修正 1 處")).toBeVisible();
+  await page.getByRole("button", { name: "撤銷修改", exact: true }).click();
+  await expect(second).not.toHaveClass(/tone-soft/);
+});

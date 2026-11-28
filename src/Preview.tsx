@@ -1,8 +1,9 @@
 import SectionLayoutPicker from "./SectionLayoutPicker";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
 import { SiteCheckPanel } from "./SiteCheckPanel";
-import { critique, type CriticResult } from "./visualCritic";
+import { changedTargets, critique, drawnLook, type CriticResult } from "./visualCritic";
 import { pageSnapshot } from "./pageSnapshot";
+import type { AiCriticResult } from "./visualCriticAi";
 import { aiPost } from "./aiRequest";
 import { GenerationError } from "./generation";
 import { recordTaste } from "./preferences";
@@ -544,7 +545,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     setNotice(direction === "undo" ? "已撤銷修改" : "已重做修改");
   }
 
-  const [check, setCheck] = useState<{ issues: SiteIssue[]; exporting: boolean; critic?: CriticResult; applied?: boolean; ai?: { state: "idle" | "busy" | "done" | "error"; overall?: string; message?: string } } | null>(null);
+  const [check, setCheck] = useState<{ issues: SiteIssue[]; exporting: boolean; critic?: CriticResult & Partial<Pick<AiCriticResult, "scores" | "advice">>; applied?: boolean; ai?: { state: "idle" | "busy" | "done" | "error"; overall?: string; message?: string } } | null>(null);
   const askAiCritic = async () => {
     const root = frameRef.current;
     if (!root || !check || check.ai?.state === "busy") return;
@@ -552,7 +553,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     const image = await pageSnapshot(root);
     if (!image) { setCheck({ ...check, ai: { state: "error", message: "這個瀏覽器畫不出頁面，請改用本機檢查" } }); return; }
     try {
-      const r = await aiPost<{ overall: string; critic: CriticResult }>("/api/generation/critic", { requestId: crypto.randomUUID(), image, page: current.current.history.present });
+      const r = await aiPost<{ overall: string; critic: AiCriticResult }>("/api/generation/critic", { requestId: crypto.randomUUID(), image, page: current.current.history.present });
       // The AI's findings replace the local ones; its fixes still go through the same one-step apply.
       setCheck({ ...check, critic: r.critic, applied: false, ai: { state: "done", overall: r.overall } });
     } catch (e) {
@@ -787,10 +788,19 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
             const c = check.critic;
             if (!c?.patches.length || check.applied) return;
             // One batch, one undo step; applied once per check.
-            if (patch(c.patches, c.patches.map((x) => x.targetId))) {
+            const ids = c.patches.map((x) => x.targetId);
+            const before = frameRef.current ? drawnLook(frameRef.current, ids) : {};
+            if (patch(c.patches, ids)) {
               // Keeping the critic's fixes is a weak taste signal (preferences.ts).
               for (const f of c.findings.filter((x) => x.fixed)) recordTaste(/^(measure|ai:line-too-long)/.test(f.id) ? "measure" : /^(rhythm|ai:flat-rhythm)/.test(f.id) ? "rhythm" : "space", 1, "critic");
-              setCheck({ ...check, applied: true }); setNotice(`已依畫面建議修正 ${c.patches.length} 處，按「撤銷修改」可以復原`); }
+              setCheck({ ...check, applied: true });
+              // Report only what changed on screen: a style the theme overrides is applied but not visible.
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                const seen = frameRef.current ? changedTargets(before, drawnLook(frameRef.current, ids)).length : ids.length;
+                setNotice(seen === ids.length ? `已依畫面建議修正 ${ids.length} 處，按「撤銷修改」可以復原`
+                  : `已套用 ${ids.length} 處，畫面上只有 ${seen} 處看得出變化；其餘被主題樣式蓋過，按「撤銷修改」可以復原`);
+              }));
+            }
           }}
         />
       )}

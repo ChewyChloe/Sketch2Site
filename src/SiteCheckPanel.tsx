@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { issueSummary, type SiteIssue } from "./siteCheck";
 import type { CriticResult } from "./visualCritic";
+import { criticDimensionLabels, criticDimensions, type AiCriticResult } from "./visualCriticAi";
 
 /** The list of pre-launch issues. Each one can jump to the element it is about. */
 export function SiteCheckPanel({
@@ -23,7 +24,7 @@ export function SiteCheckPanel({
   onClose(): void;
   onExportAnyway?(): void;
   /** What the Visual Critic saw on the drawn page, and its one batch of fixes. */
-  critic?: CriticResult;
+  critic?: CriticResult & Partial<Pick<AiCriticResult, "scores" | "advice">>;
   onFixCritic?(): void;
   criticApplied?: boolean;
   /** AI art director: looks at a picture of the page as drawn (one paid call). */
@@ -92,6 +93,21 @@ export function SiteCheckPanel({
         {onAskAi && (
           <section className="check-group critic-ai" aria-label="AI 看畫面">
             {ai?.overall && <p className="critic-overall">{ai.overall}</p>}
+            {critic?.scores && (
+              <ul className="critic-scores" aria-label="AI 評分">
+                {criticDimensions.map((d) => (
+                  <li key={d}><span>{criticDimensionLabels[d]}</span><strong aria-label={`${critic.scores![d].score} 分（滿分 5）`}>{critic.scores![d].score}/5</strong><small>{critic.scores![d].note}</small></li>
+                ))}
+              </ul>
+            )}
+            {critic?.advice && critic.advice.length > 0 && (
+              <section aria-label="需要手動調整">
+                <h3>需要手動調整<span>{critic.advice.length}</span></h3>
+                <ul className="critic-advice">
+                  {critic.advice.map((a, i) => (<li key={i}><strong>{a.change}</strong><small>沒有自動修正：{a.reason}</small></li>))}
+                </ul>
+              </section>
+            )}
             {ai?.message && <p role="alert">{ai.message}</p>}
             <button type="button" onClick={onAskAi} disabled={ai?.state === "busy" || ai?.state === "done"}>
               {ai?.state === "busy" ? "AI 正在看…" : ai?.state === "done" ? "AI 已看過這一版" : "請 AI 看一眼畫面"}

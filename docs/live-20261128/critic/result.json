@@ -1,0 +1,144 @@
+{
+  "status": "LIVE_CRITIC_PASS",
+  "page": "outputs/art-direction-live/candidate-2.json",
+  "answer": {
+    "overall": "強烈的鈷藍與奶油色建立了鮮明、易辨識的視覺個性。照片藍色濾鏡過重，削弱咖啡質感，也偏離參考的編輯式敘事。",
+    "scores": {
+      "artDirection": {
+        "score": 4,
+        "note": "鈷藍與奶油色形成鮮明品牌性格"
+      },
+      "composition": {
+        "score": 3,
+        "note": "桌機主圖明確，手機以直向單欄呈現"
+      },
+      "typography": {
+        "score": 3,
+        "note": "標題醒目，圓體與超大字標略顯笨重"
+      },
+      "imagery": {
+        "score": 2,
+        "note": "藍色濾鏡過重，飲品色澤與食欲感被壓平"
+      },
+      "rhythm": {
+        "score": 3,
+        "note": "段落分明，手機堅持區與飲品區間距偏大"
+      },
+      "genericAI": {
+        "score": 4,
+        "note": "配色與數字語彙有辨識度，不像通用模板"
+      },
+      "referenceFidelity": {
+        "score": 2,
+        "note": "保留大幅情境照，字體與編輯式分欄較少"
+      }
+    },
+    "findings": [
+      {
+        "issue": "reference-drift",
+        "targetId": "8d5c6ad9-6ee8-4d8a-a5e4-9ac98553fa3b",
+        "fix": "none",
+        "why": "粗圓無襯線與參考的襯線編輯氣質不同。"
+      },
+      {
+        "issue": "flat-rhythm",
+        "targetId": "8144656a-4369-4700-ba92-1fd8109846e1",
+        "fix": "less-gap",
+        "why": "手機堅持區結束後留白較長，節奏稍斷。"
+      },
+      {
+        "issue": "action-hidden",
+        "targetId": "e2921553-937b-456f-9c94-a65b0c79ae50",
+        "fix": "none",
+        "why": "地址與營業時間仍需轉往菜單頁查找。"
+      }
+    ],
+    "advice": [
+      {
+        "kind": "photo-treatment",
+        "change": "減弱全頁藍色覆色，保留咖啡、冰飲與木桌原有色澤及細節。"
+      },
+      {
+        "kind": "type-system",
+        "change": "加入一款克制的襯線標題字，搭配較輕的內文層級與字重。"
+      },
+      {
+        "kind": "composition",
+        "change": "以照片與短文字交錯分欄，讓各段落形成更有敘事感的閱讀路徑。"
+      },
+      {
+        "kind": "content",
+        "change": "在到店區直接列出地址與營業時間，減少查找步驟。"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "ai:reference-drift:8d5c6ad9-6ee8-4d8a-a5e4-9ac98553fa3b",
+      "title": "偏離選定的參考",
+      "why": "粗圓無襯線與參考的襯線編輯氣質不同。",
+      "targetId": "8d5c6ad9-6ee8-4d8a-a5e4-9ac98553fa3b",
+      "fixed": false
+    },
+    {
+      "id": "ai:flat-rhythm:8144656a-4369-4700-ba92-1fd8109846e1",
+      "title": "段落節奏太平",
+      "why": "手機堅持區結束後留白較長，節奏稍斷。",
+      "targetId": "8144656a-4369-4700-ba92-1fd8109846e1",
+      "fixed": true
+    },
+    {
+      "id": "ai:action-hidden:e2921553-937b-456f-9c94-a65b0c79ae50",
+      "title": "行動按鈕不明顯",
+      "why": "地址與營業時間仍需轉往菜單頁查找。",
+      "targetId": "e2921553-937b-456f-9c94-a65b0c79ae50",
+      "fixed": false
+    }
+  ],
+  "patches": [
+    {
+      "operation": "set-style",
+      "targetId": "8144656a-4369-4700-ba92-1fd8109846e1",
+      "payload": {
+        "gap": "small"
+      }
+    }
+  ],
+  "advice": [
+    {
+      "kind": "photo-treatment",
+      "change": "減弱全頁藍色覆色，保留咖啡、冰飲與木桌原有色澤及細節。",
+      "applied": false,
+      "reason": "照片處理寫在美術方向（artDirection.detail），目前沒有修改它的 Patch"
+    },
+    {
+      "kind": "type-system",
+      "change": "加入一款克制的襯線標題字，搭配較輕的內文層級與字重。",
+      "applied": false,
+      "reason": "字體系統寫在美術方向與品牌設定，目前沒有修改它的 Patch"
+    },
+    {
+      "kind": "composition",
+      "change": "以照片與短文字交錯分欄，讓各段落形成更有敘事感的閱讀路徑。",
+      "applied": false,
+      "reason": "構圖寫在頁面層（compose），目前沒有修改它的 Patch"
+    },
+    {
+      "kind": "content",
+      "change": "在到店區直接列出地址與營業時間，減少查找步驟。",
+      "applied": false,
+      "reason": "內容文字要作者確認，AI 看畫面不改寫內容"
+    }
+  ],
+  "applied": true,
+  "patchError": null,
+  "usage": {
+    "inputTokens": 6452,
+    "outputTokens": 916,
+    "cachedInputTokens": 0,
+    "reasoningTokens": 143,
+    "costUsd": 0.0012645,
+    "latencyMs": 10138
+  },
+  "retries": 0
+}

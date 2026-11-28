@@ -173,7 +173,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       if (!c.ready || !c.apiKey) return fail('NOT_CONFIGURED', 503);
       if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
       let body: unknown;
-      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' ? 2500000 : url.pathname === '/api/generation/critic' ? 1250000 : 32768); }
+      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
       if (url.pathname === '/api/generation/inspiration/capture') {
         const parsed = InspirationCaptureRequestSchema.safeParse(body);
@@ -189,11 +189,11 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * LUNA_RATES.cacheWrite30m + outputTokens * LUNA_RATES.output) + feeMicros;
       if (url.pathname === '/api/generation/critic') {
         const parsed = CriticRequestSchema.safeParse(body), page = parsed.success ? PageSchema.safeParse(parsed.data.page) : null;
-        if (parsed.success && !isJpeg(parsed.data.image)) return fail('INVALID_INPUT', 400);
+        if (parsed.success && (!isJpeg(parsed.data.image) || (parsed.data.mobile && !isJpeg(parsed.data.mobile)))) return fail('INVALID_INPUT', 400);
         if (!parsed.success || !page?.success || !provider.critique) return fail(parsed.success && page?.success ? 'NOT_CONFIGURED' : 'INVALID_INPUT', parsed.success && page?.success ? 503 : 400);
         const input = parsed.data, pg = page.data;
-        requestId = input.requestId; reserved = reserve(6000, 1500);
-        run = (signal) => provider.critique!(input.image, pg, signal);
+        requestId = input.requestId; reserved = reserve(9000, 2000);
+        run = (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references }, pg, signal);
         answer = (r) => { const a = CriticAnswerSchema.safeParse(r.answer); return a.success ? { overall: a.data.overall, critic: criticResultFrom(pg, a.data) } : null; };
       } else if (url.pathname === '/api/generation/inspiration/search') {
         const parsed = InspirationSearchRequestSchema.safeParse(body);

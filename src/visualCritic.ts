@@ -88,3 +88,22 @@ export function critique(root: HTMLElement, page: PageSpec): CriticResult {
   }
   return { findings, patches };
 }
+
+/**
+ * What a target looks like on the drawn page (box and the styles a set-style patch can change).
+ * Used to check, after a fix, whether it changed anything a visitor can see: a style token can be
+ * overridden by the theme or the art direction, and then the fix is applied but not visible.
+ */
+export function drawnLook(root: HTMLElement, ids: readonly string[]) {
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const e = root.querySelector<HTMLElement>(`[data-page-id="${id}"]`);
+    if (!e) continue;
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    out[id] = [r.width, r.height, s.rowGap, s.columnGap, s.padding, s.textAlign, s.alignItems, s.backgroundColor, s.color, s.maxWidth]
+      .map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
+  }
+  return out;
+}
+/** Targets whose drawn look differs between two readings. */
+export const changedTargets = (before: Record<string, string>, after: Record<string, string>) => Object.keys(before).filter((id) => before[id] !== after[id]);

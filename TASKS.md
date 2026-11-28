@@ -4,15 +4,15 @@
 - DONE：完整靈感板：搜尋 32 案例、偏好與避開、自訂靈感網址（只存不抓，AI 只看說明）
 - DONE：個人審美偏好學習：只存在本機；選過的構圖排前面；可以看到並重設
 - DONE：Visual Critic 本機量測版：提出建議並一次修正，可撤銷
-- PARTIAL：Visual Critic AI 版：
-  - 功能、本機與正式站端點（含 D1 預扣）、單元與端對端測試完成
-  - 真實付費驗收的回答遺失（腳本錯誤），重跑需使用者同意
+- DONE：Visual Critic AI 版：功能、本機與正式站端點、7 項設計評估、套用後確認畫面有變化、真實驗收
 - DONE：美術方向（7 項）與可組合構圖，AI 在版面前決定
 - DONE：網路靈感（真實搜尋、robots.txt、截圖分析、靈感板、喜歡／排除／面向），本機端點
 - DONE：BriefPanel「上網找靈感」畫面（喜歡、排除、只參考某些面向）
 - DONE：Pages 正式站端點：AI 看畫面、靈感搜尋、截圖（Browser Rendering）、分析，共用 D1 預扣
 - DONE：美術方向細項（字級、裁切、照片處理、手機版型、裝飾、節奏、字標），三個真實候選重新渲染
-- BLOCKED：Visual Critic AI 真實驗收（需第 5 次付費呼叫授權）
+- DONE：Visual Critic AI 真實驗收（第 5 次付費呼叫），原始評估、建議、套用結果與前後截圖見 docs/live-20261128/critic/
+- NOT STARTED：「修改美術方向」Patch（照片處理、字體系統、構圖），讓 AI 最重要的建議也能一次套用、可撤銷
+- NOT STARTED：修法清單區分「區塊上下內距」與「元件內間距」
 - BLOCKED：正式部署（需 Cloudflare 權杖或手動 Promote）
 - DONE：桌面、手機、獨立 React 匯出驗證（匯出專案含 compositionPlan，npm 建置通過）
 - BLOCKED：

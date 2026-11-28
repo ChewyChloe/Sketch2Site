@@ -160,7 +160,7 @@ export function createGenerationServer(options: Options = {}) {
     )
       return failure(res, 403, "FORBIDDEN");
     // A reference picture is a small JPEG; every other request is short text.
-    const maxBody = req.url === "/api/generation/reference" || req.url === "/api/generation/critic" ? 1250000 : req.url === "/api/generation/inspiration/analyse" ? 2500000 : req.url === "/api/generation/rewrite" ? 300000 : req.url === "/api/generation" ? 32768 + snapshotLimits.maxChars + 1024 : 32768;
+    const maxBody = req.url === "/api/generation/reference" ? 1250000 : req.url === "/api/generation/inspiration/analyse" || req.url === "/api/generation/critic" ? 2500000 : req.url === "/api/generation/rewrite" ? 300000 : req.url === "/api/generation" ? 32768 + snapshotLimits.maxChars + 1024 : 32768;
     if (
       req.headers["content-type"] !== "application/json" ||
       Number(req.headers["content-length"] ?? 0) > maxBody
@@ -228,11 +228,11 @@ export function createGenerationServer(options: Options = {}) {
       try {
         input = CriticRequestSchema.parse(JSON.parse(body));
         page = PageSchema.parse(input.page);
-        if (!isJpeg(input.image)) throw new Error("not a jpeg");
+        if (!isJpeg(input.image) || (input.mobile && !isJpeg(input.mobile))) throw new Error("not a jpeg");
       } catch { return failure(res, 400, "INVALID_INPUT"); }
       const provider = options.provider;
       if (!provider?.critique) return failure(res, 503, "NOT_CONFIGURED");
-      return paid("critic", input.requestId, rate(6000, 1500), (signal) => provider.critique!(input.image, page, signal), (r) => {
+      return paid("critic", input.requestId, rate(9000, 2000), (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references }, page, signal), (r) => {
         const answer = CriticAnswerSchema.safeParse(r.answer);
         return answer.success ? { overall: answer.data.overall, critic: criticResultFrom(page, answer.data) } : null;
       });

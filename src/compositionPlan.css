@@ -27,8 +27,8 @@
     max-width: none !important;
     margin: 0 !important;
   }
-  .rendered-page.rendered-page[data-hero] .role-hero:not([data-locked~="layout"]) .page-image,
-  .rendered-page.rendered-page[data-hero] .role-hero:not([data-locked~="layout"]) .page-image img {
+  .rendered-page.rendered-page[data-hero] .role-hero:not([data-locked~="layout"]) .page-image:not(:has(.page-frame)),
+  .rendered-page.rendered-page[data-hero] .role-hero:not([data-locked~="layout"]) .page-image:not(:has(.page-frame)) img {
     width: 100% !important;
     max-width: none !important;
     height: auto !important;
@@ -49,8 +49,8 @@
     gap: clamp(24px, 4cqi, 72px) !important;
     align-items: center !important;
   }
-  .rendered-page.rendered-page[data-hero="focus"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img,
-  .rendered-page.rendered-page[data-hero="focus"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img {
+  .rendered-page.rendered-page[data-hero="focus"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img:not(.page-frame img),
+  .rendered-page.rendered-page[data-hero="focus"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img:not(.page-frame img) {
     aspect-ratio: 4 / 5 !important;
     width: 100%;
     max-height: min(78svh, 760px);
@@ -79,8 +79,8 @@
     max-width: 38ic;
     font-size: clamp(16px, 1.5cqi, 21px) !important;
   }
-  .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img,
-  .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img {
+  .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img:not(.page-frame img),
+  .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img:not(.page-frame img) {
     aspect-ratio: 21 / 9 !important;
     width: 100%;
     object-fit: cover;
@@ -118,8 +118,8 @@
   .rendered-page.rendered-page[data-hero="column"] .role-hero:not([data-locked~="layout"]) .page-paragraph {
     max-width: 24ic;
   }
-  .rendered-page.rendered-page[data-hero="column"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img,
-  .rendered-page.rendered-page[data-hero="column"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img {
+  .rendered-page.rendered-page[data-hero="column"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img:not(.page-frame img),
+  .rendered-page.rendered-page[data-hero="column"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img:not(.page-frame img) {
     aspect-ratio: 3 / 2 !important;
     width: 100%;
     object-fit: cover;
@@ -239,8 +239,8 @@
   .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :first-child { grid-area: copy !important; }
   .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child,
   .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child { grid-area: media !important; }
-  .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img,
-  .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img { aspect-ratio: 4 / 3 !important; width: 100%; object-fit: cover; }
+  .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img:not(.page-frame img),
+  .rendered-page.rendered-page[data-hero="split-left"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img:not(.page-frame img) { aspect-ratio: 4 / 3 !important; width: 100%; object-fit: cover; }
   /* 置中堆疊: centred text, the picture below at four fifths of the width. */
   .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid,
   .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) {
@@ -254,8 +254,8 @@
   .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) .page-paragraph { max-width: 34ic; margin-inline: auto !important; }
   .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child,
   .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child { width: 80% !important; }
-  .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img,
-  .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img { aspect-ratio: 16 / 9 !important; width: 100%; object-fit: cover; }
+  .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container > .page-grid > :last-child img:not(.page-frame img),
+  .rendered-page.rendered-page[data-hero="stack-center"] .role-hero:not([data-locked~="layout"]) > .page-container:not(:has(> .page-grid)) > :last-child img:not(.page-frame img) { aspect-ratio: 16 / 9 !important; width: 100%; object-fit: cover; }
   /* 整齊方格: three even columns of 4:3 pictures. */
   .rendered-page.rendered-page[data-gallery="grid"] .role-gallery:not([data-locked~="layout"]) > .page-container > .page-grid {
     display: grid !important;

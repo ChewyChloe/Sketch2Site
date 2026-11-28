@@ -63,7 +63,7 @@ export interface LayoutProvider {
   describeReference?(input: ReferenceRequest, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
   countInputTokens?(intent:Intent,signal:AbortSignal):Promise<number>;
   /** Visual Critic, AI pass: a picture of the page as drawn plus the page; fixed choices only. */
-  critique?(image: string, page: PageSpec, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
+  critique?(input: { image: string; mobile?: string; references?: unknown }, page: PageSpec, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
   /** Web inspiration: real search (cited addresses only) and screenshot analysis. */
   searchInspiration?(query: InspirationQuery, seen: string[], signal: AbortSignal): Promise<ProviderUsage & { keywords: string[]; cases: FoundCase[]; searchCalls: number }>;
   analyseInspiration?(images: { n: number; jpeg: string }[], owner: InspirationQuery, signal: AbortSignal): Promise<ProviderUsage & { cases: CaseAnalysis[] }>;
@@ -202,7 +202,7 @@ export function openAIProvider(
     logLevel: "off",
   });
   return {
-    critique: (image, page, signal) => critiqueScreenshot(client, image, page, signal),
+    critique: (input, page, signal) => critiqueScreenshot(client, input, page, signal),
     searchInspiration: (query, seen, signal) => searchInspirationCall(client, query, signal, seen),
     analyseInspiration: (images, owner, signal) => analyseInspirationCall(client, images, owner, signal),
     async modelAvailable(signal) {return (await client.models.retrieve(LUNA_MODEL,{signal})).id===LUNA_MODEL;},

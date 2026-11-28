@@ -63,22 +63,22 @@
 .rendered-page.rendered-page[data-ad-scale="quiet"] .page-section:not(.role-hero):not(.role-footer):not([data-locked]) h2.page-heading:not([style*="font-size:"]) { font-size: clamp(24px, 3cqi, 40px) !important; }
 
 /* ---------- Photo treatment: pictures speak the palette ---------- */
-.rendered-page[data-ad-photo="warm"] .page-section:not([data-locked]) .page-image img { filter: sepia(0.14) saturate(0.92) contrast(1.02); }
-.rendered-page[data-ad-photo="mono"] .page-section:not([data-locked]) .page-image img { filter: grayscale(1) contrast(1.06); }
+.rendered-page[data-ad-photo="warm"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: sepia(0.14) saturate(0.92) contrast(1.02); }
+.rendered-page[data-ad-photo="mono"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.06); }
 /* Duotone: the photo's light and dark mapped onto the page's own two colours. */
-.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image { position: relative; isolation: isolate; background: var(--accent-soft, #222); }
-.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image img { filter: grayscale(1) contrast(1.12) brightness(1.04); mix-blend-mode: multiply; }
-.rendered-page[data-ad-photo="duotone"][data-concept="poster"] .page-section:not([data-locked]) .page-image { background: var(--cream, #fff2d4) !important; }
+.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) { position: relative; isolation: isolate; background: var(--accent-soft, #222); }
+.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.12) brightness(1.04); mix-blend-mode: multiply; }
+.rendered-page[data-ad-photo="duotone"][data-concept="poster"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) { background: var(--cream, #fff2d4) !important; }
 .rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: var(--poster, var(--accent, #2457d6)); mix-blend-mode: screen; opacity: 0.9;
 }
 
 /* ---------- Cropping of the opening picture ---------- */
-.rendered-page.rendered-page[data-ad-crop="portrait"] .role-hero:not([data-locked]) .page-image img { aspect-ratio: 4 / 5 !important; object-fit: cover !important; height: auto !important; }
-.rendered-page.rendered-page[data-ad-crop="landscape"] .role-hero:not([data-locked]) .page-image img { aspect-ratio: 3 / 2 !important; object-fit: cover !important; height: auto !important; }
-.rendered-page.rendered-page[data-ad-crop="square"] .role-hero:not([data-locked]) .page-image img { aspect-ratio: 1 !important; object-fit: cover !important; height: auto !important; }
-.rendered-page.rendered-page[data-ad-crop="panorama"] .role-hero:not([data-locked]) .page-image img { aspect-ratio: 21 / 9 !important; object-fit: cover !important; height: auto !important; }
+.rendered-page.rendered-page[data-ad-crop="portrait"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { aspect-ratio: 4 / 5 !important; object-fit: cover !important; height: auto !important; }
+.rendered-page.rendered-page[data-ad-crop="landscape"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { aspect-ratio: 3 / 2 !important; object-fit: cover !important; height: auto !important; }
+.rendered-page.rendered-page[data-ad-crop="square"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { aspect-ratio: 1 !important; object-fit: cover !important; height: auto !important; }
+.rendered-page.rendered-page[data-ad-crop="panorama"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { aspect-ratio: 21 / 9 !important; object-fit: cover !important; height: auto !important; }
 
 /* ---------- Decorative language: one device ---------- */
 /* Hairline: a fine rule above each section heading, set apart from the content. */
@@ -164,30 +164,30 @@
   /* Image first: the photograph opens the page edge to edge, the words follow it. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container { display: flex !important; flex-direction: column !important; padding-top: 0 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container > :has(.page-image),
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container > .page-image { order: -1 !important; margin-inline: calc(-1 * clamp(20px, 3.2cqi, 56px)) !important; margin-bottom: 28px !important; width: auto !important; max-width: none !important; align-self: stretch !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) .page-image { padding: 0 !important; outline: 0 !important; background: none !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container > .page-image:not(:has(.page-frame)) { order: -1 !important; margin-inline: calc(-1 * clamp(20px, 3.2cqi, 56px)) !important; margin-bottom: 28px !important; width: auto !important; max-width: none !important; align-self: stretch !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) { padding: 0 !important; outline: 0 !important; background: none !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) .page-section { padding-top: 0 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) { padding-top: 0 !important; }
 
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile] .role-hero:not([data-locked]) .page-image img { width: 100% !important; max-width: none !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { width: 100% !important; max-width: none !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile] .role-hero:not([data-locked]) > .page-container > .page-stack:first-child { inline-size: auto !important; max-width: none !important; }
 
   /* Poster: huge words first, then the photograph bleeds off both edges, no frame. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) > .page-container > :has(.page-image),
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) > .page-container > .page-image { margin-inline: 0 !important; margin-top: 12px !important; position: relative !important; left: calc((100% - 100cqi) / 2) !important; width: 100cqi !important; max-width: none !important; align-self: stretch !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) .page-image { padding: 0 !important; outline: 0 !important; border: 0 !important; border-radius: 0 !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) .page-image img { border: 0 !important; border-radius: 0 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) > .page-container > .page-image:not(:has(.page-frame)) { margin-inline: 0 !important; margin-top: 12px !important; position: relative !important; left: calc((100% - 100cqi) / 2) !important; width: 100cqi !important; max-width: none !important; align-self: stretch !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) { padding: 0 !important; outline: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { border: 0 !important; border-radius: 0 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="poster"] .role-hero:not([data-locked]) { padding-bottom: 0 !important; }
 
   /* Column: a narrow reading column; the picture steps in from the right edge with its caption. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="column"] .role-hero:not([data-locked]) > .page-container > :has(.page-image),
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="column"] .role-hero:not([data-locked]) > .page-container > .page-image { width: 86% !important; max-width: none !important; align-self: flex-end !important; position: relative !important; left: calc((100cqi - 100%) / 2) !important; margin-top: 28px !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="column"] .role-hero:not([data-locked]) > .page-container > .page-image:not(:has(.page-frame)) { width: 86% !important; max-width: none !important; align-self: flex-end !important; position: relative !important; left: calc((100cqi - 100%) / 2) !important; margin-top: 28px !important; }
 
   /* Overlay: words set on the lower part of the photograph. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="overlay"] .role-hero:not([data-locked]) > .page-container { display: grid !important; grid-template-areas: "all"; padding: 0 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="overlay"] .role-hero:not([data-locked]) > .page-container > * { grid-area: all !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="overlay"] .role-hero:not([data-locked]) > .page-container > .page-stack:first-child { align-self: end; z-index: 1; padding: 24px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .62)); }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="overlay"] .role-hero:not([data-locked]) .page-image img { aspect-ratio: 3 / 4 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="overlay"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { aspect-ratio: 3 / 4 !important; }
 
   /* Gallery on a phone: a swipeable strip of tall pictures, or one lead then a pair. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="strip"] .role-gallery:not([data-locked]) .page-grid {
@@ -195,13 +195,13 @@
     margin-inline: calc(-1 * clamp(20px, 3.2cqi, 56px)); padding-inline: clamp(20px, 3.2cqi, 56px); scrollbar-width: none;
   }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="strip"] .role-gallery:not([data-locked]) .page-grid > * { flex: 0 0 72% !important; scroll-snap-align: start; max-width: none !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="strip"] .role-gallery:not([data-locked]) .page-grid img { aspect-ratio: 4 / 5 !important; height: auto !important; object-fit: cover !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="strip"] .role-gallery:not([data-locked]) .page-grid img:not(.page-frame img) { aspect-ratio: 4 / 5 !important; height: auto !important; object-fit: cover !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > :first-child { grid-column: 1 / -1 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > *,
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > * .page-image { width: auto !important; max-width: none !important; grid-row: auto !important; grid-column: auto; justify-self: stretch !important; margin: 0 !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid img { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5 !important; object-fit: cover !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > :first-child img { aspect-ratio: 4 / 3 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > * .page-image:not(:has(.page-frame)) { width: auto !important; max-width: none !important; grid-row: auto !important; grid-column: auto; justify-self: stretch !important; margin: 0 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid img:not(.page-frame img) { width: 100% !important; height: auto !important; aspect-ratio: 4 / 5 !important; object-fit: cover !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-gallery="lead"] .role-gallery:not([data-locked]) .page-grid > :first-child img:not(.page-frame img) { aspect-ratio: 4 / 3 !important; }
 
   /* Lists on a phone: rows with a rule, not boxed cards. */
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-scale] :is(.role-features, .role-pricing):not([data-locked]) .page-grid { display: flex !important; flex-direction: column !important; gap: 0 !important; }

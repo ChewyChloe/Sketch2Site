@@ -59,7 +59,8 @@ export const mockProvider: LayoutProvider = {
   },
   async critique(_image, page) {
     const [hero, second] = page.sections;
-    return { answer: { overall: "照片有氣氛，但段落節奏太平", findings: [
+    const sc = (score: number, note: string) => ({ score, note });
+    return { answer: { overall: "照片有氣氛，但段落節奏太平", scores: { artDirection: sc(3, "方向清楚但個性弱"), composition: sc(3, "首屏重心在照片"), typography: sc(3, "標題字距可再收"), imagery: sc(4, "照片色調一致"), rhythm: sc(2, "段落同色"), genericAI: sc(3, "卡片略制式"), referenceFidelity: sc(3, "沒有參考") }, advice: [{ kind: "photo-treatment", change: "保留照片原色，只降低飽和度" }], findings: [
       { issue: "flat-rhythm", targetId: second?.id ?? hero.id, fix: "change-tone", why: "連續同色，換個底色分段" },
       { issue: "weak-focus", targetId: hero.id, fix: "none", why: "首屏第一眼不夠明確" },
     ] }, inputTokens: 700, outputTokens: 150 };
