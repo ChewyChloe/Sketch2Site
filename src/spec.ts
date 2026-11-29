@@ -117,6 +117,8 @@ export const CanvasSchema = z
         assetCredits: z.record(z.string().max(90), AssetCreditSchema).optional(),
         // Short fingerprint of the draft the current site was built from (siteSync.ts).
         siteBuiltFrom: z.string().regex(/^[0-9a-f]{8}$/).optional(),
+        // The site is a restored version (網站版本 → 還原): its name, until the site is built again.
+        siteRestored: z.string().min(1).max(80).optional(),
         width: z.literal(1440),
         // Taller pages grow in 600px steps; existing drafts stay at 1200.
         height: z.number().int().min(1200).max(canvasMaxHeight),

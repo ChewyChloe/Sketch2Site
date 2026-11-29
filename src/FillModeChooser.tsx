@@ -9,7 +9,7 @@ export function FillModeChooser({ mode, onChange }: { mode: GenerationMode; onCh
         {generationModes.map((m) => (
           <label key={m} className={"fill-mode-option" + (mode === m ? " on" : "")}>
             <input type="radio" name="fill-mode" value={m} checked={mode === m} onChange={() => onChange(m)} />
-            <span><b>{modeText[m].name}</b>{m === "create" && <em className="fill-mode-tag">開發中</em>}</span>
+            <span><b>{modeText[m].name}</b></span>
           </label>
         ))}
       </div>

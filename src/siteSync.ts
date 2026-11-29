@@ -159,8 +159,8 @@ function fnv(text: string): string {
   return h.toString(16).padStart(8, "0");
 }
 function fingerprintParts(draft: CanvasSpec) {
-  const { siteOverrides: _o, siteBuiltFrom: _b, ...meta } = draft.metadata;
-  void _b;
+  const { siteOverrides: _o, siteBuiltFrom: _b, siteRestored: _r, ...meta } = draft.metadata;
+  void _b; void _r;
   const layouts = Object.entries(_o?.items ?? {}).filter(([key, item]) => key.startsWith("layout:") && item.sectionLayout);
   return [meta, draft.nodes, draft.constraints, ...(layouts.length ? [layouts] : [])];
 }
@@ -181,6 +181,12 @@ export const siteOutdated = (draft: CanvasSpec) => {
   return Boolean(built) && built !== draftFingerprint(draft) && built !== legacyFingerprint(draft);
 };
 /** Marks the draft as the source of the current site. */
-export const markSiteBuilt = (draft: CanvasSpec): CanvasSpec => ({ ...draft, metadata: { ...draft.metadata, siteBuiltFrom: draftFingerprint(draft) } });
+export const markSiteBuilt = (draft: CanvasSpec): CanvasSpec => {
+  const { siteRestored: _r, ...meta } = draft.metadata;
+  void _r;
+  return { ...draft, metadata: { ...meta, siteBuiltFrom: draftFingerprint(draft) } };
+};
+/** Notes that the site now shows a restored version (bookkeeping, not part of the fingerprint). */
+export const markSiteRestored = (draft: CanvasSpec, label: string): CanvasSpec => ({ ...draft, metadata: { ...draft.metadata, siteRestored: label.slice(0, 80) || "較早的版本" } });
 /** The draft still matches the site it built (either code). */
 export const draftInSync = (draft: CanvasSpec) => Boolean(draft.metadata.siteBuiltFrom) && !siteOutdated(draft);

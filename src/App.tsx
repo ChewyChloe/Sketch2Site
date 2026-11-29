@@ -12,7 +12,7 @@ import { PageRenderer } from "./PageRenderer";
 import { AnimationLibrary } from "./AnimationLibrary";
 import { WorkbenchMenu } from "./WorkbenchMenu";
 import { enlivenDraft, stillDraft } from "./motionRecipes";
-import { applySiteOverrides, draftInSync, markSiteBuilt, overrideCount, siteOutdated, syncSiteChange } from "./siteSync";
+import { applySiteOverrides, draftInSync, markSiteBuilt, markSiteRestored, overrideCount, siteOutdated, syncSiteChange } from "./siteSync";
 import { indexNodes } from "./patch";
 import { FrameBox } from "./PageRuntime";
 import { FrameControls, FrameThumb } from "./FrameControls";
@@ -697,6 +697,7 @@ export default function App() {
   // 預覽: once a site was built from this draft it opens that site (with an update banner if needed);
   // otherwise it builds a preview from the draft first.
   const [phoneView, setPhoneView] = useState(false);
+  const [confirmUpdate, setConfirmUpdate] = useState(false);
   function openPreview() {
     if(mode==="draft"&&spec.nodes.length&&!generating&&!spec.metadata.siteBuiltFrom){
       if(!previewRef.current?.target()){setMode("preview");return;}
@@ -1941,13 +1942,19 @@ node ? (
           }}
         >
           {siteOutdated(spec) && !generating && !cleanView && (
+            // After a version restore, 更新網站 rebuilds from the (newer) draft and replaces the restored
+            // site: say so, and ask once more before doing it.
             <div className="site-update-bar" role="status">
-              <span>草稿有新的變更，網站還沒更新</span>
-              <button type="button" className="primary" onClick={() => void generate()}>更新網站</button>
-              <small>你在網站上的修改會保留</small>
+              <span>{spec.metadata.siteRestored ? `網站目前是還原的「${spec.metadata.siteRestored}」，草稿之後又有變更` : "草稿有新的變更，網站還沒更新"}</span>
+              {spec.metadata.siteRestored && !confirmUpdate ? (
+                <button type="button" onClick={() => setConfirmUpdate(true)}>依草稿更新網站</button>
+              ) : (
+                <button type="button" className="primary" onClick={() => { setConfirmUpdate(false); void generate(); }}>{spec.metadata.siteRestored ? "確定，依草稿重新產生" : "更新網站"}</button>
+              )}
+              <small>{spec.metadata.siteRestored ? (confirmUpdate ? "會換成草稿目前的內容，還原的版本仍在版本紀錄裡" : "網站會換成草稿目前的內容") : "你在網站上的修改會保留"}</small>
             </div>
           )}
-          <Preview ref={previewRef} clean={cleanView} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
+          <Preview ref={previewRef} onRestore={(label) => { setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) })); setSyncSaves((n) => n + 1); }} clean={cleanView} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
         </div>
         {mode === "home" && (
           <HomePage

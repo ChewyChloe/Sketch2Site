@@ -99,7 +99,7 @@ export type PreviewHandle = {
   ): Promise<{ ok: boolean; error?: string }>;
 };
 import { DeviceToggle } from "./DeviceToggle";
-export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false, clean = false }: { ref?: Ref<PreviewHandle>; brief?: NoteBrief; /** 預覽: the site alone, no editing tools, nothing selectable. */ clean?: boolean; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
+export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false, clean = false, onRestore }: { ref?: Ref<PreviewHandle>; /** A saved version was restored on the site (the draft is left as it is). */ onRestore?: (label: string) => void; brief?: NoteBrief; /** 預覽: the site alone, no editing tools, nothing selectable. */ clean?: boolean; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
   const pendingEdits = useRef(false);
   const resetProperties = useRef<() => void>(() => {});
   const selectionHead = useRef<string[]>([]);
@@ -679,6 +679,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     update({ ...now, history: commitHistory(now.history, v.page), revision: now.revision + 1 });
     keepDraft.current = false;
     void addVersion("還原：" + v.label, "restore", v.page).catch(() => undefined);
+    onRestore?.(v.label);
     setTimeline(false);
     setSelected(null);
     setReplay((n) => n + 1);
@@ -1070,6 +1071,33 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
           {notice}
         </p>
       )}
+      {!clean && (
+        // The element toolbar sits in its own band above the page, so it never covers the site.
+        <div className="site-toolbar-dock">
+            {mode === "browse" && ready && !loadError && node && (
+              <SiteToolbar
+                docked
+                key={"tb" + node.id}
+                node={node}
+                stage={stageRef}
+                themeColors={[...(page.brand?.primary ? [page.brand.primary] : []), ...(page.brand?.colors ?? [])]}
+                onApply={(patches, scope) => Boolean(patch(patches, scope))}
+                onNote={() => setNoteToken((t) => t + 1)}
+                onMoveStart={(e) => startMove(e, node.id)}
+                onNudge={(by) => nudgeSelected(node.id, by)}
+                brushing={Boolean(brush)}
+                onCopyStyle={() => { if (brush) { setBrush(null); setNotice("已取消複製樣式"); } else { setBrush(copyStyle(node)); setNotice("已複製樣式：點一下要套用的元件，可以是別的區塊（Esc 取消）"); } }}
+                sameKindCount={sameKind(page, node).length}
+                onPasteAll={() => pasteStyle(copyStyle(node), sameKind(page, node))}
+                noteLabel={"註解：說說這個" + (annotationNames[node.type] ?? "元件") + "要怎麼改"}
+                onDuplicate={() => duplicateNode(node)}
+                onRemove={() => removeNode(node)}
+                onAdd={(kind) => addNode(node, kind)}
+              />
+            )}
+            {!(mode === "browse" && ready && !loadError && node) && <span className="site-toolbar-idle">{mode === "browse" ? "點網站上的元件，就能在這裡修改" : mode === "select" ? "拖出方框選取多個元件，或框住空白處請 AI 加內容" : "在網站上畫線或圈起來留下註記"}</span>}
+        </div>
+      )}
       <div className="preview-body">
         <div
           ref={scrollRef}
@@ -1175,26 +1203,6 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               )}
             </div>
             {dropLine && <div className="site-drop-line" aria-hidden="true" style={{ top: dropLine.top, left: dropLine.left, width: dropLine.width }} />}
-            {mode === "browse" && ready && !loadError && node && (
-              <SiteToolbar
-                key={"tb" + node.id}
-                node={node}
-                stage={stageRef}
-                themeColors={[...(page.brand?.primary ? [page.brand.primary] : []), ...(page.brand?.colors ?? [])]}
-                onApply={(patches, scope) => Boolean(patch(patches, scope))}
-                onNote={() => setNoteToken((t) => t + 1)}
-                onMoveStart={(e) => startMove(e, node.id)}
-                onNudge={(by) => nudgeSelected(node.id, by)}
-                brushing={Boolean(brush)}
-                onCopyStyle={() => { if (brush) { setBrush(null); setNotice("已取消複製樣式"); } else { setBrush(copyStyle(node)); setNotice("已複製樣式：點一下要套用的元件，可以是別的區塊（Esc 取消）"); } }}
-                sameKindCount={sameKind(page, node).length}
-                onPasteAll={() => pasteStyle(copyStyle(node), sameKind(page, node))}
-                noteLabel={"註解：說說這個" + (annotationNames[node.type] ?? "元件") + "要怎麼改"}
-                onDuplicate={() => duplicateNode(node)}
-                onRemove={() => removeNode(node)}
-                onAdd={(kind) => addNode(node, kind)}
-              />
-            )}
             {mode === "browse" && ready && !loadError && node && (
               <AnnotationBubble
                 page={page}

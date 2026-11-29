@@ -24,6 +24,7 @@ export function SiteToolbar({
   onDuplicate,
   onRemove,
   onAdd,
+  docked = false,
 }: {
   node: PageNode;
   stage: RefObject<HTMLElement | null>;
@@ -42,6 +43,8 @@ export function SiteToolbar({
   onDuplicate?: () => void;
   onRemove?: () => void;
   onAdd?: (kind: "heading" | "paragraph" | "button" | "card" | "image") => void;
+  /** In the band above the page (Preview) instead of floating over it. */
+  docked?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -95,10 +98,10 @@ export function SiteToolbar({
   return (
     <div
       ref={box}
-      className="site-toolbar"
+      className={"site-toolbar" + (docked ? " is-docked" : "")}
       role="toolbar"
       aria-label="直接修改這個元件"
-      style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }}
+      style={docked ? undefined : pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >

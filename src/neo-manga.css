@@ -798,7 +798,6 @@ body{background:var(--neo-cream)}
   .device-toggle.in-menu { display: flex; width: 100%; margin-bottom: 6px; }
   .device-toggle.in-menu button { flex: 1; justify-content: center; }
 }
-/* Media kinds still in development: greyed out, read-only, with a 開發中 badge over them. */
 
 /* Status bar: one slim line so it does not eat into the canvas. */
 .footer { min-height: 0 !important; height: auto; padding: 4px 16px !important; align-items: center; line-height: 1.4; }
@@ -1219,7 +1218,6 @@ body{background:var(--neo-cream)}
 .fill-mode-option.on{border-color:#0d0e11;background:#f1fff6}
 .fill-mode-option{align-items:center}
 .fill-mode-option b{font-size:14px}
-.fill-mode-tag{margin-left:8px;padding:1px 8px;border:1px solid #c9ccd1;border-radius:999px;color:#5b6068;font-size:11px;font-style:normal;font-weight:700}
 .fill-mode-option:has(input:disabled){opacity:.55;cursor:not-allowed}
 /* 自由創作: proposed sections */
 .proposal-review{position:fixed;right:16px;bottom:16px;z-index:60;width:min(380px,calc(100vw - 32px));max-height:min(70vh,640px);overflow:auto;padding:14px 16px;border:2px solid #0d0e11;border-radius:16px;background:#fff;color:#1d2420;box-shadow:4px 4px 0 #0d0e11;font-size:13px;line-height:1.55}
@@ -1392,3 +1390,11 @@ form.batch-ai { margin: 12px 0 8px; }
 /* 預覽 shows the site only: no lock marks, hover or move outlines, measuring lines or selection. */
 .preview-workspace.is-clean .preview-frame :is(.page-section[data-locked], .layer-hover, .is-moving, [data-drop-target], [data-page-selected="true"]) { outline: none !important; }
 .preview-workspace.is-clean :is(.site-measure, .site-drop-line, .region-ask) { display: none !important; }
+/* The element toolbar in its own band above the site (never over the page). */
+.site-toolbar-dock { display: flex; align-items: center; min-height: 58px; padding: 6px 16px; border-bottom: 1px solid #e2e1d9; background: #f7f6f2; position: relative; z-index: 45; }
+.site-toolbar.is-docked { position: static; max-width: 100%; box-shadow: 3px 3px 0 #0d0e11; flex-wrap: nowrap; }
+.site-toolbar.is-docked > .text-toolbar { flex-wrap: nowrap; }
+.site-toolbar-idle { font-size: 13px; color: #62655f; }
+.preview-workspace:has(.note-bubble) .site-toolbar { display: none; }
+/* Narrower screens: the band may take a second line, still above the page. */
+@media (max-width: 1100px) { .site-toolbar.is-docked, .site-toolbar.is-docked > .text-toolbar { flex-wrap: wrap; } }

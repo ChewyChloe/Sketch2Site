@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { starterDrafts } from "./starters";
 import { createSiteCandidate } from "./siteGeneration";
 import { applyPatchBatch, createPageSession, indexNodes, type PageSession } from "./patch";
-import { applySiteOverrides, draftFingerprint, overrideCount, syncSiteChange } from "./siteSync";
+import { applySiteOverrides, draftFingerprint, markSiteBuilt, markSiteRestored, overrideCount, siteOutdated, syncSiteChange } from "./siteSync";
 import { CanvasSchema, type CanvasSpec } from "./spec";
 import type { PageNode, PageSpec } from "./pageSpec";
 import { createMotion } from "./motion";
@@ -84,6 +84,15 @@ describe("draft ↔ site sync", () => {
     const again = next.sections.find((s) => JSON.stringify(s).includes(anchor))!;
     expect(again.space).toEqual({ padBlock: 160, gap: 40 });
     expect((again.children!.find((c) => c.type === "container") ?? again).style.width).toBe("narrow");
+  });
+  it("a restored site version is noted on the draft without counting as a draft change; building again clears it", () => {
+    const built = markSiteBuilt(starterDrafts()[0]);
+    const restored = markSiteRestored(built, "最初版本");
+    expect(CanvasSchema.safeParse(restored).success).toBe(true);
+    expect(restored.metadata.siteRestored).toBe("最初版本");
+    expect(draftFingerprint(restored)).toBe(draftFingerprint(built));
+    expect(siteOutdated(restored)).toBe(false);
+    expect(markSiteBuilt(restored).metadata.siteRestored).toBeUndefined();
   });
   it("follows undo, ignores unrelated pages and drops overrides whose anchor is gone", () => {
     let draft = starterDrafts()[0];
