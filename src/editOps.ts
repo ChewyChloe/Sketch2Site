@@ -55,7 +55,8 @@ export function unmetRequirements(answer: EditAnswer, applied: { n: number; op: 
   const words = (n: number) => context.instructions?.[n]?.trim();
   const sameNote = (a: number, b: number) => a === b || (!!words(a) && words(a) === words(b));
   return answer.requirements.filter((r) => {
-    if ((r.already && !relativeAsk.test(r.detail)) || asked.has(r.n) || r.kind === "other") return false;
+    // "other": a part no operation can do; it is said (目前做不到), never silently dropped.
+    if ((r.already && !relativeAsk.test(r.detail)) || asked.has(r.n)) return false;
     const targets = new Set(r.targets.map((t) => context.idOf?.(t)).filter(Boolean));
     return !applied.some((a) => opsFor[r.kind].includes(a.op) && (sameNote(a.n, r.n) || (a.id !== undefined && targets.has(a.id))));
   });

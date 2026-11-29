@@ -1,7 +1,7 @@
 import { aiPost } from "./aiRequest";
 import { importImage } from "./assets";
 import { GenerationError } from "./generation";
-import { post, token, type FoundPicture } from "./pictureSearch";
+import { markMade, post, token, type FoundPicture } from "./pictureSearch";
 import type { AssetCredit } from "./smartFill";
 
 // The browser side of the picture sources (server/imageRoutes.ts). Every request goes through the
@@ -38,6 +38,7 @@ export async function generatePicture(input: { prompt: string; size: ReturnType<
   if (!["image/jpeg", "image/png"].includes(got.type) || typeof got.image !== "string") throw new GenerationError("INVALID_OUTPUT");
   const bytes = Uint8Array.from(atob(got.image), (c) => c.charCodeAt(0));
   const asset = await importImage(new File([bytes], "generated." + (got.type === "image/png" ? "png" : "jpg"), { type: got.type }));
+  markMade(asset.ref);
   return { ref: asset.ref, credit: { source: "openai", title: input.prompt.slice(0, 120), model: String(got.model).slice(0, 40), createdAt: new Date().toISOString(), license: "generated" }, costUsd: got.usage?.estimatedCostUsd ?? input.confirmedUsd };
 }
 

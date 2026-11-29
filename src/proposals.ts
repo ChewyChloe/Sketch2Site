@@ -88,6 +88,11 @@ export function duplicateReason(draft: CanvasSpec, nodes: CanvasNode[], ignore: 
     if (heading && h && similarity(heading, h) >= 0.6) return `草稿已有類似的「${h.slice(0, 16)}」`;
     if (shapeOf(g) === shapeOf(nodes) && heading && h && similarity(heading, h) >= 0.5) return `草稿已有相同的區塊「${h.slice(0, 16)}」`;
   }
+  // A picture gallery when the page already shows one (three or more pictures): another set of empty
+  // frames adds nothing (2026-12-01: two 「圖片展示」 proposals next to 「上學期的作品」).
+  const pics = (list: CanvasNode[]) => list.filter((n) => n.type === "image").length;
+  const page = nodes.find((n) => n.pageId)?.pageId;
+  if (pics(nodes) >= 2 && pics(own.filter((n) => (n.pageId ?? undefined) === page)) >= 3) return "這一頁已經有圖片展示";
   const body = bodyOf(nodes), existing = own.filter((n) => textual.has(n.type)).flatMap((n) => (n.content ?? "").split("\n"));
   if (body.length && body.filter((t) => existing.some((e) => similarity(t, e) >= 0.7)).length * 2 >= body.length) return "內容和草稿重複";
   return "";
@@ -114,7 +119,7 @@ export function keepProposals(draft: CanvasSpec, before: SavedProposal[], built:
   const fresh: SavedProposal[] = [];
   for (const p of built) {
     const reason = lowValueReason(p, instructions) || duplicateReason(draft, p.nodes)
-      || ([...kept, ...fresh].some((k) => k.template === p.template && similarity(headingOf(k.nodes), headingOf(p.nodes)) >= 0.5) ? "和先前的提議重複" : "");
+      || ([...kept, ...fresh].some((k) => k.template === p.template && (similarity(headingOf(k.nodes), headingOf(p.nodes)) >= 0.5 || (k.nodes.filter((n) => n.type === "image").length >= 2 && p.nodes.filter((n) => n.type === "image").length >= 2))) ? "和先前的提議重複" : "");
     if (reason) { skipped.push({ label: p.label, reason }); continue; }
     fresh.push({ id: crypto.randomUUID(), template: p.template, label: p.label, why: p.why.slice(0, 80), nodes: p.nodes, refused: p.refused, pending: p.pending, status: "pending", basis, createdAt: now });
   }

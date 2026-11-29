@@ -54,7 +54,7 @@ export function finishRewrite(job: RewriteJob, answer: unknown, note: (why: stri
     const out = applyEditOps(page, scopes, edit.data, instructions);
     sections.push(...out.sections);
     // A requirement the model listed but did nothing about is said, never silently dropped.
-    refused = [...out.refused, ...unmetRequirements(edit.data, out.applied, { instructions, idOf: (ref) => site.idOf(ref) }).map((r) => ({ n: r.n, op: "requirement", reason: `沒有處理「${r.detail.slice(0, 30)}」` }))];
+    refused = [...out.refused, ...unmetRequirements(edit.data, out.applied, { instructions, idOf: (ref) => site.idOf(ref) }).map((r) => ({ n: r.n, op: "requirement", reason: r.kind === "other" ? `目前做不到「${r.detail.slice(0, 30)}」` : `沒有處理「${r.detail.slice(0, 30)}」` }))];
     requirements = edit.data.requirements;
     answerNotes = edit.data.notes.map((x) => ({ n: x.n, summary: x.summary, ...(x.question && x.options.length >= 2 ? { question: x.question, options: x.options } : {}) }));
     for (const r of refused) dropped.push(`${r.op}: ${r.reason}`.slice(0, 60));

@@ -213,3 +213,13 @@ describe("adding a card (real region request, 2026-12-01: 「加一張卡片說�
     expect(PageSchema.safeParse({ ...page, sections: [out.sections[0]] }).success).toBe(true);
   });
 });
+
+describe("a part no operation can do is said, not dropped (real FAQ note, 2026-12-01)", () => {
+  it("an 'other' requirement with no operation is reported; one already true is not", () => {
+    const answer = EditAnswerSchema.parse({ requirements: [
+      { n: 1, kind: "other", detail: "常見問題改成可展開收合", targets: [], already: false },
+      { n: 1, kind: "text_style", detail: "問題文字加粗", targets: [], already: false },
+    ], ops: [], notes: [{ n: 1, summary: "加粗並新增一題", question: null, options: [] }] });
+    expect(unmetRequirements(answer, [{ n: 1, op: "set_text_style" }]).map((r) => r.detail)).toEqual(["常見問題改成可展開收合"]);
+  });
+});

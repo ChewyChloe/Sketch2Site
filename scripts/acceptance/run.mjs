@@ -156,6 +156,8 @@ const S = {
         await page.waitForTimeout(1500);
         await shot("18-proposal-added");
         console.log("proposal status:", (await page.getByRole("status").allTextContents()).join(" | ").slice(0, 300));
+        // Drafts are saved by the owner (儲存草稿); an accepted proposal not saved is offered again.
+        await page.keyboard.press("Control+s").catch(() => {}); await page.waitForTimeout(800);
       } else console.log("no proposals shown");
     }
   },

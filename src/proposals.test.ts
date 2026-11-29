@@ -89,3 +89,18 @@ describe("kept proposals: stable id, status, dedupe, stale check, one accept", (
     expect(CanvasSchema.safeParse({ ...out.draft, metadata: { ...out.draft.metadata, proposals: out.proposals } }).success).toBe(true);
   });
 });
+
+describe("a picture gallery proposal on a page that already shows pictures (real proposals, 2026-12-01)", () => {
+  it("is left out as a repeat of the page, and a second gallery proposal as a repeat of the first", async () => {
+    const { duplicateReason, keepProposals } = await import("./proposals");
+    const base = draft();
+    const pic = (n: number) => ({ ...base.nodes[0], id: crypto.randomUUID(), type: "image" as const, content: "作品" + n, assetId: "/assets/workspace.svg", groupId: null, x: 80 + n * 300, y: 700, width: 280, height: 200 });
+    const gallery = (title: string) => [{ ...base.nodes[0], id: crypto.randomUUID(), type: "heading" as const, content: title, locked: undefined, groupId: null }, pic(1), pic(2), pic(3)];
+    const withGallery = { ...base, nodes: [...base.nodes, ...gallery("上學期的作品")] } as CanvasSpec;
+    expect(duplicateReason(withGallery, gallery("社團作品"))).toBe("這一頁已經有圖片展示");
+    const built = [{ key: "a", template: "gallery", label: "圖片展示", why: "展示作品", nodes: gallery("社團作品"), refused: 0, pending: [] }, { key: "b", template: "gallery", label: "圖片展示", why: "展示作品", nodes: gallery("作品選集"), refused: 0, pending: [] }] as never;
+    const out = keepProposals(base, [], built, [], "basis");
+    expect(out.proposals).toHaveLength(1);
+    expect(out.skipped.map((s) => s.reason)).toEqual(["和先前的提議重複"]);
+  });
+});

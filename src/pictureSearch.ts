@@ -62,6 +62,7 @@ export async function takePicture(id: string, signal?: AbortSignal, csrf?: strin
   if (!["image/jpeg", "image/png"].includes(got.type) || typeof got.data !== "string") throw new GenerationError("INVALID_OUTPUT");
   const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0));
   const asset = await importImage(new File([bytes], "openverse." + (got.type === "image/png" ? "png" : "jpg"), { type: got.type }));
+  markMade(asset.ref);
   const p = got.picture;
   return { ref: asset.ref, credit: { source: "openverse", id: p.id, title: p.title.slice(0, 120), creator: p.creator, creatorUrl: p.creatorUrl, license: p.license, licenseVersion: p.licenseVersion, licenseUrl: p.licenseUrl, landingUrl: p.landingUrl, provider: p.provider.slice(0, 30) } };
 }
@@ -102,7 +103,9 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
   let none = 0, own = 0, stopped: string | null = null;
   // 1. The author's unused uploads, for frames that need the real thing.
   const inUse = new Set(draft.nodes.map((n) => n.assetId).filter(Boolean) as string[]);
-  const free = (opts.uploads ?? []).filter((u) => !inUse.has(u.ref));
+  // Only the owner's own photos: nothing credited to a library or a generator.
+  const credited = new Set(Object.keys(draft.metadata.assetCredits ?? {}));
+  const free = (opts.uploads ?? []).filter((u) => !inUse.has(u.ref) && !credited.has(u.ref) && !isMade(u.ref));
   for (const n of empty.filter((n) => ai[n.id]?.brief?.mustBeReal)) {
     if (!free.length) break;
     const want = n.width / Math.max(1, n.height);
@@ -156,9 +159,19 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
 }
 
 /** The author's uploaded photos with their sizes (for 智慧補全 to prefer them). */
+// Pictures this browser downloaded (Openverse) or generated (OpenAI Images) are not the owner's own
+// photos: a frame that must show the real shop, people or work never gets one (2026-12-01: a
+// generated picture was placed as 「你上傳的照片」).
+const madeKey = "sketch2site.madeAssets";
+export function markMade(ref: string) {
+  try { const list = JSON.parse(localStorage.getItem(madeKey) ?? "[]") as string[]; if (!list.includes(ref)) localStorage.setItem(madeKey, JSON.stringify([...list, ref].slice(-500))); } catch { /* storage off: credits still exclude it */ }
+}
+export function isMade(ref: string) {
+  try { return (JSON.parse(localStorage.getItem(madeKey) ?? "[]") as string[]).includes(ref); } catch { return false; }
+}
 export async function uploadsForFill(): Promise<Upload[]> {
   try {
-    const refs = await listAssetRefs();
+    const refs = (await listAssetRefs()).filter((ref) => !isMade(ref));
     const out: Upload[] = [];
     for (const ref of refs.slice(0, 20)) { const a = await readAsset(ref).catch(() => null); if (a) out.push({ ref, width: a.width, height: a.height }); }
     return out;
