@@ -69,8 +69,10 @@ import { DrawToGenerate } from "./DrawToGenerate";
 import { previewRegions, type RegionPreview } from "./regionRequest";
 import type { Region } from "./regionPlan";
 import { ProposalReview } from "./ProposalReview";
+import { ImagePicker } from "./ImagePicker";
 import { draftFingerprint } from "./siteSync";
 import { tasteOf } from "./taste";
+import { remoteUrlsOf } from "./assetRef";
 import { acceptSaved, decideProposal, keepProposals, reviewProposals } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
 import { type CandidateResult } from "./demo";
@@ -142,6 +144,8 @@ export default function App() {
   const [regionOriginal, setRegionOriginal] = useState(false);
   // 自由創作: sections the AI proposed with the accepted site, waiting for the author's decision.
   const [proposalsOpen, setProposalsOpen] = useState(false);
+  // 找圖片: the frame the picture picker is open for.
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [mode, setMode] = useState<"draft" | "preview" | "home">(startInDraft ? "draft" : "home");
   const [motionFull,setMotionFull]=useState(false);
   const [history, setHistory] = useState<History>({
@@ -304,10 +308,13 @@ export default function App() {
   const withPage = <T extends CanvasNode>(n: T): T => (state.current.present.metadata.pages && currentPage ? { ...n, pageId: currentPage } : n);
   const [brandOpen, setBrandOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const imageUrls = useAssetUrls(
+  const localUrls = useAssetUrls(
     // Canvas images, the brand logo, and (only while the brand kit is open) the other local images.
     [...spec.nodes.flatMap((n) => [...(n.assetId ? [n.assetId] : []), ...mediaAssetRefs(n.media)]), ...(regionPreview?.spec.nodes.flatMap((n) => (n.assetId ? [n.assetId] : [])) ?? []), ...(brandOpen || spec.nodes.find((n) => n.id === selected)?.media ? localImages : []), ...[spec.metadata.brand?.logo, spec.metadata.brand?.logoAlt, spec.metadata.brand?.icon].filter((r): r is string => Boolean(r))],
   );
+  // Unsplash and Logo.dev pictures show from their own hosts (address from the draft's credits).
+  const credits = spec.metadata.assetCredits;
+  const imageUrls = useMemo(() => ({ ...remoteUrlsOf(credits), ...localUrls }), [credits, localUrls]);
   if (canvasHead.current !== spec) {
     canvasVersion.current++;
     canvasHead.current = spec;
@@ -1559,6 +1566,7 @@ node ? (
                           hasPhoto={isPhoto(node)}
                           onChange={(look) => patch(node.id, { look })}
                           onPickPhoto={() => { imageTarget.current = node.id; imageInput.current?.click(); }}
+                          onFindPhoto={() => setPickerFor(node.id)}
                           onClearPhoto={() => { patch(node.id, { assetId: localAssets[0], look: node.look ? { ...node.look, focusX: undefined, focusY: undefined, zoom: undefined } : undefined }); report("已清空相框，形狀保留"); }}
                           onCrop={() => setCropping({ id: node.id, look: { ...(node.look ?? {}) } })}
                           onSmartCrop={async () => {
@@ -1942,6 +1950,28 @@ node ? (
           }}
         />
       )}
+      {pickerFor && (() => {
+        const node = spec.nodes.find((n) => n.id === pickerFor && n.type === "image");
+        if (!node) return null;
+        return (
+          <ImagePicker
+            frame={{ w: Math.round(node.width), h: Math.round(node.height) }}
+            query={spec.metadata.aiContent?.[node.id]?.brief?.query}
+            alt={node.content ?? ""}
+            kind={/logo|標誌|商標/i.test(node.content ?? "") ? "logo" : "photo"}
+            onClose={() => setPickerFor(null)}
+            onUpload={() => { imageTarget.current = node.id; setPickerFor(null); imageInput.current?.click(); }}
+            onPlace={(ref, credit, note) => {
+              const now = state.current.present;
+              // The picture and its credit, one undo step; the frame keeps its drawn shape.
+              if (change({ ...now, nodes: now.nodes.map((n) => (n.id === node.id ? { ...n, assetId: ref, look: n.look ? { ...n.look, focusX: undefined, focusY: undefined, zoom: undefined } : undefined } : n)), metadata: { ...now.metadata, assetCredits: { ...(now.metadata.assetCredits ?? {}), [ref]: credit } } })) {
+                setPickerFor(null);
+                report(note + "，可按「還原」復原");
+              }
+            }}
+          />
+        );
+      })()}
       {proposalsOpen && !candidate && (
         <ProposalReview
           proposals={shownProposals}

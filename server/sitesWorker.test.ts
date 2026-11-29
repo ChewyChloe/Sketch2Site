@@ -554,3 +554,25 @@ describe('AI edits and reference reading on Sites (mock only)', () => {
   expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
  });
 });
+
+describe('picture sources on Sites (mock only)', () => {
+ it('OpenAI Images is off by default: refused before any slot; the providers route tells what is set up without secrets', async () => {
+  const s = await setup();
+  const token = (await (await s.status()).json()).csrfToken;
+  const post = (path: string, body: unknown) => s.api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token }, body: JSON.stringify(body) }), s.env);
+  const r = await post('/api/generation/assets/image', { requestId: crypto.randomUUID(), prompt: 'a calm cafe counter in morning light', size: '1024x1024', quality: 'low', confirmedUsd: 0.008 });
+  expect(r.status).toBe(503);
+  expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
+  Object.assign(s.env, { UNSPLASH_ACCESS_KEY: 'unsplash-secret-test', LOGO_DEV_PUBLISHABLE_KEY: 'pk_publishable123', LOGO_DEV_SECRET_KEY: 'sk_secret_test' });
+  const p = await post('/api/generation/assets/providers', {});
+  const text = await p.text();
+  expect(p.status).toBe(200);
+  expect(text).not.toContain('unsplash-secret-test');
+  expect(text).not.toContain('sk_secret_test');
+  expect(JSON.parse(text)).toMatchObject({ unsplash: true, logos: { show: true, search: true }, images: null });
+  // A confirmed estimate below the reserve is refused even when enabled.
+  Object.assign(s.env, { SKETCH_AI_IMAGES_ENABLED: 'true', SKETCH_IMAGE_PRICING_REVIEWED: 'true' });
+  expect((await post('/api/generation/assets/image', { requestId: crypto.randomUUID(), prompt: 'a calm cafe counter in morning light', size: '1024x1024', quality: 'medium', confirmedUsd: 0.01 })).status).toBe(400);
+  expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
+ });
+});

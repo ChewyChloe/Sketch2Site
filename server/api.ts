@@ -11,6 +11,8 @@ import { z } from "zod";
 import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
 import { finishRewrite, prepareRewrite, type RewriteJob } from "./rewriteCore";
+import { imageRoutePaths, imageSourceRoute, type ImageSourceConfig } from "./imageRoutes";
+import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from "./imageProviders";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
@@ -60,6 +62,11 @@ type Options = {
   /** Screenshot of one public page for web inspiration (local: Playwright). */
   capture?: (url: string) => Promise<Capture>;
   /** Licensed pictures (Openverse, free, no key): search and download by id. */
+  /** Unsplash, Logo.dev and OpenAI Images (imageRoutes.ts); keys stay here. */
+  imageSources?: ImageSourceConfig;
+  /** The OpenAI key for OpenAI Images (same server-side key as the AI). */
+  imageKey?: string;
+  imageFetch?: typeof fetch;
   pictures?: { search: (q: PictureQuery) => Promise<{ pictures: Picture[]; rejected: Record<string, number> }>; fetch: (id: string) => Promise<{ bytes: Uint8Array; type: string; picture: Picture }> };
 };
 export function createGenerationServer(options: Options = {}) {
@@ -150,7 +157,7 @@ export function createGenerationServer(options: Options = {}) {
         snapshot: true,
       });
     }
-    const extra = ["/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
+    const extra = [...imageRoutePaths, "/api/generation/assets/image", "/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
     if ((req.url !== "/api/generation" && req.url !== "/api/generation/check" && req.url !== "/api/generation/copy" && req.url !== "/api/generation/rewrite" && req.url !== "/api/generation/reference" && !extra.includes(req.url ?? "")) || req.method !== "POST")
       return json(res, 404, { code: "UNAVAILABLE" });
     const id = req.headers.cookie?.match(
@@ -192,7 +199,7 @@ export function createGenerationServer(options: Options = {}) {
       return failure(res, 400, "INVALID_INPUT");
     }
     // One paid call under the shared limits (calls, per minute, budget, one at a time); never retried.
-    const paid = async (kind: string, requestId: string, reserve: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown) => {
+    const paid = async (kind: string, requestId: string, reserve: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown, opts: { maxOutput?: number; cost?: (r: ProviderUsage) => number } = {}) => {
       if (used.has(requestId)) return failure(res, 409, "DUPLICATE");
       if (active >= 1) return failure(res, 429, "BUSY");
       const now = Date.now();
@@ -206,7 +213,7 @@ export function createGenerationServer(options: Options = {}) {
           run(controller.signal),
           new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new GenerationError("TIMEOUT")); }, options.timeoutMs ?? 60000); }),
         ]);
-        if (!validUsage(result) || result.outputTokens > 2000) throw new GenerationError("INVALID_OUTPUT");
+        if (!validUsage(result) || result.outputTokens > (opts.maxOutput ?? 2000)) throw new GenerationError("INVALID_OUTPUT");
         const body = answer(result);
         if (!body) throw new GenerationError("INVALID_OUTPUT");
         const cached = result.cachedInputTokens ?? 0;
@@ -215,7 +222,7 @@ export function createGenerationServer(options: Options = {}) {
         const usage = {
           inputTokens: result.inputTokens, outputTokens: result.outputTokens,
           cachedInputTokens: result.cachedInputTokens ?? null, reasoningTokens: result.reasoningTokens ?? null,
-          estimatedCostUsd: ((result.inputTokens - cached) * (options.inputRate ?? 2) + cached * (options.cachedInputRate ?? options.inputRate ?? 2) + result.outputTokens * (options.outputRate ?? 8)) / 1e6 + searchFee,
+          estimatedCostUsd: opts.cost ? opts.cost(result) : ((result.inputTokens - cached) * (options.inputRate ?? 2) + cached * (options.cachedInputRate ?? options.inputRate ?? 2) + result.outputTokens * (options.outputRate ?? 8)) / 1e6 + searchFee,
           latencyMs: Date.now() - started,
         };
         options.onUsage?.({ requestId, kind, outcome: "PASS", ...usage });
@@ -267,6 +274,28 @@ export function createGenerationServer(options: Options = {}) {
       const provider = options.provider;
       if (!provider?.searchInspiration) return failure(res, 503, "NOT_CONFIGURED");
       return paid("inspiration-search", input.requestId, rate(30000, 2000) + 0.03, (signal) => provider.searchInspiration!(input.query, input.seen, signal), (r) => ({ keywords: r.keywords, cases: r.cases, searchCalls: r.searchCalls }));
+    }
+    // Unsplash, Logo.dev (free; keys stay here) and what is set up.
+    if ((imageRoutePaths as readonly string[]).includes(req.url ?? "")) {
+      let parsed: unknown = {};
+      try { parsed = body ? JSON.parse(body) : {}; } catch { return failure(res, 400, "INVALID_INPUT"); }
+      if (pictureActive >= 2) return failure(res, 429, "BUSY");
+      pictureActive++;
+      try { const out = await imageSourceRoute(req.url!, parsed, options.imageSources ?? {}, options.imageFetch); return json(res, out.status, out.body); }
+      finally { pictureActive--; }
+    }
+    // OpenAI Images: a paid step under the same limits; the owner confirmed the estimate shown.
+    if (req.url === "/api/generation/assets/image") {
+      const parsed = ImageRequestSchema.safeParse((() => { try { return JSON.parse(body); } catch { return null; } })());
+      if (!parsed.success) return failure(res, 400, "INVALID_INPUT");
+      const cfg = options.imageSources?.images;
+      if (!cfg || !options.imageKey) return failure(res, 503, "NOT_CONFIGURED");
+      const reserve = imageReserveUsd(parsed.data);
+      if (parsed.data.confirmedUsd + 1e-9 < reserve) return failure(res, 400, "INVALID_INPUT");
+      return paid("image", parsed.data.requestId, reserve, async (signal) => {
+        const got = await generateImage(parsed.data, options.imageKey!, cfg.model, options.imageFetch, signal);
+        return { inputTokens: got.inputTokens, outputTokens: got.outputTokens, cachedInputTokens: 0, reasoningTokens: 0, image: got.b64, type: got.type };
+      }, (r) => ({ image: r.image, type: r.type, model: cfg.model }), { maxOutput: 20000, cost: imageCostUsd });
     }
     // Licensed pictures (free, no AI): same session and CSRF; one request at a time per server.
     if (req.url === "/api/generation/assets/search" || req.url === "/api/generation/assets/fetch") {

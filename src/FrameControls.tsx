@@ -16,6 +16,8 @@ type Props = {
   hasPhoto: boolean;
   onChange: (look: ImageLook | undefined) => void;
   onPickPhoto: () => void;
+  /** Opens 找圖片 (every picture source); when given it is the first action. */
+  onFindPhoto?: () => void;
   onClearPhoto: () => void;
   onCrop: () => void;
   onSmartCrop: () => void;
@@ -29,7 +31,7 @@ const sliders = [
 ] as const;
 
 /** Frame, crop and photo adjustments for the selected image (one undo step per change). */
-export function FrameControls({ look, hasPhoto, onChange, onPickPhoto, onClearPhoto, onCrop, onSmartCrop }: Props) {
+export function FrameControls({ look, hasPhoto, onChange, onPickPhoto, onFindPhoto, onClearPhoto, onCrop, onSmartCrop }: Props) {
   const l = look ?? {};
   const set = (patch: Partial<ImageLook>) => {
     const next: ImageLook = { ...l, ...patch };
@@ -39,7 +41,9 @@ export function FrameControls({ look, hasPhoto, onChange, onPickPhoto, onClearPh
   return (
     <div className="frame-controls">
       <div className="frame-actions">
-        <button type="button" className={hasPhoto ? undefined : "frame-primary"} onClick={onPickPhoto}>{hasPhoto ? "換照片" : "放入照片"}</button>
+        {onFindPhoto
+          ? <button type="button" className={hasPhoto ? undefined : "frame-primary"} onClick={onFindPhoto}>{hasPhoto ? "換圖片" : "找圖片"}</button>
+          : <button type="button" className={hasPhoto ? undefined : "frame-primary"} onClick={onPickPhoto}>{hasPhoto ? "換照片" : "放入照片"}</button>}
         <button type="button" disabled={!hasPhoto} onClick={onCrop} title="也可以雙擊圖片">調整裁切</button>
         <button type="button" disabled={!hasPhoto} onClick={onSmartCrop} title="找出照片的重點，移到畫面中間">自動對準重點</button>
         <button type="button" disabled={!hasPhoto} onClick={onClearPhoto}>清空相框</button>

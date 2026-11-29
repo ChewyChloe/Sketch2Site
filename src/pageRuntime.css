@@ -791,6 +791,8 @@
    the picture's own shape or the theme's crop. Photos fill the frame around their focus point;
    screenshots and graphics are shown whole inside it, on a faint backdrop. */
 .rendered-page.rendered-page.rendered-page.rendered-page.rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-image[data-drawn] :is(img, .page-image-placeholder) { aspect-ratio: var(--drawn-ratio) !important; width: 100% !important; height: auto !important; max-height: none !important; }
+/* A small file (a logo) never shrinks its frame below the drawn size: the frame is the size the owner drew. */
+.rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-image[data-drawn] { min-width: min(100%, calc(var(--drawn-w) * .6px)); }
 .rendered-page.rendered-page.rendered-page.rendered-page.rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-image[data-drawn]:is([data-kind="screen"], [data-kind="graphic"]) img { object-fit: contain !important; background: color-mix(in srgb, currentColor 6%, transparent); }
 /* Gallery of three: one large picture beside two smaller ones. Not when the draft's row is kept: three in a row stay equal. */
 .rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
@@ -2194,3 +2196,7 @@
     .rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-grid[data-drawn-row] { display: grid !important; grid-template-columns: var(--drawn-cols) !important; }
   }
 }
+
+/* The credit line image services ask for: small, quiet, at the very end of the page. */
+.rendered-page .page-credits { margin: 0; padding: 12px clamp(16px, 4vw, 48px) 20px; font-size: 12px; line-height: 1.5; opacity: .7; text-align: center; }
+.rendered-page .page-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

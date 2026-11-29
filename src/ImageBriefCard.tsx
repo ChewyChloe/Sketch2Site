@@ -2,7 +2,7 @@ import { useState } from "react";
 import { assetProviders } from "./assetProviders";
 import { searchPictures, takePicture, pictureQuery, type FoundPicture } from "./pictureSearch";
 import { GenerationError } from "./generation";
-import { licenseNames, type AssetBrief, type AssetCredit } from "./smartFill";
+import { creditWords, type AssetBrief, type AssetCredit } from "./smartFill";
 
 const roleWords: Record<AssetBrief["role"], string> = { hero: "首屏主圖", brand: "品牌", product: "商品", space: "空間", illustration: "插畫", texture: "質感", decoration: "裝飾", "portfolio-cover": "作品封面", gallery: "相簿", people: "人物", icon: "圖示" };
 
@@ -30,8 +30,8 @@ export function ImageBriefCard({ brief, alt, src, credit, own, onUpload, onPlace
     try {
       let { list, next, skip } = seen;
       // Skip the picture in the frame now; ask for more when the three in hand are used.
-      while (list[next]?.id === credit?.id) next++;
-      if (next >= list.length) { skip = list.length ? skip + 3 : 0; list = await searchPictures(brief, skip); next = 0; while (list[next]?.id === credit?.id) next++; }
+      while (list[next]?.id === (credit && "id" in credit ? credit.id : undefined)) next++;
+      if (next >= list.length) { skip = list.length ? skip + 3 : 0; list = await searchPictures(brief, skip); next = 0; while (list[next]?.id === (credit && "id" in credit ? credit.id : undefined)) next++; }
       const pick = list[next];
       if (!pick) { setNote("沒找到其他夠合適的圖片"); setSeen({ list: [], next: 0, skip: 0 }); return; }
       const got = await takePicture(pick.id);
@@ -48,8 +48,7 @@ export function ImageBriefCard({ brief, alt, src, credit, own, onUpload, onPlace
         {src ? <img src={src} alt={alt} /> : <span className="image-fill-empty">{alt}</span>}
         <figcaption>
           {sourceLine ?? <>
-            <a href={credit!.landingUrl} target="_blank" rel="noopener noreferrer">{credit!.creator ?? credit!.title}</a>
-            ・{licenseNames[credit!.license]}・Openverse
+            {(() => { const w = creditWords(credit!); return <>{w.href ? <a href={w.href} target="_blank" rel="noopener noreferrer">{w.who}</a> : w.who}・{w.licence}・{w.where}</>; })()}
           </>}
         </figcaption>
       </figure>

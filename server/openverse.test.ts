@@ -105,3 +105,40 @@ describe("fetchPicture", () => {
     expect(downloadUrl("https://upload.wikimedia.org/wikipedia/commons/6/60/Cup.jpg", 1200)).toBe("https://upload.wikimedia.org/wikipedia/commons/6/60/Cup.jpg");
   });
 });
+
+describe("registered access and limits", () => {
+  it("uses a client-credentials token when configured, keeps it, and falls back to anonymous when it is refused", async () => {
+    const { useOpenverseAuth, limitWaitMs } = await import("./openverse");
+    useOpenverseAuth({ clientId: "client-1", clientSecret: "secret-not-real" });
+    const calls: { url: string; auth?: string; body?: string }[] = [];
+    let refuse = false;
+    const fetcher = (async (u: string, init?: RequestInit) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ url: u, auth: headers.Authorization, body: typeof init?.body === "string" ? init.body : undefined });
+      if (u.endsWith("/auth_tokens/token/")) return new Response(JSON.stringify({ access_token: "token-abcdefghij", expires_in: 36000, token_type: "Bearer" }), { status: 200, headers: { "content-type": "application/json" } });
+      if (refuse && headers.Authorization) return new Response("{}", { status: 401, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ results: [result(1)] }), { status: 200, headers: { "content-type": "application/json", "x-ratelimit-available-oauth_burst": "5" } });
+    }) as unknown as typeof fetch;
+    await searchPictures(q, fetcher);
+    await searchPictures({ ...q, query: "another coffee" }, fetcher);
+    expect(calls.filter((c) => c.url.endsWith("/auth_tokens/token/"))).toHaveLength(1);
+    expect(calls[0].body).toContain("grant_type=client_credentials");
+    expect(calls.filter((c) => c.url.includes("/images/")).every((c) => c.auth === "Bearer token-abcdefghij")).toBe(true);
+    refuse = true;
+    const { pictures } = await searchPictures({ ...q, query: "third coffee" }, fetcher);
+    expect(pictures).toHaveLength(1);
+    expect(calls.at(-1)!.auth).toBeUndefined();
+    useOpenverseAuth(undefined);
+    // No requests left in the burst window: wait a minute; none left for the day: wait an hour.
+    expect(limitWaitMs(new Headers({ "x-ratelimit-available-anon_burst": "0" }))).toBe(60_000);
+    expect(limitWaitMs(new Headers({ "x-ratelimit-available-anon_sustained": "0", "x-ratelimit-available-anon_burst": "3" }))).toBe(3_600_000);
+    expect(limitWaitMs(new Headers({ "x-ratelimit-available-anon_burst": "12" }))).toBe(0);
+  });
+  it("after the window is used up, nothing more is sent until it has passed", async () => {
+    let sent = 0;
+    const fetcher = (async () => { sent++; return new Response(JSON.stringify({ results: [result(1)] }), { status: 200, headers: { "content-type": "application/json", "x-ratelimit-available-anon_burst": "0" } }); }) as unknown as typeof fetch;
+    await searchPictures(q, fetcher);
+    await expect(searchPictures({ ...q, query: "other words" }, fetcher)).rejects.toThrow(PictureError);
+    expect(sent).toBe(1);
+  });
+});

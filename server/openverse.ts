@@ -92,9 +92,61 @@ const toPicture = (r: Result, score: number): Picture => ({
   landingUrl: safeHttps(r.foreign_landing_url) ?? `https://openverse.org/image/${r.id}`, provider: clean(r.provider, 30), score,
 });
 
+// ---- Registered access (2026-11-29): OAuth2 client credentials, as documented by Openverse ----
+// OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET stay on the server. A token lasts about 10 hours;
+// it is kept in this process until a minute before it ends. When the credentials are missing or
+// refused, requests go out anonymously (with the anonymous limits) instead of failing.
+export type OpenverseAuth = { clientId?: string; clientSecret?: string };
+let token: { value: string; until: number; for: string } | null = null;
+let tokenRefusedUntil = 0;
+async function bearer(auth: OpenverseAuth | undefined, fetcher: typeof fetch, signal?: AbortSignal): Promise<string | null> {
+  if (!auth?.clientId || !auth.clientSecret) return null;
+  if (token && token.for === auth.clientId && Date.now() < token.until) return token.value;
+  if (Date.now() < tokenRefusedUntil) return null;
+  try {
+    const res = await fetcher(OPENVERSE + "/auth_tokens/token/", {
+      method: "POST", redirect: "error", signal,
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json", "User-Agent": userAgent },
+      body: new URLSearchParams({ grant_type: "client_credentials", client_id: auth.clientId, client_secret: auth.clientSecret }).toString(),
+    });
+    const body = z.object({ access_token: z.string().min(10).max(400), expires_in: z.number().int().positive().max(86400 * 7) }).passthrough().safeParse(await res.json().catch(() => null));
+    if (!res.ok || !body.success) { tokenRefusedUntil = Date.now() + 10 * 60_000; return null; }
+    token = { value: body.data.access_token, until: Date.now() + (body.data.expires_in - 60) * 1000, for: auth.clientId };
+    return token.value;
+  } catch { tokenRefusedUntil = Date.now() + 60_000; return null; }
+}
+/** Which access the last request used, for the status line (never the token). */
+export let openverseAccess: "registered" | "anonymous" = "anonymous";
+
+// Pacing: at most one request to Openverse every 700 ms from this process, so a burst of frames
+// never hits the per-minute limit; the rate-limit headers can stop requests for a while.
+let lastRequestAt = 0;
+const pace = async () => { const wait = lastRequestAt + 700 - Date.now(); lastRequestAt = Math.max(Date.now(), lastRequestAt + 700); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); };
+/** Reads Openverse's x-ratelimit-available-* headers: none left in a window means wait that window out. */
+export function limitWaitMs(headers: Headers): number {
+  let wait = 0;
+  headers.forEach((value, name) => {
+    const m = name.toLowerCase().match(/^x-ratelimit-available-(.+)$/);
+    if (!m || Number(value) > 0 || !Number.isFinite(Number(value))) return;
+    wait = Math.max(wait, /sustained|day/.test(m[1]) ? 60 * 60_000 : 60_000);
+  });
+  return wait;
+}
+
+let currentAuth: OpenverseAuth | undefined;
+/** The server's Openverse credentials (from its environment). */
+export function useOpenverseAuth(auth: OpenverseAuth | undefined) { currentAuth = auth; }
+
 async function openverseJson(path: string, fetcher: typeof fetch, signal?: AbortSignal) {
-  const res = await fetcher(OPENVERSE + path, { headers: { Accept: "application/json", "User-Agent": userAgent }, redirect: "error", signal });
-  if (res.status === 429) { throttledUntil = Date.now() + retryAfterMs(res.headers.get("retry-after")); throw new PictureError("THROTTLED"); }
+  await pace();
+  const key = await bearer(currentAuth, fetcher, signal);
+  openverseAccess = key ? "registered" : "anonymous";
+  let res = await fetcher(OPENVERSE + path, { headers: { Accept: "application/json", "User-Agent": userAgent, ...(key ? { Authorization: `Bearer ${key}` } : {}) }, redirect: "error", signal });
+  // A token the service no longer accepts: forget it and ask once without it.
+  if (key && res.status === 401) { token = null; tokenRefusedUntil = Date.now() + 10 * 60_000; openverseAccess = "anonymous"; res = await fetcher(OPENVERSE + path, { headers: { Accept: "application/json", "User-Agent": userAgent }, redirect: "error", signal }); }
+  const wait = limitWaitMs(res.headers);
+  if (wait) throttledUntil = Math.max(throttledUntil, Date.now() + wait);
+  if (res.status === 429) { throttledUntil = Math.max(throttledUntil, Date.now() + retryAfterMs(res.headers.get("retry-after"))); throw new PictureError("THROTTLED"); }
   if (res.status === 404) throw new PictureError("NOT_FOUND");
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) throw new PictureError("UNAVAILABLE");
   const text = await res.text();
@@ -118,7 +170,7 @@ export function retryAfterMs(header: string | null, now = Date.now()) {
   return Number.isFinite(at) ? Math.min(3600_000, Math.max(0, at - now)) : 60_000;
 }
 /** For tests: forget kept searches and any wait. */
-export function resetPictureSearch() { searches.clear(); throttledUntil = 0; }
+export function resetPictureSearch() { searches.clear(); throttledUntil = 0; token = null; tokenRefusedUntil = 0; lastRequestAt = 0; }
 
 /** Up to three pictures that fit the brief, best first; [] when nothing is good enough. */
 export async function searchPictures(input: PictureQuery, fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<{ pictures: Picture[]; rejected: Record<string, number> }> {

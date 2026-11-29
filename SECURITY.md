@@ -147,3 +147,11 @@ React匯出複製同一AdvancedMotion原始碼、Schema及CSS，不含Provider�
 
 ## 參考圖片與草稿縮圖送給 AI（2026-11-26）
 參考圖片與草稿縮圖都在瀏覽器重新編碼成 JPEG（去掉 EXIF），以 low detail 送出、store:false，伺服器不保存、不記錄內容，只記用量。草稿縮圖由草稿資料繪製（非螢幕截圖），最多 120000 字元，伺服器檢查 data URL 格式與 JPEG 檔頭；/api/generation 的請求大小上限因此為 32768+121024 bytes，其他路由不變。AI 指示把圖片當資料、忽略圖中指令；AI 只能回固定選項，網站文字、圖片、連結仍由程式保留並經 verifyPreservation 檢查。只有 status 宣告 snapshot:true 的後端才會收到縮圖；Cloudflare sitesWorker 目前不宣告、不接收。
+
+## 圖片來源（2026-11-29）
+- 金鑰：Unsplash Access Key、Logo.dev Secret Key（sk_）、Openverse client secret、OpenAI key 只在伺服器（本機 process.env 或 Cloudflare 環境變數／Secret）。Logo.dev Publishable Key（pk_）依官方設計放在圖片網址中，由伺服器在執行時提供，不寫進建置檔；請在 Logo.dev 後台限制網域。`/assets/providers` 只回傳「是否已設定」，不回傳任何秘密（有測試）。
+- 所有來源路由沿用擁有者登入、同源與 CSRF；OpenAI Images 另走付費帳本（D1 預留、每次確認費用、不重試），預設關閉，需 `SKETCH_AI_IMAGES_ENABLED=true` 且 `SKETCH_IMAGE_PRICING_REVIEWED=true`，模型限白名單。
+- 遠端圖片：頁面只存短代號（`unsplash:<id>`、`logo:<domain>`），網址只從 credits 讀取，並以正則限制為 `https://images.unsplash.com/photo-…?ixid=…` 與 `https://img.logo.dev/<domain>?token=pk_…`。CSP 的 img-src 只多加 images.unsplash.com、img.logo.dev（網站與匯出）與 api.openverse.org（編輯器縮圖）。不載入第三方 JavaScript、HTML、CSS。
+- Unsplash：伺服器以 id 重新查詢、呼叫 download_location、Hotlink、不重新託管；搜尋結果快取 1 小時，限額用完停一小時。只在使用者按鈕時呼叫，不自動補圖。
+- Openverse：設定 client id／secret 時用 client credentials token（快取到到期前 1 分鐘，被拒改匿名）；讀 `x-ratelimit-available-*`，用完就停到該時段結束；每 700 ms 最多一次。
+- 參考圖與靈感截圖存在獨立的 IndexedDB 資料庫（`sketch2site-study`，最多 40 張／24 MB，重新編碼 JPEG、讀取時核對 SHA-256），不占網站照片名額，不進網站或匯出。

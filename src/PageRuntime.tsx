@@ -42,6 +42,7 @@ import {
   parallaxConcepts,
   cardLineKind,
 } from "./pageSpec";
+import { isRemoteAsset, remoteImageUrl } from "./assetRef";
 import "./pageRuntime.css";
 import "./artPlan.css";
 import "./compositionPlan.css";
@@ -204,6 +205,39 @@ function BrandLogo({ src }: { src: string }) {
   return url ? <img className="page-brand-logo" src={url} alt="" aria-hidden="true" /> : null;
 }
 const AssetUrls = createContext<Readonly<Record<string, string | null>>>({});
+/**
+ * The credit line Unsplash and Logo.dev ask for, for pictures on the page shown: photographer and
+ * Unsplash with referral links, and "Logos provided by Logo.dev". Openverse (CC0 / public domain)
+ * needs none on the page; it stays in CREDITS.md.
+ */
+function PageCredits({ page, sections }: { page: PageSpec; sections: readonly PageNode[] }) {
+  if (!page.credits) return null;
+  const used = new Set<string>();
+  const walk = (n: PageNode) => { if (n.src) used.add(n.src); n.children?.forEach(walk); };
+  sections.forEach(walk);
+  const photos = Object.entries(page.credits).filter(([ref, c]) => used.has(ref) && c.source === "unsplash").map(([, c]) => c as Extract<NonNullable<PageSpec["credits"]>[string], { source: "unsplash" }>);
+  const logos = Object.entries(page.credits).some(([ref, c]) => used.has(ref) && c.source === "logodev");
+  if (!photos.length && !logos) return null;
+  const unsplash = "https://unsplash.com/?utm_source=sketch2site&utm_medium=referral";
+  return (
+    <p className="page-credits">
+      {photos.map((c, i) => <span key={c.id}>{i ? "、" : "Photos by "}<a href={c.creatorUrl} target="_blank" rel="noopener noreferrer">{c.creator}</a></span>)}
+      {photos.length > 0 && <> on <a href={unsplash} target="_blank" rel="noopener noreferrer">Unsplash</a></>}
+      {photos.length > 0 && logos && "・"}
+      {logos && <a href="https://logo.dev" target="_blank" rel="noopener noreferrer">Logos provided by Logo.dev</a>}
+    </p>
+  );
+}
+// Unsplash photos and Logo.dev logos are shown from their own hosts (their terms require it); the
+// address comes only from the page's credits, checked against the exact host and shape.
+const remoteCache = new WeakMap<object, Record<string, string | null>>();
+function withRemote(urls: Readonly<Record<string, string | null>>, credits?: PageSpec["credits"]) {
+  if (!credits) return urls;
+  const key = credits as object;
+  let remote = remoteCache.get(key);
+  if (!remote) { remote = Object.fromEntries(Object.keys(credits).filter(isRemoteAsset).map((ref) => [ref, remoteImageUrl(ref, credits as never)])); remoteCache.set(key, remote); }
+  return Object.keys(remote).length ? { ...remote, ...urls } : urls;
+}
 // The built-in sample image stands for "a picture goes here": show a calm, theme-tinted
 // frame with its description instead of repeating the same mock screenshot everywhere.
 // Only themed (generated) pages use the frame; pixel-reading motions keep the real <img>.
@@ -956,7 +990,7 @@ export function PageRuntime({
   const adDetail = page.artDirection ? detailOf(page.artDirection) : undefined;
   const sources=new Map<string,PageNode>();const collect=(n:PageNode)=>{sources.set(n.id,n);n.children?.forEach(collect);};current.sections.forEach(collect);
   return (
-    <AssetUrls.Provider value={assetUrls}><MotionPreview.Provider value={motionPreview}><ThemedPage.Provider value={!!page.theme}><PageExtras.Provider value={page.extras ?? noExtras}>
+    <AssetUrls.Provider value={withRemote(assetUrls, page.credits)}><MotionPreview.Provider value={motionPreview}><ThemedPage.Provider value={!!page.theme}><PageExtras.Provider value={page.extras ?? noExtras}>
       <RenderBoundary resetKey={input}>
         <div
           ref={rootRef}
@@ -1026,6 +1060,7 @@ export function PageRuntime({
             if (navStyle === "side-left" || navStyle === "side-right") return <div className={"page-with-side " + navStyle}>{nav}<div className="page-side-body">{body}</div></div>;
             return <>{nav}{body}</>;
           })()}
+          <PageCredits page={page} sections={current.sections} />
         </div>
       </RenderBoundary>
     </PageExtras.Provider></ThemedPage.Provider></MotionPreview.Provider></AssetUrls.Provider>

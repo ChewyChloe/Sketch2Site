@@ -46,8 +46,14 @@ import manifest from "./export-template/package.json?raw";
 import lock from "./export-template/package-lock.json?raw";
 /** Licensed pictures: creator, source page and licence (CC0 / public domain need no credit, but it is kept). */
 function creditsFile(credits: NonNullable<PageSpec["credits"]>) {
-  const lines = Object.entries(credits).map(([ref, c]) => `- \`public${ref}\`: "${c.title.replace(/[\r\n]/g, " ")}"${c.creator ? ` by ${c.creator.replace(/[\r\n]/g, " ")}` : ""}. ${c.license === "cc0" ? "CC0 " + (c.licenseVersion ?? "1.0") : "Public Domain Mark " + (c.licenseVersion ?? "1.0")}${c.licenseUrl ? ` (${c.licenseUrl})` : ""}. Source: ${c.landingUrl} via Openverse (${c.provider}).`);
-  return ["# Picture credits", "", "These pictures were found with Openverse and are CC0 or marked public domain: free to use, change and publish, also commercially. Credits are kept as a courtesy.", "", ...lines, ""].join("\n");
+  const one = (t: string) => t.replace(/[\r\n`]/g, " ");
+  const lines = Object.entries(credits).map(([ref, c]) => {
+    if (c.source === "openverse") return `- \`public${ref}\`: "${one(c.title)}"${c.creator ? ` by ${one(c.creator)}` : ""}. ${c.license === "cc0" ? "CC0 " + (c.licenseVersion ?? "1.0") : "Public Domain Mark " + (c.licenseVersion ?? "1.0")}${c.licenseUrl ? ` (${c.licenseUrl})` : ""}. Source: ${c.landingUrl} via Openverse (${c.provider}).`;
+    if (c.source === "unsplash") return `- ${ref}: Photo by ${one(c.creator)} (${c.creatorUrl}) on Unsplash (${c.landingUrl}). Unsplash License (https://unsplash.com/license). Shown from ${c.imageUrl.split("?")[0]} as Unsplash requires; not copied into this project.`;
+    if (c.source === "logodev") return `- ${ref}: ${one(c.title)} logo (${c.domain}), Logos provided by Logo.dev (https://logo.dev). A trademark of its owner, used only to identify the brand. Loaded from img.logo.dev in the visitor's browser.`;
+    return `- \`public${ref}\`: made with OpenAI Images (${one(c.model)}) on ${c.createdAt.slice(0, 10)} for this site: "${one(c.title)}".`;
+  });
+  return ["# Picture credits", "", "Openverse pictures are CC0 or marked public domain (credit kept as a courtesy). Unsplash photos and Logo.dev logos are shown from their services with the credit their terms ask for; the site shows that credit too.", "", ...lines, ""].join("\n");
 }
 export async function exportProjectFiles(
   input: unknown,

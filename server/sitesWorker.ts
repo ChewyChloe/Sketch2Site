@@ -9,7 +9,9 @@ import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
 import { captureAll, captureWithBrowserRendering } from './inspirationCapture';
-import { fetchPicture, PictureError, PictureQuerySchema, searchPictures } from './openverse';
+import { fetchPicture, PictureError, PictureQuerySchema, searchPictures, useOpenverseAuth } from './openverse';
+import { imageRoutePaths, imageSourceConfig, imageSourceRoute } from './imageRoutes';
+import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from './imageProviders';
 import { finishRewrite, prepareRewrite, type RewriteJob } from './rewriteCore';
 import { ReferenceRequestSchema, styleFromAnswer } from '../src/referenceStyle';
 import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
@@ -83,7 +85,7 @@ function config(env: SitesEnv, now: number, pages: boolean) {
 }
 /** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
 const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
-const extraPaths = new Set(['/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
+const extraPaths = new Set(['/api/generation/assets/image', '/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
 async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const matches = await Promise.all([day, day - 1].map(async d => {
@@ -171,10 +173,21 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
     }
     // Licensed pictures (Openverse, free, no AI and no paid slot): the signed-in owner, same origin
     // and CSRF as every other route; open outside the AI test window because nothing is billed.
+    // Unsplash and Logo.dev (free; their keys stay in this Worker's environment) and what is set up.
+    if (request.method === 'POST' && (imageRoutePaths as readonly string[]).includes(url.pathname)) {
+      if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
+      if (!c.apiKey) return fail('NOT_CONFIGURED', 503);
+      if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
+      let body: unknown;
+      try { body = await readJson(request, 2048); } catch { return fail('INVALID_INPUT', 400); }
+      const out = await imageSourceRoute(url.pathname, body, imageSourceConfig(env));
+      return json(out.body, out.status);
+    }
     if (request.method === 'POST' && (url.pathname === '/api/generation/assets/search' || url.pathname === '/api/generation/assets/fetch')) {
       if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
       if (!c.apiKey) return fail('NOT_CONFIGURED', 503);
       if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
+      useOpenverseAuth({ clientId: typeof env.OPENVERSE_CLIENT_ID === 'string' ? env.OPENVERSE_CLIENT_ID : undefined, clientSecret: typeof env.OPENVERSE_CLIENT_SECRET === 'string' ? env.OPENVERSE_CLIENT_SECRET : undefined });
       let body: unknown;
       try { body = await readJson(request, 2048); } catch { return fail('INVALID_INPUT', 400); }
       try {
@@ -211,11 +224,21 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         return json({ shots });
       }
       const provider = providerFactory(c.apiKey, LUNA_MODEL);
-      let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000);
+      let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000), costOf: ((r: ProviderUsage) => number) | undefined;
       let requestId: string, reserved: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown;
       // Reserve the worst case at the pinned cache-write input rate plus the full output cap.
       const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * LUNA_RATES.cacheWrite30m + outputTokens * LUNA_RATES.output) + feeMicros;
-      if (url.pathname === '/api/generation/rewrite') {
+      if (url.pathname === '/api/generation/assets/image') {
+        // OpenAI Images: off unless enabled and its pricing reviewed; the owner confirmed the estimate.
+        const parsed = ImageRequestSchema.safeParse(body), cfg = imageSourceConfig(env).images;
+        if (!parsed.success) return fail('INVALID_INPUT', 400);
+        if (!cfg) return fail('NOT_CONFIGURED', 503);
+        const input = parsed.data, reserveUsd = imageReserveUsd(input);
+        if (input.confirmedUsd + 1e-9 < reserveUsd) return fail('INVALID_INPUT', 400);
+        requestId = input.requestId; maxOutput = 20000; reserved = Math.ceil(reserveUsd * 1e6); costOf = imageCostUsd;
+        run = async (signal) => { const got = await generateImage(input, c.apiKey!, cfg.model, fetch, signal); return { inputTokens: got.inputTokens, outputTokens: got.outputTokens, cachedInputTokens: 0, reasoningTokens: 0, image: got.b64, type: got.type }; };
+        answer = (r) => ({ image: r.image, type: r.type, model: cfg.model });
+      } else if (url.pathname === '/api/generation/rewrite') {
         // AI edits: the same request and answer checks as the local server (rewriteCore.ts).
         let job: RewriteJob;
         try { job = prepareRewrite(body); } catch { return fail('INVALID_INPUT', 400); }
@@ -298,7 +321,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         if (!validUsage(result) || result.outputTokens > maxOutput) throw new GenerationError('INVALID_OUTPUT');
         const out = answer(result);
         if (!out) throw new GenerationError('INVALID_OUTPUT');
-        const estimatedCostUsd = lunaUsageUsd(result) + (typeof result.searchCalls === 'number' ? result.searchCalls * 0.01 : 0);
+        const estimatedCostUsd = costOf ? costOf(result) : lunaUsageUsd(result) + (typeof result.searchCalls === 'number' ? result.searchCalls * 0.01 : 0);
         outcome = 'PASS';
         return json({ requestId, ...(out as object), usage: { inputTokens: result.inputTokens, outputTokens: result.outputTokens, cachedInputTokens: result.cachedInputTokens ?? null, reasoningTokens: result.reasoningTokens ?? null, latencyMs: Date.now() - started, estimatedCostUsd } });
       } catch (error) {

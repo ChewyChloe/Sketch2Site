@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logoImageUrl, unsplashImageUrl } from "./assetRef";
 
 // The data of AI material fill (smartFill.ts), with no imports besides zod so the draft and page
 // schemas can use it without a cycle.
@@ -103,8 +104,8 @@ export const AiContentSchema = z.object({
 export type AiContent = z.infer<typeof AiContentSchema>;
 
 
-/** Where a licensed picture came from (kept with the picture, exported in CREDITS.md). */
-export const AssetCreditSchema = z.object({
+/** Where a licensed picture came from (kept with the picture, shown where required, exported in CREDITS.md). */
+const OpenverseCredit = z.object({
   source: z.literal("openverse"),
   id: z.string().uuid(),
   title: z.string().max(120),
@@ -116,5 +117,42 @@ export const AssetCreditSchema = z.object({
   landingUrl: z.string().url().max(500),
   provider: z.string().max(30),
 }).strict();
+const onHost = (host: string) => (u: string) => { try { const x = new URL(u); return x.protocol === "https:" && x.hostname === host; } catch { return false; } };
+// Unsplash License: free use, hotlinked from images.unsplash.com, photographer and Unsplash credited.
+const UnsplashCredit = z.object({
+  source: z.literal("unsplash"),
+  id: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/),
+  title: z.string().max(120),
+  creator: z.string().max(80),
+  creatorUrl: z.string().max(500).refine(onHost("unsplash.com")),
+  landingUrl: z.string().max(500).refine(onHost("unsplash.com")),
+  imageUrl: z.string().max(700).regex(unsplashImageUrl),
+  license: z.literal("unsplash"),
+}).strict();
+// Logo.dev: the brand's own logo, shown from img.logo.dev; "Logos provided by Logo.dev" on the site.
+const LogoCredit = z.object({
+  source: z.literal("logodev"),
+  domain: z.string().max(100),
+  title: z.string().max(60),
+  imageUrl: z.string().max(400).regex(logoImageUrl),
+  license: z.literal("trademark"),
+}).strict();
+// OpenAI Images: made for this site on the owner's request.
+const GeneratedCredit = z.object({
+  source: z.literal("openai"),
+  title: z.string().max(120),
+  model: z.string().max(40),
+  createdAt: z.string().max(40),
+  license: z.literal("generated"),
+}).strict();
+export const AssetCreditSchema = z.discriminatedUnion("source", [OpenverseCredit, UnsplashCredit, LogoCredit, GeneratedCredit]);
 export type AssetCredit = z.infer<typeof AssetCreditSchema>;
-export const licenseNames: Record<AssetCredit["license"], string> = { cc0: "CC0", pdm: "公有領域" };
+export type OpenverseAssetCredit = z.infer<typeof OpenverseCredit>;
+export const licenseNames: Record<AssetCredit["license"], string> = { cc0: "CC0", pdm: "公有領域", unsplash: "Unsplash 授權", trademark: "品牌標誌", generated: "AI 生成" };
+/** One short line for the editor: who, licence, where. */
+export function creditWords(c: AssetCredit) {
+  if (c.source === "openverse") return { who: c.creator ?? c.title, href: c.landingUrl, licence: licenseNames[c.license], where: "Openverse" };
+  if (c.source === "unsplash") return { who: c.creator, href: c.landingUrl, licence: licenseNames.unsplash, where: "Unsplash" };
+  if (c.source === "logodev") return { who: c.title, href: "https://logo.dev", licence: licenseNames.trademark, where: "Logo.dev" };
+  return { who: "AI 生成", href: null, licence: c.model, where: "OpenAI" };
+}
