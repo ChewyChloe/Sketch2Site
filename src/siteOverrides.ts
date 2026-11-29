@@ -2,6 +2,7 @@ import { z } from "zod";
 import { themeIds } from "./pageSpec";
 import { SectionLayoutSchema } from "./sectionLayout";
 import { MotionSchema } from "./motion";
+import { SpaceSchema } from "./designPatch";
 
 // Site overrides kept in the draft: layout tweaks made on the generated site,
 // keyed by a stable anchor (see siteSync.ts), re-applied after each generation.
@@ -28,6 +29,8 @@ export const SiteOverridesSchema = z
             style: StyleOverride.optional(),
             sectionLayout: SectionLayoutSchema.optional(),
             effects: z.array(MotionSchema).max(3).optional(),
+            // 上下留白／元件間距 in pixels set on the site (間距與寬度); the canvas has no such setting.
+            space: SpaceSchema.optional(),
           })
           .strict(),
       )

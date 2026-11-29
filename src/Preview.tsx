@@ -454,8 +454,13 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     if (patch([{ operation: "remove-node", targetId: node.id, payload: {} }], [node.id])) { setSelected(at?.parent.id ?? null); setNotice("已刪除，可按「撤銷修改」復原"); }
   }
   function addNode(after: PageNode, kind: "heading" | "paragraph" | "button" | "card" | "image") {
-    const at = placeOf(after.id);
+    let at = placeOf(after.id);
     if (!at) return;
+    // A heading, text or button picked from a grid of cards or pictures goes below the grid, not into a cell.
+    if (at.parent.type === "grid" && !["card", "image"].includes(kind)) {
+      const outer = placeOf(at.parent.id);
+      if (outer && outer.parent.type !== "section") at = outer;
+    }
     const style = { gap: "medium" as const, padding: kind === "card" ? "medium" as const : "none" as const, align: after.style?.align ?? "start" as const, tone: "plain" as const, width: "full" as const };
     const id = crypto.randomUUID(), page = current.current.history.present;
     const fresh: PageNode =

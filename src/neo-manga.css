@@ -1323,8 +1323,8 @@ body{background:var(--neo-cream)}
 .check-group, .check-group h3, .check-group strong, .check-group summary { color: #0d0e11; }
 /* AI 修改 on the draft: a quiet text button at the end of the toolbar, then a small panel at the
    bottom left (where 修改結果 sits on the site) with the rounded field and a flat result list. */
-.text-toolbar .tt-ai { min-height: 36px; padding: 0 12px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #10e560; color: #0d0e11; font-size: 13px; font-weight: 800; white-space: nowrap; }
-.text-toolbar .tt-ai[aria-pressed="true"] { background: #0d0e11; color: #fff; }
+.text-toolbar .tt-ai { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 8px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #0d0e11; color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.text-toolbar .tt-ai[aria-pressed="true"] { background: #fff; color: #0d0e11; }
 .draft-ai-bar { padding: 6px; gap: 6px; }
 .draft-ai { position: fixed; left: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100% - 32px)); max-height: min(70vh, 520px); overflow: auto; padding: 12px 14px 14px; border: 2px solid #0d0e11; border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 #0d0e11; }
 .draft-ai header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -1386,3 +1386,9 @@ form.batch-ai { margin: 12px 0 8px; }
 .direction-side-page { position: absolute; left: 0; top: 0; width: 1440px; transform-origin: 0 0; }
 .direction-side-page .rendered-page { min-height: 0; }
 @media (max-width: 760px) { .direction-big { inset: 8px; } .direction-side-cols { grid-template-columns: 1fr; } .direction-big > header { flex-wrap: wrap; } }
+.text-toolbar .tt-ai svg { width: 16px; height: 16px; fill: currentColor; }
+/* With 「AI 修改」 in it, the draft text toolbar drops its word labels sooner so it stays on one row. */
+@container (max-width: 920px) { .text-toolbar:has(.tt-ai) .tt-label, .text-toolbar:has(.tt-ai) .tt-count { display: none !important; } }
+/* 預覽 shows the site only: no lock marks, hover or move outlines, measuring lines or selection. */
+.preview-workspace.is-clean .preview-frame :is(.page-section[data-locked], .layer-hover, .is-moving, [data-drop-target], [data-page-selected="true"]) { outline: none !important; }
+.preview-workspace.is-clean :is(.site-measure, .site-drop-line, .region-ask) { display: none !important; }

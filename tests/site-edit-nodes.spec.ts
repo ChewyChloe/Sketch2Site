@@ -13,6 +13,7 @@ test("add, copy and delete on the site; the draft keeps them; 預覽 shows no to
   await page.getByRole("button", { name: "使用此版本" }).click();
   const frame = page.getByTestId("preview-frame");
   const cards = frame.locator(".role-features .page-card");
+  await expect(cards.first()).toBeVisible();
   const before = await cards.count();
   await cards.first().click();
   const bar = page.getByRole("toolbar", { name: "直接修改這個元件" });
@@ -24,6 +25,8 @@ test("add, copy and delete on the site; the draft keeps them; 預覽 shows no to
   await bar.getByRole("button", { name: "新增", exact: true }).click();
   await page.getByRole("menuitem", { name: "標題" }).click();
   await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
+  // A heading added from a card goes below the cards, not into a grid cell.
+  expect(await frame.getByRole("heading", { name: "新的標題" }).evaluate((e) => Boolean(e.parentElement?.closest("[data-page-type=grid]")))).toBe(false);
   await frame.screenshot({ path: "test-results/site-edit-nodes.png" });
   // The draft has the new heading too.
   await page.getByRole("button", { name: "草稿", exact: true }).click();

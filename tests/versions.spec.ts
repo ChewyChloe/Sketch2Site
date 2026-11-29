@@ -49,7 +49,7 @@ test("save, preview, compare and restore versions; they survive a reload", async
   await panel.screenshot({ path: "test-results/versions.png" });
 
   // Preview one, compare it with now, then restore it.
-  await items.nth(1).getByRole("button", { name: "網站", exact: true }).click();
+  await items.nth(1).getByRole("button", { name: "預覽", exact: true }).click();
   await expect(panel.getByRole("heading", { name: "最初草稿" })).toBeVisible();
   await expect(panel.getByLabel("預覽：最初草稿")).toContainText("最初的標題");
   await panel.getByRole("button", { name: "和現在比較" }).click();

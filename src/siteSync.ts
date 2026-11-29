@@ -97,6 +97,7 @@ export function syncSiteChange(draft: CanvasSpec, before: PageSpec, after: PageS
       touched = true;
     }
     else if (c.property === "columns" && node.columns) setItem(node, { columns: node.columns as 1 | 2 | 3 });
+    else if (c.property === "space" && node.space) setItem(node, { space: node.space });
     else if (c.property.startsWith("style.")) {
       const k = c.property.slice(6) as (typeof styleKeys)[number];
       if (styleKeys.includes(k)) setItem(node, { style: { [k]: node.style[k] } as Item["style"] });
@@ -123,6 +124,7 @@ export function applySiteOverrides(page: PageSpec, draft: CanvasSpec): PageSpec 
         ...(item.level && n.type === "heading" ? { level: item.level } : {}),
         ...(item.columns && n.type === "grid" ? { columns: item.columns } : {}),
         ...(item.style ? { style: { ...n.style, ...item.style } } : {}),
+        ...(item.space ? { space: item.space } : {}),
         ...(item.effects && !draftIds.has(n.id) ? { effects: item.effects.map((e) => ({ ...e, targetId: n.id })) } : {}),
       };
     }

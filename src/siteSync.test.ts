@@ -66,6 +66,25 @@ describe("draft ↔ site sync", () => {
     expect(nodes(next).some((n) => n.content === "自家烘焙")).toBe(true);
   });
 
+  it("keeps 間距與寬度 set on the site (pixel room and gap, content width) through a rebuild from the draft", () => {
+    let draft = starterDrafts()[0];
+    const page = createSiteCandidate(draft).page;
+    let session = createPageSession(page);
+    const section = page.sections[1];
+    const container = section.children!.find((c) => c.type === "container") ?? section;
+    ({ session, draft } = edit(session, draft, [
+      { operation: "set-space", targetId: section.id, payload: { padBlock: 160, gap: 40 } },
+      { operation: "set-style", targetId: container.id, payload: { width: "narrow" } },
+    ]));
+    void session;
+    expect(CanvasSchema.safeParse(draft).success).toBe(true);
+    const next = applySiteOverrides(createSiteCandidate(draft).page, draft);
+    const ids = new Set(draft.nodes.map((n) => n.id));
+    const anchor = [...indexNodes({ ...page, sections: [section] }).keys()].find((id) => ids.has(id))!;
+    const again = next.sections.find((s) => JSON.stringify(s).includes(anchor))!;
+    expect(again.space).toEqual({ padBlock: 160, gap: 40 });
+    expect((again.children!.find((c) => c.type === "container") ?? again).style.width).toBe("narrow");
+  });
   it("follows undo, ignores unrelated pages and drops overrides whose anchor is gone", () => {
     let draft = starterDrafts()[0];
     const page = createSiteCandidate(draft).page;

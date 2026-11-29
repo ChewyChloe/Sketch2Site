@@ -2064,7 +2064,7 @@ node ? (
                 if (cropping) return <div className="text-toolbar is-idle" role="note">拖曳移動照片、滾輪縮放，按「完成」套用</div>;
                 const picked = selection();
                 const aiButton = mode === "draft" && picked.length > 0 && !generating && (
-                  <button type="button" className="tt-ai" aria-pressed={aiEditOpen} title="說說想怎麼改，AI 直接改草稿上的元件" onClick={() => setAiEditOpen((v) => !v)}>AI 修改</button>
+                  <button type="button" className="tt-ai" aria-label="AI 修改" aria-pressed={aiEditOpen} title="AI 修改：說說想怎麼改，AI 直接改草稿上的元件" onClick={() => setAiEditOpen((v) => !v)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z" /></svg>AI</button>
                 );
                 if (!targets.length) return picked.length && aiButton ? <div className="text-toolbar draft-ai-bar" role="toolbar" aria-label="元件工具">{aiButton}</div> : null;
                 const first = targets[0];
