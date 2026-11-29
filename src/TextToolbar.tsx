@@ -6,7 +6,8 @@ import { Select } from "./Select";
 // colour, highlight, bold / italic / underline / strike, alignment and spacing.
 const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 export const textSizes = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96, 120];
-export const defaultSize: Record<string, number> = { heading: 32, text: 18, button: 16, card: 16 };
+export { drawnTextSize as defaultSize } from "./textDefaults";
+import { drawnTextSize as defaultSize } from "./textDefaults";
 export function stepSize(current: number, up: boolean) {
   return up ? textSizes.find((s) => s > current) ?? 120 : [...textSizes].reverse().find((s) => s < current) ?? 12;
 }

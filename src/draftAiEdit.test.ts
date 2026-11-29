@@ -60,6 +60,32 @@ describe("AI edits on the draft canvas", () => {
     const para = next.nodes.find((n) => n.content === "下面的段落")!;
     expect(para.y).toBeGreaterThanOrEqual(Math.max(...pics.map((p) => p.y + p.height)));
   });
+  // 2026-12-01 real edit: 「字放大一些」 on a paragraph the draft drew at 24 px came back as 20 px,
+  // because the AI was never told the size on screen.
+  it("the AI is told the size the draft draws; only the edited element gets a size written back", async () => {
+    const d = draft();
+    let seen: number | undefined;
+    const ask: typeof requestSectionRewrite = async (page, notes) => {
+      const section = structuredClone(allSections(page).find((s) => JSON.stringify(s).includes(notes[0].nodeId))!);
+      walk(section, (n) => { if (n.id === notes[0].nodeId) { seen = n.text?.size; n.text = { ...n.text, size: 30 }; } });
+      return { sections: [section], notes: [{ n: notes[0].n, summary: "字放大" }] };
+    };
+    const para = d.nodes[4];
+    const out = await runDraftAiEdit(d, [para.id], "這段改得更溫暖一點，字放大一些", new AbortController().signal, undefined, ask);
+    expect(seen).toBe(24);
+    expect(out.kind).toBe("ready");
+    if (out.kind !== "ready") return;
+    expect(out.result.draft.nodes.find((n) => n.id === para.id)!.textStyle?.size).toBe(30);
+    expect(out.result.draft.nodes.find((n) => n.id === d.nodes[0].id)!.textStyle?.size).toBeUndefined();
+  });
+  it("「字放大一些」 handled without the AI also grows from the size on screen", async () => {
+    const d = draft();
+    const para = d.nodes[4];
+    const out = await runDraftAiEdit(d, [para.id], "字放大一些", new AbortController().signal, undefined, async () => { throw new Error("not called"); });
+    expect(out.kind).toBe("ready");
+    if (out.kind !== "ready") return;
+    expect(out.result.draft.nodes.find((n) => n.id === para.id)!.textStyle?.size).toBeGreaterThan(24);
+  });
   it("an unclear note asks back; an unavailable AI says so and changes nothing", async () => {
     const d = draft();
     const ask: typeof requestSectionRewrite = async () => { throw new (await import("./generation")).GenerationError("UNAVAILABLE"); };

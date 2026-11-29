@@ -129,7 +129,15 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
       case "set_text_style": {
         if (!textTypes.has(node.type) && node.type !== "card") { refuse("這個元件沒有文字樣式"); continue; }
         const next = { ...(node.text ?? {}) } as NonNullable<PageNode["text"]>;
-        if (op.size !== null) next.size = op.size;
+        if (op.size !== null) {
+          // The size must move the way the note asked, from the size on screen (when it is known).
+          const asked = answer.requirements.filter((r) => r.n === op.n && r.kind === "text_size").map((r) => r.detail).join(" ") || instructions[op.n] || "";
+          const now = node.text?.size;
+          const up = /(放大|大一點|大一些|加大|更大|larger|bigger)/i.test(asked), down = /(縮小|小一點|小一些|更小|smaller)/i.test(asked);
+          next.size = now !== undefined && up && !down && op.size <= now ? Math.min(120, Math.round(now * 1.2))
+            : now !== undefined && down && !up && op.size >= now ? Math.max(12, Math.round(now / 1.2))
+            : op.size;
+        }
         if (op.color !== null) next.color = op.color;
         if (op.bold !== null) next.bold = op.bold;
         if (op.italic !== null) next.italic = op.italic;

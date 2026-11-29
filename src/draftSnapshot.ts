@@ -5,7 +5,7 @@ import { readAsset } from "./assets";
 import { snapshotLimits, SnapshotSchemaPattern } from "./draftSnapshotRules";
 
 type Node = CanvasSpec["nodes"][number];
-const defaultSize: Record<string, number> = { heading: 40, text: 18, card: 16, button: 16 };
+import { drawnTextSize as defaultSize } from "./textDefaults";
 
 async function loadPicture(ref: string): Promise<CanvasImageSource | null> {
   try {

@@ -1,3 +1,4 @@
+import { drawnTextSize } from "./textDefaults";
 import { aspectLabels, unmet, type Aspect } from "./noteChecks";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import { applyPatchBatch, createPageSession } from "./patch";
@@ -148,6 +149,8 @@ function editable(draft: CanvasSpec): CanvasSpec {
     n.type === "button" && !n.href ? { ...n, href: "https://example.com/" }
     : n.type === "form" && (!n.href || n.href.startsWith("#")) ? { ...n, href: "https://example.com/form" }
     : n.media?.kind === "video" && !n.media.videoId ? { ...n, media: { ...n.media, videoId: "aaaaaaaaaaa" } as typeof n.media }
+    // The size the draft draws, so a size change starts from what the owner sees.
+    : drawnTextSize[n.type] && n.textStyle?.size === undefined ? { ...n, textStyle: { ...n.textStyle, size: drawnTextSize[n.type] } }
     : n) };
 }
 

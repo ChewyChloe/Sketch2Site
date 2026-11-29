@@ -136,3 +136,24 @@ describe("the browser accepts what the server sends", () => {
     expect(ok.success).toBe(true);
   });
 });
+
+describe("text size follows the direction asked (real edit of 2026-12-01)", () => {
+  const fixture = load("rewrite-gallery-20261130.json");
+  const page = PageSchema.parse(fixture.page);
+  const section = sectionOf(page, fixture.note.nodeId)!;
+  const heading = find(section, (n) => n.type === "heading")!;
+  const at24 = { ...page, sections: page.sections.map((x) => (x.id === section.id ? structuredClone(x) : x)) };
+  find(at24.sections.find((x) => x.id === section.id)!, (n) => n.id === heading.id)!.text = { size: 24 };
+  const site = compactSite(at24);
+  const run = (detail: string, size: number) => applyEditOps(at24, [{ n: 1, sectionId: section.id }], EditAnswerSchema.parse({
+    requirements: [{ n: 1, kind: "text_size", detail, targets: [site.refOf(heading.id)], already: false }],
+    notes: [{ n: 1, summary: "字級", question: null, options: [] }],
+    ops: [{ op: "set_text_style", n: 1, ref: site.refOf(heading.id), size, color: null, bold: null, italic: null, font: null, align: null }],
+  }), { 1: detail });
+  const sizeOf = (out: ReturnType<typeof run>) => find(out.sections[0], (n) => n.id === heading.id)!.text?.size;
+  it("bigger never comes out smaller, smaller never comes out bigger, a size in the right direction is kept", () => {
+    expect(sizeOf(run("放大文字", 20))).toBe(29);
+    expect(sizeOf(run("文字縮小", 30))).toBe(20);
+    expect(sizeOf(run("放大文字", 32))).toBe(32);
+  });
+});
