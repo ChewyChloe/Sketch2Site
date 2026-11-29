@@ -42,3 +42,19 @@ describe("automatic pictures (智慧補全, 自由創作)", () => {
     expect(choosePicture([a], new Set(["a"]), new Set(), true)).toBeUndefined();
   });
 });
+
+describe("the session check runs once for callers at the same moment (2026-12-01: picker sources refused)", () => {
+  it("two token requests share one check", async () => {
+    const { token } = await import("./pictureSearch");
+    let calls = 0;
+    const was = globalThis.fetch;
+    globalThis.fetch = (async () => { calls++; await new Promise((r) => setTimeout(r, 5)); return new Response(JSON.stringify({ csrfToken: "a".repeat(64) })); }) as typeof fetch;
+    try {
+      const [a, b] = await Promise.all([token(), token()]);
+      expect(a).toBe(b);
+      expect(calls).toBe(1);
+      await token();
+      expect(calls).toBe(2);
+    } finally { globalThis.fetch = was; }
+  });
+});

@@ -11,9 +11,15 @@ import type { PageNode, PageSpec } from "./pageSpec";
 
 export type FoundPicture = { id: string; title: string; width: number; height: number; creator: string | null; creatorUrl: string | null; license: "cc0" | "pdm"; licenseVersion: string | null; licenseUrl: string | null; landingUrl: string; provider: string; score: number };
 
+// One check at a time: two at once can each start a new session, and a request then carries the
+// other session's token and is refused (2026-12-01: the picker's sources came back 403).
+let checking: Promise<{ csrfToken?: string; code?: string }> | null = null;
 export async function token(signal?: AbortSignal) {
   let state: { csrfToken?: string; code?: string };
-  try { state = await (await fetch("/api/generation/check", { credentials: "same-origin", cache: "no-store", signal })).json(); }
+  try {
+    checking ??= fetch("/api/generation/check", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()).finally(() => { checking = null; });
+    state = await (signal ? Promise.race([checking, new Promise<never>((_, no) => signal.addEventListener("abort", () => no(signal.reason), { once: true }))]) : checking);
+  }
   catch { throw new GenerationError("UNAVAILABLE"); }
   if (!/^[a-f0-9]{64}$/.test(state.csrfToken ?? "")) throw new GenerationError(generationCodes.includes(state.code as never) ? (state.code as (typeof generationCodes)[number]) : "NOT_CONFIGURED");
   return state.csrfToken!;
