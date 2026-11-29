@@ -61,7 +61,21 @@ const hostOf = (u: string) => { try { const x = new URL(u); return x.protocol ==
 const sourceWeight: Record<string, number> = { stocksnap: 1.5, rawpixel: 1, wikimedia: 0.5, flickr: 0 };
 
 /** Why a result cannot be used, or "" when it can. */
-export function rejectReason(r: Result, q: Pick<PictureQuery, "ratio">): string {
+// Words that say how a picture was made or looks, not what it shows.
+const notSubject = new Set(["photo", "photography", "photograph", "image", "picture", "natural", "light", "warm", "cool", "soft", "bright", "dark", "minimal", "calm", "moody", "sunlight", "window", "morning", "evening", "style", "still", "life", "the", "and", "with", "of", "on", "in", "a"]);
+/**
+ * Does the picture show what was searched for? Its title must name one of the subject words; tags
+ * alone are not enough (2026-12-01: 「camera contact」 found a macro photo of a wasp, and an archival
+ * group photo of real people, whose tags only named the camera and the print type). A frame with no
+ * fitting picture keeps its sample and is reported, never filled with something unrelated.
+ */
+export function relevant(r: Pick<Result, "title" | "tags">, query: string): boolean {
+  const words = [...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !notSubject.has(w)))];
+  if (!words.length) return true;
+  const title = (r.title ?? "").toLowerCase();
+  return words.some((w) => new RegExp(`\\b${w}`).test(title));
+}
+export function rejectReason(r: Result, q: Pick<PictureQuery, "ratio"> & { query?: string }): string {
   if (!licences.has(r.license)) return "licence";
   if (r.mature) return "mature";
   if (!imageHosts.has(hostOf(r.url))) return "host";
@@ -72,6 +86,7 @@ export function rejectReason(r: Result, q: Pick<PictureQuery, "ratio">): string 
   // Far from the frame's shape means cropping away most of the picture.
   const gap = Math.abs(Math.log((w / h) / ratioOf(q.ratio)));
   if (gap > 0.55) return "shape";
+  if (q.query && !relevant(r, q.query)) return "off-topic";
   return "";
 }
 

@@ -7,7 +7,7 @@ beforeEach(() => resetPictureSearch());
 // downloads are guarded. The real anonymous search is checked separately (scripts/openverse-live.ts).
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const result = (n: number, over: Record<string, unknown> = {}) => ({
-  id: id(n), title: `Picture ${n}`, url: `https://live.staticflickr.com/1/${n}_b.jpg`, width: 2400, height: 1600,
+  id: id(n), title: `Pour over coffee ${n}`, url: `https://live.staticflickr.com/1/${n}_b.jpg`, width: 2400, height: 1600,
   creator: "Someone", creator_url: "https://www.flickr.com/photos/someone", license: "cc0", license_version: "1.0",
   license_url: "https://creativecommons.org/publicdomain/zero/1.0/", foreign_landing_url: `https://www.flickr.com/photos/someone/${n}`,
   provider: "flickr", filetype: "jpg", mature: false, tags: [{ name: "coffee" }], ...over,
@@ -68,8 +68,8 @@ describe("searchPictures", () => {
     await expect(searchPictures({ ...q, query: "<script>" }, jsonFetch({ results: [] }))).rejects.toThrow();
   });
   it("text from results is cleaned and only https links are kept", async () => {
-    const { pictures } = await searchPictures(q, jsonFetch({ results: [result(1, { title: "<b>hi</b>", creator_url: "javascript:alert(1)" })] }));
-    expect(pictures[0].title).toBe("bhi/b");
+    const { pictures } = await searchPictures(q, jsonFetch({ results: [result(1, { title: "<b>coffee</b>", creator_url: "javascript:alert(1)" })] }));
+    expect(pictures[0].title).toBe("bcoffee/b");
     expect(pictures[0].creatorUrl).toBeNull();
   });
 });
@@ -140,5 +140,15 @@ describe("registered access and limits", () => {
     await searchPictures(q, fetcher);
     await expect(searchPictures({ ...q, query: "other words" }, fetcher)).rejects.toThrow(PictureError);
     expect(sent).toBe(1);
+  });
+});
+
+describe("results must show what was searched for (real search, 2026-12-01)", () => {
+  it("drops a wasp macro and an unrelated group photo found by 「camera contact」, keeps a camera photo", async () => {
+    const { relevant } = await import("./openverse");
+    expect(relevant({ title: "Chrysidid Wasp, Side_2014-07-01-11.12.50 ZS PMax", tags: [{ name: "insect" }, { name: "camera" }, { name: "macro" }] }, "camera contact")).toBe(false);
+    expect(relevant({ title: "Old film camera on a desk", tags: [] }, "camera contact sheets window warm natural light photography")).toBe(true);
+    expect(relevant({ title: "Group photo of 9 ladies and 10 gentlemen, probably", tags: [{ name: "camera" }, { name: "contact" }] }, "camera contact")).toBe(false);
+    expect(relevant({ title: "Sunset", tags: [] }, "warm natural light")).toBe(true);
   });
 });
