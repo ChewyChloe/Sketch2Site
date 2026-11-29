@@ -1,0 +1,63 @@
+/* Workspace controls (2026-11-29): each control drawn for what it does, at a tool's density.
+   No pill containers with a nested white pill, no selection shadows, no fills for their own sake.
+   - Section tabs (設計工具、圖元素材): flat text tabs, left-aligned, the selected one in full ink,
+     heavier, with a thin underline on one shared divider.
+   - Workspace mode (草稿／網站／預覽): the same tab language in the top bar.
+   - Device width (桌面／手機): two icon toggles.
+   - Locks: small flat toggles.
+   Loaded last; the !important marks override older layered rules in neo-manga.css. */
+
+:root { --ctl-ink: #0d0e11; --ctl-muted: #6f736b; --ctl-line: #dcdbd3; --ctl-hover: #ecebe5; --ctl-accent: #10e560; }
+
+/* ---- Section tabs: 設計工具 (light panel) ---- */
+.preview-inspector .inspector-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview-inspector .inspector-heading button { display: inline-grid !important; place-items: center; width: 28px !important; height: 28px !important; min-height: 28px !important; padding: 0 !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; color: var(--ctl-muted) !important; box-shadow: none !important; cursor: pointer; }
+.preview-inspector .inspector-heading button:hover { background: var(--ctl-hover) !important; color: var(--ctl-ink) !important; }
+.preview-inspector .inspector-heading button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.preview-inspector .inspector-tabs { display: flex !important; justify-content: flex-start !important; gap: 18px !important; padding: 0 !important; margin: 0 0 12px !important; background: none !important; border: 0 !important; border-bottom: 1px solid var(--ctl-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+.preview-inspector .inspector-tabs button { flex: none !important; width: auto !important; min-height: 34px !important; height: 34px; padding: 0 !important; margin-bottom: -1px; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--ctl-muted) !important; font-size: 13px !important; font-weight: 500 !important; }
+.preview-inspector .inspector-tabs button:hover { color: var(--ctl-ink) !important; }
+.preview-inspector .inspector-tabs button[aria-selected="true"] { color: var(--ctl-ink) !important; font-weight: 700 !important; border-bottom-color: var(--ctl-ink) !important; }
+.preview-inspector .inspector-tabs button:focus-visible { outline: 2px solid var(--ctl-ink); outline-offset: 2px; border-radius: 2px !important; }
+
+/* ---- Section tabs: 圖元素材 (dark draft sidebar) ---- */
+.neo-workspace .sidebar .tabs { display: flex !important; justify-content: flex-start !important; gap: 18px !important; padding: 0 !important; background: none !important; border: 0 !important; border-bottom: 1px solid #3a3e3b !important; border-radius: 0 !important; box-shadow: none !important; }
+.neo-workspace .sidebar .tabs button { flex: none !important; width: auto !important; min-height: 34px !important; height: 34px; padding: 0 !important; margin-bottom: -1px; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: #9da297 !important; font-size: 13px !important; font-weight: 500 !important; }
+.neo-workspace .sidebar .tabs button:hover { color: #f2f1ea !important; }
+.neo-workspace .sidebar .tabs [aria-selected="true"] { color: #fff !important; font-weight: 700 !important; border-bottom-color: var(--ctl-accent) !important; background: none !important; }
+.neo-workspace .sidebar .tabs button:focus-visible { outline: 2px solid var(--ctl-accent); outline-offset: 2px; }
+
+/* ---- Workspace mode in the top bar ---- */
+.topbar .workspace-modes { border: 0 !important; background: none !important; padding: 0 !important; gap: 20px !important; height: 44px !important; align-items: stretch !important; border-radius: 0 !important; }
+.topbar .workspace-modes button { height: 44px !important; min-height: 44px !important; padding: 0 2px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: none !important; color: var(--ctl-muted) !important; font-size: 13px !important; font-weight: 500 !important; box-shadow: none !important; }
+.topbar .workspace-modes button:hover, .topbar .workspace-modes button:not([aria-pressed=true]):hover { background: none !important; color: var(--ctl-ink) !important; }
+.topbar .workspace-modes button[aria-pressed=true] { background: none !important; color: var(--ctl-ink) !important; font-weight: 700 !important; border-bottom-color: var(--ctl-ink) !important; }
+.topbar .workspace-modes button:focus-visible { outline: 2px solid var(--ctl-ink); outline-offset: -2px; }
+@media (max-width: 760px) {
+  .topbar .workspace-modes { height: 36px !important; gap: 0 !important; border-bottom: 1px solid var(--ctl-line) !important; }
+  .topbar .workspace-modes button { height: 36px !important; min-height: 36px !important; flex: 1 1 0; margin-bottom: -1px; }
+}
+
+/* ---- Device width: two icon toggles ---- */
+.device-toggle { gap: 2px !important; padding: 0 !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+.device-toggle button { width: 30px; height: 28px !important; min-height: 28px !important; padding: 0 !important; justify-content: center; border-radius: 6px !important; color: var(--ctl-muted) !important; background: none !important; }
+.device-toggle button:hover { background: var(--ctl-hover) !important; color: var(--ctl-ink) !important; }
+.device-toggle button[aria-pressed=true] { background: var(--ctl-hover) !important; color: var(--ctl-ink) !important; }
+.device-toggle .device-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- Locks: small flat toggles, no card around them ---- */
+.section-lock { padding: 0 !important; border: 0 !important; border-radius: 0 !important; gap: 6px !important; }
+.section-lock > strong { font-size: 12px; font-weight: 600; color: inherit; }
+.section-lock button { min-height: 28px !important; padding: 0 9px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 12.5px !important; font-weight: 500 !important; }
+.section-lock button:hover { background: var(--ctl-hover); }
+.section-lock button[aria-pressed="true"] { background: var(--ctl-ink) !important; border-color: var(--ctl-ink) !important; color: #fff !important; }
+
+/* Tabs sit on the panel's own inset; the divider runs the full width beneath them. */
+.preview-inspector .inspector-tabs { padding-inline: 16px !important; }
+/* Fields in the design panel: quiet 1px outlines, the ink outline only on focus. */
+.preview-inspector :is(select, textarea, input[type="text"], input[type="number"], input[type="url"]) { border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; box-shadow: none !important; background-color: #fff; font-size: 13px; }
+.preview-inspector select { min-height: 32px !important; height: 32px; padding-block: 0 !important; }
+.preview-inspector :is(select, textarea, input):focus-visible { outline: 2px solid var(--ctl-ink); outline-offset: 0; border-color: var(--ctl-ink) !important; }
+.preview-inspector .ui-select-button { min-height: 32px !important; height: 32px; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; box-shadow: none !important; background: #fff !important; font-size: 13px !important; font-weight: 500 !important; }
+.preview-inspector .ui-select-button:hover { border-color: #b9b8ae !important; }
+.preview-inspector .ui-select-button:focus-visible { outline: 2px solid var(--ctl-ink); outline-offset: 0; }

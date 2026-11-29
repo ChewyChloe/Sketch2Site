@@ -8,6 +8,7 @@ import "./displayFonts.css";
 import "./style.css";
 import "./workbench.css";
 import "./neo-manga.css";
+import "./controls.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

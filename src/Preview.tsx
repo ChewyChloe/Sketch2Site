@@ -1288,7 +1288,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
           <div className="inspector-heading">
             <strong>設計工具</strong>
             <button aria-label="關閉工具面板" onClick={closePanel}>
-              關閉
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
           </div>
           <div
