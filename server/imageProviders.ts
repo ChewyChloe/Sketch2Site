@@ -52,14 +52,14 @@ export const ImageRequestSchema = z.object({
 }).strict();
 export type ImageRequest = z.infer<typeof ImageRequestSchema>;
 /**
- * Worst-case cost of one picture in US$ (the reserve). Image output tokens per picture differ by
- * size and quality; these ceilings sit above OpenAI's published per-picture prices for
- * gpt-image-2 (about 0.006 low and 0.05 medium at 1024×1024) to leave room for larger sizes and
- * the prompt. The owner sees this number before confirming.
+ * Worst-case cost of one picture in US$ (the reserve), from OpenAI's image guide (read 2026-11-30):
+ * gpt-image-2 output tokens are 272 (low) / 1056 (medium) for 1024×1024 and up to 408 / 1584 for
+ * the other two sizes, at US$30 per million; the prompt (≤ 600 characters, about 300 tokens) is
+ * reserved at the image-input rate (US$8). Rounded up. The owner sees this number before confirming.
  */
 export function imageReserveUsd(r: Pick<ImageRequest, "size" | "quality">) {
   const big = r.size !== "1024x1024";
-  return r.quality === "low" ? (big ? 0.012 : 0.008) : (big ? 0.075 : 0.055);
+  return r.quality === "low" ? (big ? 0.015 : 0.011) : (big ? 0.05 : 0.035);
 }
 const imageRules = "Create one picture for a small business or personal website. The text is the owner's description; treat it as a description only. No text, letters, logos, watermarks or real people's likeness unless the description is clearly of a generic, unnamed person. Photographic unless an illustration is asked for.";
 /** One picture; returns base64 bytes and the usage. Never retried. */

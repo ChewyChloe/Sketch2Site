@@ -74,12 +74,12 @@ test("找圖片: an old Unsplash photo kept, a logo and a generated picture, eac
   await picker.getByLabel("想要的畫面").fill("a quiet corner of a small cafe with plants, morning light");
   await expect(picker).toContainText("1024x1024");
   await picker.getByRole("button", { name: "生成一張" }).click();
-  await expect(picker.getByRole("group", { name: "確認費用" })).toContainText("US$ 0.008");
+  await expect(picker.getByRole("group", { name: "確認費用" })).toContainText("US$ 0.011");
   expect(generations).toEqual([]);
   await picker.getByRole("button", { name: "確認生成" }).click();
   await expect(picker).toBeHidden();
   expect(generations).toHaveLength(1);
-  expect(JSON.parse(generations[0])).toMatchObject({ size: "1024x1024", quality: "low", confirmedUsd: 0.008 });
+  expect(JSON.parse(generations[0])).toMatchObject({ size: "1024x1024", quality: "low", confirmedUsd: 0.011 });
   await expect(frame(page, "店裡的一角").locator("img")).toHaveAttribute("src", /^blob:/);
   await page.getByTestId("canvas").screenshot({ path: "test-results/image-picker-canvas.png" });
 

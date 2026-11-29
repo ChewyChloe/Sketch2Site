@@ -1,5 +1,5 @@
 import { GenerationError } from "../src/generation";
-import { applyEditOps, EditAnswerSchema, type Refused, type Requirement } from "../src/editOps";
+import { applyEditOps, EditAnswerSchema, unmetRequirements, type Refused, type Requirement } from "../src/editOps";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import type { RewriteInput } from "./provider";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
@@ -52,7 +52,8 @@ export function finishRewrite(job: RewriteJob, answer: unknown, note: (why: stri
     const scopes = input.notes.map((x) => ({ n: x.n, sectionId: sectionOf(page, x.nodeId)!.id, ...(x.scope?.length ? { nodeIds: [x.nodeId, ...x.scope] } : {}) }));
     const out = applyEditOps(page, scopes, edit.data, Object.fromEntries(input.notes.map((x) => [x.n, x.note])));
     sections.push(...out.sections);
-    refused = out.refused;
+    // A requirement the model listed but did nothing about is said, never silently dropped.
+    refused = [...out.refused, ...unmetRequirements(edit.data, out.applied).map((r) => ({ n: r.n, op: "requirement", reason: `沒有處理「${r.detail.slice(0, 30)}」` }))];
     requirements = edit.data.requirements;
     answerNotes = edit.data.notes.map((x) => ({ n: x.n, summary: x.summary, ...(x.question && x.options.length >= 2 ? { question: x.question, options: x.options } : {}) }));
     for (const r of refused) dropped.push(`${r.op}: ${r.reason}`.slice(0, 60));

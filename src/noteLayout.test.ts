@@ -32,3 +32,4 @@ describe("the number next to the arrangement word (real note, 2026-11-29)", () =
     expect(layoutAsk("三張並排")).toEqual({ columns: 3 });
   });
 });
+

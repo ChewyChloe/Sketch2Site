@@ -49,7 +49,7 @@ describe("Logo.dev", () => {
 });
 
 describe("OpenAI Images", () => {
-  const req = ImageRequestSchema.parse({ requestId: crypto.randomUUID(), prompt: "a calm cafe counter in morning light", size: "1536x1024", quality: "medium", confirmedUsd: 0.075 });
+  const req = ImageRequestSchema.parse({ requestId: crypto.randomUUID(), prompt: "a calm cafe counter in morning light", size: "1536x1024", quality: "medium", confirmedUsd: 0.05 });
   it("is off unless enabled and its pricing reviewed, and only for listed models", () => {
     expect(imageSourceConfig({}).images).toBeUndefined();
     expect(imageSourceConfig({ SKETCH_AI_IMAGES_ENABLED: "true" }).images).toBeUndefined();
@@ -57,7 +57,7 @@ describe("OpenAI Images", () => {
     expect(imageSourceConfig({ SKETCH_AI_IMAGES_ENABLED: "true", SKETCH_IMAGE_PRICING_REVIEWED: "true" }).images).toEqual({ model: "gpt-image-2" });
   });
   it("the estimate the owner confirms covers the reserve; one request, no retry, refusal reported", async () => {
-    expect(imageReserveUsd(req)).toBe(0.075);
+    expect(imageReserveUsd(req)).toBe(0.05);
     expect(ImageRequestSchema.safeParse({ ...req, confirmedUsd: 0.5 }).success).toBe(false);
     let calls = 0, sent: Record<string, unknown> = {};
     const ok = (async (_u: string, init?: RequestInit) => { calls++; sent = JSON.parse(String(init!.body)); return reply({ data: [{ b64_json: "/9j/4AAQSkZJRg==" }], usage: { input_tokens: 60, output_tokens: 1500 } }); }) as unknown as typeof fetch;

@@ -427,7 +427,8 @@ export default function App() {
             const licensed = pics.placed.size - pics.own;
             const done = [pics.own ? `${pics.own} 張你上傳的照片（請確認放對）` : "", licensed ? `${licensed} 張授權圖片（CC0／公有領域）` : ""].filter(Boolean).join("、");
             const left = pics.stopped === "LIMIT" ? "圖庫暫時限制查詢，其餘的圖片框先留著" : pics.none ? `${pics.none} 個圖片框沒找到合適的圖，可以上傳、按「找圖片」或用 AI 生成` : "";
-            setPictureNote([done && "放入了 " + done, left].filter(Boolean).join("；"));
+            const mine = pics.needOwn ? `${pics.needOwn} 個圖片框要放你自己的照片（店面、商品、人或作品），目前還是範例圖` : "";
+            setPictureNote([done && "放入了 " + done, left, mine].filter(Boolean).join("；"));
             if (pics.placed.size) result = { ...got, filledDraft: pics.draft, page: pageWithPictures(got.page, pics.placed, pics.draft.metadata.assetCredits ?? {}) };
           }
         } catch (e) {

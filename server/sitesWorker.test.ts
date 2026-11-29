@@ -526,7 +526,7 @@ describe('AI edits and reference reading on Sites (mock only)', () => {
   const find = (n: { id: string; type: string; children?: unknown[] }): string | undefined => n.type === 'heading' ? n.id : (n.children as typeof n[] | undefined)?.map(find).find(Boolean);
   const heading = page.sections.map((x) => find(x as never)).find(Boolean)!;
   const asks: Record<string, unknown>[] = [];
-  const rewriteSections = vi.fn(async (ask: unknown) => { asks.push(ask as Record<string, unknown>); return { inputTokens: 3000, outputTokens: 400, cachedInputTokens: 0, reasoningTokens: 0, answer: { requirements: [{ n: 1, kind: 'text', detail: '換標題', targets: [] }], ops: [], notes: [{ n: 1, summary: '看不懂', question: '要改成什麼？', options: ['更短', '更溫暖'] }] } }; });
+  const rewriteSections = vi.fn(async (ask: unknown) => { asks.push(ask as Record<string, unknown>); return { inputTokens: 3000, outputTokens: 400, cachedInputTokens: 0, reasoningTokens: 0, answer: { requirements: [{ n: 1, kind: 'text', detail: '換標題', targets: [], already: false }], ops: [], notes: [{ n: 1, summary: '看不懂', question: '要改成什麼？', options: ['更短', '更溫暖'] }] } }; });
   const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), rewriteSections }));
   const token = (await (await s.status()).json()).csrfToken;
   const call = (body: unknown) => api(s.req('/api/generation/rewrite', { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token }, body: JSON.stringify(body) }), s.env);
@@ -560,7 +560,7 @@ describe('picture sources on Sites (mock only)', () => {
   const s = await setup();
   const token = (await (await s.status()).json()).csrfToken;
   const post = (path: string, body: unknown) => s.api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token }, body: JSON.stringify(body) }), s.env);
-  const r = await post('/api/generation/assets/image', { requestId: crypto.randomUUID(), prompt: 'a calm cafe counter in morning light', size: '1024x1024', quality: 'low', confirmedUsd: 0.008 });
+  const r = await post('/api/generation/assets/image', { requestId: crypto.randomUUID(), prompt: 'a calm cafe counter in morning light', size: '1024x1024', quality: 'low', confirmedUsd: 0.011 });
   expect(r.status).toBe(503);
   expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
   Object.assign(s.env, { LOGO_DEV_PUBLISHABLE_KEY: 'pk_publishable123', LOGO_DEV_SECRET_KEY: 'sk_secret_test' });

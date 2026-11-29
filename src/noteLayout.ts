@@ -45,10 +45,12 @@ export function pinLayout(section: PageNode, ask: { columns?: number }): LayoutP
 
 /** What the rendered section must show for a note to count as done. */
 // larger: pictures that must be drawn larger than before; moving: elements that must carry a motion.
-export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[] };
-/** Drawn widths of the elements a check will compare (taken before applying). */
+// roomier: elements whose space above and below must grow.
+export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[]; roomier?: string[] };
+const padTop = (root: ParentNode, id: string) => { const el = root.querySelector<HTMLElement>(`[data-page-id="${id}"]`); return el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0; };
+/** Drawn widths of the elements a check will compare (taken before applying); "pad:<id>" keys hold the space above. */
 export function drawnWidths(root: ParentNode, ids: string[]) {
-  return Object.fromEntries(ids.map((id) => [id, root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0]));
+  return Object.fromEntries(ids.map((id) => id.startsWith("pad:") ? [id, padTop(root, id.slice(4))] : [id, root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0]));
 }
 
 /** A section's drawn form, to tell whether applying changed anything on screen. */
@@ -75,6 +77,7 @@ export function verifyRendered(root: ParentNode, expects: RenderExpect[], before
       const grew = x.larger.filter((id) => (root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0) > (widths[id] ?? Infinity) * 1.05);
       if (grew.length < x.larger.length) failed.push({ n: x.n, reason: "圖片在畫面上沒有變大" });
     }
+    if (x.roomier?.length && !x.roomier.every((id) => padTop(root, id) > (widths["pad:" + id] ?? Infinity) + 4)) failed.push({ n: x.n, reason: "上下留白在畫面上沒有變多" });
     // An entrance motion the edit can add (a theme's own picture reveal does not count).
     if (x.moving?.length && !x.moving.every((id) => /\b(fade-in|slide-up|scale-in|blur-in|stagger-reveal)\b/.test(root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.dataset.effects ?? "")))
       failed.push({ n: x.n, reason: "動畫沒有加到每一個項目" });

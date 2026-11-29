@@ -474,6 +474,7 @@ export function BriefPanel({
         }}
         aiReady={aiReady}
         saved={draft.metadata.inspirationBoard}
+        words={draft.metadata.name}
         onBoard={onInspirationBoard}
         hints={brief.inspiration}
         onHints={(inspiration) => setBrief((b) => ({ ...b, inspiration }))}

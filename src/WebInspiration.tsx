@@ -50,7 +50,7 @@ export function describeHints(h: InspirationHints) {
 }
 const crawlable = designSources.filter((s) => s.access === "crawl" && s.kind !== "article");
 
-export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard }: {
+export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard, words: siteWords }: {
   query: InspirationQuery;
   aiReady: boolean;
   hints?: InspirationHints;
@@ -58,6 +58,8 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   /** The board kept with the project (screenshots in the study store). */
   saved?: InspirationBoard;
   onBoard?(board: InspirationBoard | undefined): void;
+  /** The site's own words (name, note) for finding cases in the right category. */
+  words?: string;
 }) {
   const [step, setStep] = useState<"" | "discover" | "search" | "capture" | "analyse">("");
   const [note, setNote] = useState("");
@@ -185,7 +187,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   const discover = async () => {
     setNote(""); setStep("discover");
     try {
-      const words = [query.purpose, query.mood].filter(Boolean).join(" ").slice(0, 60) || "website";
+      const words = [siteWords, query.purpose, query.mood, query.note].filter(Boolean).join(" ").slice(0, 60) || "website";
       const d = await freePost<Discovery>("/api/generation/inspiration/discover", { words, sources: galleries }, await freeToken());
       setDiscovered(d);
       setPicked(d.cases.filter((x) => x.originalUrl).slice(0, 3).map((x) => x.caseUrl));

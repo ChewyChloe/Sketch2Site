@@ -40,9 +40,12 @@ export const generationCodes = [
   "DUPLICATE",
   "UNAVAILABLE",
   "STALE",
+  // Too many requests in the last minute; nothing was sent to the AI and nothing was charged.
+  "RATE",
 ] as const;
 export type GenerationCode = (typeof generationCodes)[number];
 export const generationMessages: Record<GenerationCode, string> = {
+  RATE: "AI 一分鐘內收到太多要求，請稍等再試",
   NOT_CONFIGURED: "現在用不了 AI，可以先用智慧排版",
   INVALID_INPUT: "這份草稿還不能生成，請檢查按鈕連結和內容",
   INVALID_OUTPUT: "生成結果未通過內容、布局或動畫檢查，已保留原本的版本。請檢查草稿設定，也可以改用「智慧排版」。",

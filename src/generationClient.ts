@@ -1,3 +1,4 @@
+import type { CandidateResult } from "./demo";
 import {generationProtocol} from './generationProtocol';
 import {CanvasSchema} from "./spec";
 import {
@@ -14,7 +15,8 @@ import { buildProposals } from "./proposals";
 export async function requestGeneration(
   canvasSpec: CanvasSpec,
   signal: AbortSignal,
-) {
+  rateWaited = false,
+): Promise<CandidateResult> {
   if (import.meta.env.VITE_SITES_FRONTEND_ONLY === "true")
     throw new GenerationError("NOT_CONFIGURED");
   canvasSpec=CanvasSchema.parse(structuredClone(canvasSpec)); // Snapshot before asynchronous status fetch.
@@ -63,6 +65,13 @@ export async function requestGeneration(
     data = await response.json();
   } catch {
     throw new GenerationError("INVALID_OUTPUT");
+  }
+  if (!response.ok && (data as { code?: unknown })?.code === "RATE" && !rateWaited) {
+    // Too many requests this minute (e.g. a multi-page site): the server sent nothing to the AI.
+    // Wait the time it names (at most a minute) and send this page once more; never more than once.
+    const wait = Math.min(60000, Math.max(1000, Number((data as { retryAfterMs?: unknown }).retryAfterMs) || 30000));
+    await new Promise((r, j) => { const t = setTimeout(r, wait); signal?.addEventListener("abort", () => { clearTimeout(t); j(new GenerationError("UNAVAILABLE")); }, { once: true }); });
+    return requestGeneration(canvasSpec, signal, true);
   }
   if (!response.ok) {
     const code = (data as { code?: unknown })?.code;

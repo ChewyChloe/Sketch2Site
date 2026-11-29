@@ -93,6 +93,12 @@ export function createGenerationServer(options: Options = {}) {
   };
   const failure = (res: ServerResponse, status: number, code: GenerationCode) =>
     json(res, status, { code });
+  // The per-minute limit only: nothing was sent to the AI; the client may send it again after this wait.
+  const tooSoon = (res: ServerResponse) => {
+    const wait = Math.max(1, Math.ceil(((arrivals[0] ?? Date.now()) + 60000 - Date.now()) / 1000));
+    res.setHeader("Retry-After", String(wait));
+    return json(res, 429, { code: "RATE", retryAfterMs: wait * 1000 });
+  };
   const server = createServer(async (req, res) => {
     const host = req.headers.host ?? "",
       origin = req.headers.origin,
@@ -207,7 +213,8 @@ export function createGenerationServer(options: Options = {}) {
       if (active >= 1) return failure(res, 429, "BUSY");
       const now = Date.now();
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
-      if (arrivals.length >= (options.maxPerMinute ?? 3) || calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25)) return failure(res, 429, "LIMIT");
+      if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
+      if (calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25)) return failure(res, 429, "LIMIT");
       arrivals.push(now); calls++; reserved += reserve; used.add(requestId); active++;
       const started = Date.now(), controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -373,7 +380,8 @@ export function createGenerationServer(options: Options = {}) {
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
       // Low-detail pictures (up to five) plus the rules: reserve generously.
       const reserve = ((3000 + 1000 * input.images.length) * (options.inputRate ?? 2)) / 1e6 + (1024 * (options.outputRate ?? 8)) / 1e6;
-      if (arrivals.length >= (options.maxPerMinute ?? 3) || calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
+      if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
+      if (calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
         return failure(res, 429, "LIMIT");
       arrivals.push(now);
       calls++;
@@ -429,7 +437,8 @@ export function createGenerationServer(options: Options = {}) {
       const now = Date.now();
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
       const reserve = ((Buffer.byteLength(JSON.stringify(ask)) + 3000) * (options.inputRate ?? 2)) / 1e6 + (8000 * (options.outputRate ?? 8)) / 1e6;
-      if (arrivals.length >= (options.maxPerMinute ?? 3) || calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
+      if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
+      if (calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
         return failure(res, 429, "LIMIT");
       arrivals.push(now);
       calls++;
@@ -489,7 +498,8 @@ export function createGenerationServer(options: Options = {}) {
       const now = Date.now();
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
       const reserve = ((Buffer.byteLength(JSON.stringify(copy)) + 2000) * (options.inputRate ?? 2)) / 1e6 + (1024 * (options.outputRate ?? 8)) / 1e6;
-      if (arrivals.length >= (options.maxPerMinute ?? 3) || calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
+      if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
+      if (calls >= (options.maxCalls ?? 5) || reserved + reserve > (options.budgetUsd ?? 0.25))
         return failure(res, 429, "LIMIT");
       arrivals.push(now);
       calls++;
@@ -552,8 +562,8 @@ export function createGenerationServer(options: Options = {}) {
     const reserve =
       (inputBound * (options.inputRate ?? 2)) / 1e6 +
       (4096 * (options.outputRate ?? 8)) / 1e6;
+    if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
     if (
-      arrivals.length >= (options.maxPerMinute ?? 3) ||
       calls >= (options.maxCalls ?? 5) ||
       reserved + reserve > (options.budgetUsd ?? 0.25) ||
       reserve > 0.1

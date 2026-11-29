@@ -268,7 +268,11 @@ it("requires explicit price review, keeps model configuration server-side, and e
     outputRate: 1.6,
   });
   await api.post(request());
-  expect((await (await api.post(request())).json()).code).toBe("LIMIT");
+  // The per-minute limit says so and when to come back; nothing reached the provider.
+  const r = await api.post(request());
+  expect(r.status).toBe(429);
+  expect(r.headers.get("retry-after")).toMatch(/^\d+$/);
+  expect(await r.json()).toMatchObject({ code: "RATE", retryAfterMs: expect.any(Number) });
 });
 it("sanitizes arbitrary upstream errors instead of reflecting private paths or keys", async () => {
   const api = await setup({

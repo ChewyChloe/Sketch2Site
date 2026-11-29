@@ -7,9 +7,10 @@ import { execFileSync, spawn } from "node:child_process";
 const [site, step, ...args] = process.argv.slice(2);
 const root = new URL("../../", import.meta.url).pathname;
 const names = { A: "A-cafe", B: "B-portfolio", C: "C-club" };
-const outDir = `${root}outputs/acceptance-ai/${site}/`;
+const round = process.env.ACCEPT_ROUND === "r2" ? "acceptance-r2" : "acceptance-ai";
+const outDir = `${root}outputs/${round}/${site}/`;
 mkdirSync(outDir, { recursive: true });
-const profile = `${process.env.ACCEPT_PROFILES ?? "/tmp/sketch-accept-profiles"}/${site}`;
+const profile = `${process.env.ACCEPT_PROFILES ?? (round === "acceptance-r2" ? "/tmp/sketch-accept-r2" : "/tmp/sketch-accept-profiles")}/${site}`;
 const width = Number(process.env.ACCEPT_WIDTH ?? 1440), height = Number(process.env.ACCEPT_HEIGHT ?? 900);
 // This Chromium build crashes on a second download when the profile remembers the first one.
 for (const f of ["History", "History-journal"]) rmSync(`${profile}/Default/${f}`, { force: true });
@@ -77,7 +78,7 @@ const open = async (mode) => {
 const S = {
   // Put the hand-built draft into this profile's storage (and the seeded taste for B).
   async load() {
-    const draft = JSON.parse(readFileSync(`${root}outputs/acceptance-ai/drafts/${names[site]}.json`, "utf8"));
+    const draft = JSON.parse(readFileSync(`${root}outputs/${round}/drafts/${names[site]}.json`, "utf8"));
     await page.goto("http://127.0.0.1:5173/?draft");
     await ready();
     await page.evaluate(async (d) => {
@@ -93,7 +94,7 @@ const S = {
   // The draft, every page.
   async draftshots(prefix = "01-draft") {
     await page.goto("http://127.0.0.1:5173/?draft"); await ready();
-    const pages = JSON.parse(readFileSync(`${root}outputs/acceptance-ai/drafts/${names[site]}.json`, "utf8")).metadata.pages ?? [{ name: "首頁" }];
+    const pages = JSON.parse(readFileSync(`${root}outputs/${round}/drafts/${names[site]}.json`, "utf8")).metadata.pages ?? [{ name: "首頁" }];
     const n = pages.length;
     for (let i = 0; i < n; i++) {
       await page.getByRole("tab", { name: pages[i].name, exact: true }).click();
@@ -157,6 +158,77 @@ const S = {
         console.log("proposal status:", (await page.getByRole("status").allTextContents()).join(" | ").slice(0, 300));
       } else console.log("no proposals shown");
     }
+  },
+  // 上網找靈感: find cases on design galleries (free), capture args[0] of them (free) and, with "ai",
+  // analyse the screenshots with the AI (one paid call). Galleries as args[2] (comma list).
+  async inspire() {
+    const count = Number(args[0] ?? 3), withAi = args[1] === "ai";
+    await open();
+    await page.getByRole("button", { name: /^描述網站/ }).click();
+    const panel = page.getByRole("dialog", { name: "描述你的網站" });
+    const web = panel.getByRole("region", { name: "上網找靈感" });
+    await web.scrollIntoViewIfNeeded();
+    const chips = web.getByRole("group", { name: "設計網站" }).getByRole("button");
+    if (args[2]) for (const c of await chips.all()) { const name = (await c.textContent()).trim(); const want = args[2].split(",").some((g) => name.toLowerCase().includes(g.toLowerCase())); if ((await c.getAttribute("aria-pressed")) === "true" !== want) await c.click(); }
+    await web.getByRole("button", { name: /^(找案例|再找一次)$/ }).click();
+    await web.getByRole("list", { name: "各設計網站的情況" }).waitFor({ timeout: 120000 });
+    console.log("galleries:", (await web.getByRole("list", { name: "各設計網站的情況" }).innerText()).replace(/\s+/g, " "));
+    const found = web.getByRole("list", { name: "找到的案例" }).locator(":scope > li");
+    console.log("found:", await found.count(), (await found.allInnerTexts()).slice(0, 8).map((t) => t.replace(/\s+/g, " ")).join(" | "));
+    // Keep the first `count` cases whose original site this sandbox can reach (its network allowlist
+    // blocks most hosts; the product itself has no such list). Reachability is checked from Node.
+    const boxes = found.locator("input[type=checkbox]");
+    let kept = 0;
+    const reach = async (host) => { try { const r = await fetch(`https://${host}/robots.txt`, { signal: AbortSignal.timeout(8000) }); return r.status < 500; } catch { return false; } };
+    for (let i = 0; i < await boxes.count(); i++) {
+      const li = found.nth(i), text = await li.innerText(), host = (await li.getByRole("link").nth(1).textContent().catch(() => "")) ?? "";
+      const ok = !text.includes("沒有原始網址") && kept < count && host && await reach(host.trim());
+      if (!ok && host) console.log("skip (not reachable from this sandbox):", host);
+      const on = await boxes.nth(i).isChecked(); if (ok) kept++;
+      if (on !== !!ok) await boxes.nth(i).click();
+    }
+    await web.screenshot({ path: `${outDir}inspire-found.png` });
+    await web.getByRole("button", { name: withAi ? /擷取並用 AI 分析/ : /擷取畫面並量測/ }).click();
+    await web.getByRole("list", { name: "靈感板" }).waitFor({ timeout: 300000 });
+    await page.waitForTimeout(1500);
+    const board = web.getByRole("list", { name: "靈感板" }).locator(":scope > li");
+    console.log("board:", await board.count(), (await board.allInnerTexts()).map((t) => t.replace(/\s+/g, " ").slice(0, 260)).join(" || "));
+    console.log("learned:", (await web.getByRole("status").allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 400));
+    for (let i = 0; i < await board.count(); i++) await board.nth(i).screenshot({ path: `${outDir}inspire-case-${i + 1}.png` }).catch(() => {});
+    await web.screenshot({ path: `${outDir}inspire-board.png` }).catch(() => {});
+    await page.keyboard.press("Escape");
+  },
+  // 找圖片 on the draft frame whose alt is args[0]: AI 生成 with prompt args[1] (one picture, after the
+  // estimate is confirmed), or a Logo.dev logo for domain args[1] when args[2] is "logo".
+  async picture() {
+    const [alt, what, kind] = args;
+    await open();
+    const frameNode = page.locator('[data-testid="canvas-node"].image').filter({ has: page.locator(`[aria-label^="${alt}"], img[alt="${alt}"]`) }).first();
+    await frameNode.scrollIntoViewIfNeeded();
+    await frameNode.click();
+    await page.getByRole("button", { name: /^(找圖片|換圖片)$/ }).click();
+    const picker = page.getByRole("dialog", { name: "找圖片" });
+    if (kind === "logo") {
+      await picker.getByRole("tab", { name: "品牌標誌" }).click();
+      await picker.getByLabel(/品牌名稱或網域|品牌網域/).fill(what);
+      await picker.getByRole("button", { name: "查詢" }).click();
+      await page.waitForTimeout(3000);
+      await picker.screenshot({ path: `${outDir}picker-logo.png` });
+      await picker.getByRole("button", { name: /使用 .* 的標誌/ }).first().click();
+    } else {
+      await picker.getByRole("tab", { name: "AI 生成" }).click();
+      await picker.getByLabel("想要的畫面").fill(what);
+      await picker.getByRole("button", { name: "生成一張" }).click();
+      await picker.screenshot({ path: `${outDir}picker-ai-confirm.png` });
+      console.log("confirm:", (await picker.getByRole("group", { name: "確認費用" }).innerText()).replace(/\s+/g, " "));
+      await picker.getByRole("button", { name: "確認生成" }).click();
+      await picker.waitFor({ state: "hidden", timeout: 180000 }).catch(async () => console.log("picker note:", await picker.innerText()));
+    }
+    await page.waitForTimeout(1500);
+    console.log("status:", (await page.getByRole("status").allTextContents()).join(" | ").slice(0, 300));
+    await frameNode.scrollIntoViewIfNeeded();
+    await page.getByTestId("canvas").screenshot({ path: `${outDir}picture-${kind === "logo" ? "logo" : "ai"}.png` });
+    await page.keyboard.press("Control+s").catch(() => {});
   },
   // The saved site and draft, as JSON (for checking and for replaying without new AI calls).
   async dump() {
@@ -497,7 +569,7 @@ const S = {
     const items = page.getByRole("list", { name: "版本時間軸" }).getByRole("listitem");
     await items.first().waitFor();
     const n = await items.count();
-    for (let i = 0; i < n; i++) console.log(i, (await items.nth(i).innerText()).replace(/\s+/g, " ").slice(0, 120));
+    for (let i = 0; i < n; i++) console.log(i, (await items.nth(i).innerText()).replace(/\s+/g, " ").slice(-60));
     await page.waitForTimeout(800);
     await shot(args[1] ?? "versions");
     if (args[0] !== undefined && args[0] !== "") {

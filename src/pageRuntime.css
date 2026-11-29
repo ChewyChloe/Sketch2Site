@@ -1776,6 +1776,11 @@
     max-inline-size: none !important;
     padding-inline: 0 !important;
   }
+  /* Full bleed takes the pictures to the edge; headings and text keep the page's side margin
+     (2026-12-01: a heading sat flush against the edge after 「圖片放大」). */
+  .page-section[data-section-bleed] > .page-container > .page-node:not([data-section-arrangement]):not(:has([data-section-arrangement])) {
+    padding-inline: clamp(20px, 4cqi, 48px) !important;
+  }
   [data-section-arrangement] {
     display: grid !important;
     grid-template-columns: repeat(var(--section-columns), minmax(0, 1fr)) !important;

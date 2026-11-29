@@ -107,8 +107,16 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
       const brief = { ...ai[n.id]!.brief!, ratio: frameRatio(n.width, n.height) };
       try {
         const q = pictureQuery(brief)!;
-        const answer = await post<{ pictures?: FoundPicture[] }>("/api/generation/assets/search", { ...q, look: [...new Set([...q.look, ...look])].slice(0, 6) }, csrf!, signal);
-        const pick = (answer.pictures ?? []).find((p) => !used.has(p.id));
+        // The brief's full words first; when nothing fits, its first three, then first two words
+        // (Openverse matches long phrases poorly). Free requests, paced by the server; a limit stops it.
+        const words = q.query.split(" ");
+        const tries = [...new Set([q.query, words.slice(0, 3).join(" "), words.slice(0, 2).join(" ")])].filter((w) => w.length >= 2);
+        let pick: FoundPicture | undefined;
+        for (const query of tries) {
+          const answer = await post<{ pictures?: FoundPicture[] }>("/api/generation/assets/search", { ...q, query, look: [...new Set([...q.look, ...look])].slice(0, 6) }, csrf!, signal);
+          pick = (answer.pictures ?? []).find((p) => !used.has(p.id));
+          if (pick) break;
+        }
         if (!pick) { none++; continue; }
         used.add(pick.id);
         const got = await takePicture(pick.id, signal, csrf!);
@@ -120,10 +128,12 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
       }
     }
   }
-  if (!placed.size) return { draft, placed, none, own, stopped };
+  // Frames that must show the author's own photo and got none (no unused upload): still to do.
+  const needOwn = empty.filter((n) => ai[n.id]?.brief?.mustBeReal && !placed.has(n.id)).length;
+  if (!placed.size) return { draft, placed, none, own, needOwn, stopped };
   return {
     draft: { ...draft, nodes: draft.nodes.map((n) => (placed.has(n.id) ? { ...n, assetId: placed.get(n.id)! } : n)), metadata: { ...draft.metadata, assetCredits: { ...(draft.metadata.assetCredits ?? {}), ...credits } } } as CanvasSpec,
-    placed, none, own, stopped,
+    placed, none, own, needOwn, stopped,
   };
 }
 

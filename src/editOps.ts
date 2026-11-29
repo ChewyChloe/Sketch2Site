@@ -23,6 +23,8 @@ export const EditOpSchema = z.union([
   z.object({ op: z.literal("set_text_style"), n: note, ref, size: z.number().int().min(12).max(120).nullable(), color: hex.nullable(), bold: z.boolean().nullable(), italic: z.boolean().nullable(), font: z.enum(fontIds).nullable(), align: z.enum(["start", "center", "end"]).nullable() }).strict(),
   z.object({ op: z.literal("set_image"), n: note, ref, image: picture, alt: z.string().max(120).nullable() }).strict(),
   z.object({ op: z.literal("set_columns"), n: note, ref, columns: z.number().int().min(1).max(3) }).strict(),
+  // Pictures larger or smaller on the page, keeping how many share a row and each frame's shape.
+  z.object({ op: z.literal("set_image_size"), n: note, ref, size: z.enum(["larger", "smaller"]) }).strict(),
   z.object({ op: z.literal("set_style"), n: note, ref, gap: gap.nullable(), padding: gap.nullable(), align: z.enum(["start", "center", "end"]).nullable(), tone: z.enum(["plain", "soft", "accent"]).nullable(), width: z.enum(["full", "content", "narrow"]).nullable() }).strict(),
   z.object({ op: z.literal("set_motion"), n: note, ref, motion: z.enum(rewriteMotions).nullable(), order: z.enum(["together", "one_by_one"]) }).strict(),
   z.object({ op: z.literal("add"), n: note, parent: ref, after: ref.nullable(), type: z.enum(["heading", "paragraph", "button", "image"]), content: words(200), level: z.number().int().min(1).max(3).nullable(), image: picture.nullable(), link: z.string().max(12).nullable() }).strict(),
@@ -32,7 +34,23 @@ export const EditOpSchema = z.union([
 export type EditOp = z.infer<typeof EditOpSchema>;
 /** What a note asks for, one item per change, as the model understood it; each is checked after applying. */
 export const requirementKinds = ["text", "text_size", "text_color", "text_style", "image", "image_size", "columns", "spacing", "motion", "add", "remove", "move", "other"] as const;
-export const RequirementSchema = z.object({ n: note, kind: z.enum(requirementKinds), detail: words(60), targets: z.array(ref).max(24) }).strict();
+// already: the page already does this (no operation needed), so it is not reported as left undone.
+export const RequirementSchema = z.object({ n: note, kind: z.enum(requirementKinds), detail: words(60), targets: z.array(ref).max(24), already: z.boolean() }).strict();
+/** Which operations can satisfy each kind of requirement. */
+const opsFor: Record<(typeof requirementKinds)[number], string[]> = {
+  text: ["set_text"], text_size: ["set_text_style"], text_color: ["set_text_style"], text_style: ["set_text_style"], image: ["set_image"],
+  image_size: ["set_image_size", "set_columns"], columns: ["set_columns"], spacing: ["set_style"], motion: ["set_motion"], add: ["add"], remove: ["remove"], move: ["move"], other: [],
+};
+/**
+ * Requirements the answer lists but does nothing about (no operation of a fitting kind for that note,
+ * applied or not, and not marked as already true): reported to the owner as not done, never dropped.
+ */
+/** A request to change by an amount (more room, bigger, smaller) is never already done. */
+export const relativeAsk = /(增加|加大|加寬|更多|多一點|多一些|放大|大一點|大一些|更大|縮小|小一點|小一些|更小|減少|拉開|寬鬆|more|larger|bigger|smaller|increase|decrease)/i;
+export function unmetRequirements(answer: EditAnswer, applied: { n: number; op: string }[]): Requirement[] {
+  const asked = new Set(answer.notes.filter((x) => x.question).map((x) => x.n));
+  return answer.requirements.filter((r) => !(r.already && !relativeAsk.test(r.detail)) && !asked.has(r.n) && r.kind !== "other" && !applied.some((a) => a.n === r.n && opsFor[r.kind].includes(a.op)));
+}
 export type Requirement = z.infer<typeof RequirementSchema>;
 export const EditAnswerSchema = z.object({
   requirements: z.array(RequirementSchema).max(40),
@@ -95,7 +113,7 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
     const targetRef = "ref" in op ? op.ref : op.parent;
     const id = idOf(targetRef);
     if (!id) { refuse("不在這一區"); continue; }
-    const layoutOp = op.op === "set_columns" || op.op === "set_style" || op.op === "set_motion";
+    const layoutOp = op.op === "set_columns" || op.op === "set_style" || op.op === "set_motion" || op.op === "set_image_size";
     if (scope.nodeIds?.length && !within(new Set(scope.nodeIds), byId, id, layoutOp || op.op === "add")) { refuse("超出選取範圍"); continue; }
     const { node, parent } = byId.get(id)!;
     const lock = originals.get(scope.sectionId)!.lock;
@@ -139,6 +157,42 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
           root.sectionLayout = { ...root.sectionLayout!, arrangement: op.columns === 1 ? { mode: "stack", gap: "gap" in arrangement ? arrangement.gap : "medium" } : { mode: "grid", columns: op.columns as 2 | 3, gap: "gap" in arrangement ? arrangement.gap : "medium", mobile: "stack" } };
         break;
       }
+      case "set_image_size": {
+        if (lock?.layout) { refuse("這一區的排版已鎖定"); continue; }
+        // The pictures concerned: the image itself, or the images inside the grid / box named.
+        const pics: PageNode[] = [];
+        (function walk(n: PageNode) { if (n.type === "image") pics.push(n); n.children?.forEach(walk); })(node);
+        if (!pics.length) { refuse("這裡沒有圖片"); continue; }
+        const grid = node.type === "grid" ? node : node.type === "image" && parent?.type === "grid" ? parent : undefined;
+        // The content area that holds them: its width decides how large a row of pictures can be.
+        let box: PageNode | undefined = grid ?? parent;
+        for (let cur = box; cur; cur = byId.get(cur.id)?.parent) if (cur.type === "container") { box = cur; break; }
+        // A section laid out from the draft draws the row from its arrangement: its gap and width
+        // are the ones that show (2026-11-30: changing only the grid's gap changed nothing on screen).
+        const arranged = grid && root.sectionLayout?.arrangement && layoutHost(root).id === grid.id ? root.sectionLayout : undefined;
+        if (op.size === "larger" && arranged) {
+          const a = arranged.arrangement!;
+          // A tighter gap alone grows a three-up row by about 5% (40 → 12 px), too little to see, so
+          // the row also spans the page; a row that already does needs fewer per row to grow.
+          const tighter = "gap" in a && a.gap !== "small";
+          if (tighter || !arranged.fullBleed) { root.sectionLayout = { ...arranged, fullBleed: true, arrangement: (tighter ? { ...a, gap: "small" } : a) as typeof a }; break; }
+          refuse("圖片已經是這個排列下最大的了；要更大需要減少每排的張數"); continue;
+        }
+        if (op.size === "larger") {
+          let grew = false;
+          if (grid && grid.children!.length > 1 && (grid.style?.gap ?? "medium") !== "small" && grid.style?.gap !== "none") { grid.style = { ...grid.style, gap: "small" }; grew = true; }
+          if (box && box.style?.width !== "full") { box.style = { ...box.style, width: box.style?.width === "narrow" ? "content" : "full" }; grew = true; }
+          // A single picture (not in a shared row) grows its drawn frame, keeping the shape.
+          if (!grid && pics.length === 1 && pics[0].frame) { const f = pics[0].frame; const k = Math.min(1.3, 1400 / f.w); if (k > 1.02) { pics[0].frame = { w: Math.round(f.w * k), h: Math.round(f.h * k) }; grew = true; } }
+          if (!grew) { refuse("圖片已經是這個排列下最大的了；要更大需要減少每排的張數"); continue; }
+        } else {
+          let shrank = false;
+          if (box && box.style?.width !== "narrow") { box.style = { ...box.style, width: box.style?.width === "full" ? "content" : "narrow" }; shrank = true; }
+          if (!grid && pics.length === 1 && pics[0].frame) { const f = pics[0].frame; pics[0].frame = { w: Math.max(8, Math.round(f.w * 0.8)), h: Math.max(8, Math.round(f.h * 0.8)) }; shrank = true; }
+          if (!shrank) { refuse("圖片已經是最小的寬度"); continue; }
+        }
+        break;
+      }
       case "set_style": {
         const style = { ...node.style };
         if (op.gap !== null) style.gap = op.gap;
@@ -146,6 +200,13 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
         if (op.align !== null) style.align = op.align;
         if (op.tone !== null) style.tone = op.tone;
         if (op.width !== null) style.width = op.width;
+        // "More room" on a section already at the largest step: real pixels above the theme's
+        // largest (about 104-120 px), in steps, up to the limit; past it, said plainly.
+        if (op.padding === "large" && node.style?.padding === "large" && node.type === "section") {
+          const now = node.space?.padBlock;
+          if (now !== undefined && now >= 240) { refuse("上下留白已經是最大了"); continue; }
+          node.space = { ...node.space, padBlock: now === undefined ? 140 : Math.min(240, now + 36) };
+        }
         node.style = style;
         break;
       }

@@ -147,6 +147,8 @@ export async function processNotes(
         if (larger.length) o.expect.larger = [...new Set(larger)];
         const motionIds = reqs.filter((r) => r.kind === "motion").flatMap((r) => ids(r.targets).flatMap((id) => { const n = (function find(x: PageNode): PageNode | undefined { return x.id === id ? x : x.children?.map(find).find(Boolean); })(section!) ?? nodeOf(page, id); return n?.children?.length && /依序|一個一個|one/i.test(r.detail) ? n.children.map((c) => c.id) : [id]; }));
         if (motionIds.length) o.expect.moving = [...new Set(motionIds)];
+        // More room above and below: the section itself must show more space (a smaller ask is not checked here).
+        if (reqs.some((r) => r.kind === "spacing" && /(增加|加大|更多|多一點|多一些|拉開|寬鬆|more|increase)/i.test(r.detail) && /上下|上方|下方|區塊|留白|vertical/i.test(r.detail))) o.expect.roomier = [sectionId];
         if (refusedHere.length) o.summary += `；未套用：${refusedHere.join("、")}`;
         if (drawn) section = sizeTowardAsk(sectionOf(page, sectionId)!, section, o.note.text, drawn, fits);
         // An asked-for arrangement becomes the section's explicit layout (above the theme).
@@ -166,7 +168,10 @@ export async function processNotes(
           if (kept.reverted) o.summary += "；選取範圍外的元件保留原樣";
         }
         // Asked for and not changed: said, not claimed (size, colour, motion, arrangement).
-        const missing = unmet(o.note.text, changedAspects(sectionOf(page, sectionId)!, section));
+        let missing = unmet(o.note.text, changedAspects(sectionOf(page, sectionId)!, section));
+        // A motion that every asked-for item already had is said as such, not as "not done".
+        const had = (id: string) => (function find(x: PageNode): PageNode | undefined { return x.id === id ? x : x.children?.map(find).find(Boolean); })(sectionOf(page, sectionId)!)?.effects.some((e) => /^(fade-in|slide-up|scale-in|blur-in|stagger-reveal)$/.test(e.presetId));
+        if (missing.includes("motion") && o.expect.moving?.length && o.expect.moving.every(had)) { missing = missing.filter((a) => a !== "motion"); o.summary += "；動畫原本就有"; }
         if (missing.length) o.summary += `；但${missing.map((a) => aspectLabels[a]).join("、")}沒有改到`;
         const first = toAi.find((x) => sectionOf(page, x.note.nodeId)?.id === sectionId);
         if (first === o) o.patches = [{ operation: "replace-section", targetId: sectionId, payload: { section } }];

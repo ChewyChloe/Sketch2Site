@@ -101,7 +101,7 @@ it("applies explicit operations within the owner's selection and reports what it
     const gallery = input.site[1] as { ref: string; children: { ref: string; children?: { ref: string }[] }[] };
     const grid = gallery.children[1];
     return { ...usage, answer: {
-      requirements: [{ n: 1, kind: "columns", detail: "一排一張", targets: [grid.ref] }],
+      requirements: [{ n: 1, kind: "columns", detail: "一排一張", targets: [grid.ref], already: false }],
       ops: [
         { op: "set_columns", n: 1, ref: grid.ref, columns: 1 },
         // The heading was not selected: refused, never applied.

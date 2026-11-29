@@ -128,7 +128,7 @@ export const RewriteResponseSchema = z
     sections: z.array(PageNodeSchema).max(6),
     notes: z.array(z.object({ n: z.number().int(), summary: z.string().max(60), question: z.string().max(60).optional(), options: z.array(z.string().max(20)).min(2).max(4).optional() }).strict()).max(12),
     // What each note asked for, as the model listed it, and the operations trusted code refused.
-    requirements: z.array(z.object({ n: z.number().int(), kind: z.string().max(20), detail: z.string().max(80), targets: z.array(z.string().max(8)).max(24) }).strict()).max(40).optional(),
+    requirements: z.array(z.object({ n: z.number().int(), kind: z.string().max(20), detail: z.string().max(80), targets: z.array(z.string().max(8)).max(24), already: z.boolean().optional() }).strict()).max(40).optional(),
     refused: z.array(z.object({ n: z.number().int(), op: z.string().max(20), ref: z.string().max(8).optional(), reason: z.string().max(80) }).strict()).max(60).optional(),
   })
   .strict();

@@ -1253,7 +1253,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               const before = current.current.history.present;
               const stage = stageRef.current;
               const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId) : null]));
-              const widths = stage ? drawnWidths(stage, expects.flatMap((x) => x.larger ?? [])) : {};
+              const widths = stage ? drawnWidths(stage, expects.flatMap((x) => [...(x.larger ?? []), ...(x.roomier ?? []).map((id) => "pad:" + id)])) : {};
               if (!patch(patches, scope)) return false;
               const after = current.current.history.present;
               // Done only when the drawn page shows it: wait for the page to draw, then look.
