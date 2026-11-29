@@ -72,6 +72,7 @@ import { ProposalReview } from "./ProposalReview";
 import { ImagePicker } from "./ImagePicker";
 import { draftFingerprint } from "./siteSync";
 import { tasteOf } from "./taste";
+import { inspiredMotions } from "./inspirationArt";
 import { remoteUrlsOf } from "./assetRef";
 import { acceptSaved, decideProposal, keepProposals, reviewProposals } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
@@ -2817,6 +2818,7 @@ node ? (
                     <PageRenderer key={draftMotionTrial.key} input={draftMotionTrial.page}/>
                   </section>}
                   <AnimationLibrary
+                    inspired={inspiredMotions(spec.metadata.brief?.inspiration)}
                     onTry={node ? (id, controls) => {
                       try {
                         const effect = createMotion(id,node.id,controls);

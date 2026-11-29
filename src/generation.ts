@@ -1,4 +1,5 @@
 import { ArtPlanSchema } from "./artPlan";
+import { inspirationArt } from "./inspirationArt";
 import { referenceHints } from "./referenceStyle";
 import { requestedSectionLayout, sectionSourceIds, sectionLayoutIssue, withSectionOrder, type SectionLayout } from "./sectionLayout";
 import { columnsOf, freedomOf, pictureSide, responsiveLayout, splitRatio } from "./layoutIntent";
@@ -460,7 +461,10 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
   const typography = scoped && reference?.typeFamily && !canvas.constraints.some(value => value.startsWith("typography:"))
     ? reference.typeFamily : layout.typography;
   const explicitTheme = canvas.metadata.siteOverrides?.theme ?? moodThemes[brief?.mood ?? ""];
-  const principles = (reference?.principles ?? []).filter(principle =>
+  // The inspiration board (real sites studied) adds its principles and, after the owner's choices
+  // and a reference picture, its theme: so it takes effect without AI as well.
+  const board = inspirationArt(brief?.inspiration);
+  const principles = [...new Set([...(reference?.principles ?? []), ...board.principles])].slice(0, 5).filter(principle =>
     !scoped || !(explicitTheme || brand?.primary) || !["color-field", "soft-gradient", "high-contrast"].includes(principle),
   ).filter(principle =>
     !(brand?.headingFont || brand?.headingFontLatin) || principle !== "serif-display",
@@ -482,7 +486,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
       : {
           styles: "neutral",
           // An explicit mood choice decides the theme; then a reference picture's direction; then the plan.
-          theme: explicitTheme ?? reference?.direction ?? layout.theme,
+          theme: explicitTheme ?? reference?.direction ?? board.direction ?? layout.theme,
           ...(layout.concept ? { concept: layout.concept } : {}),
           ...(principles.length ? { art: { principles } } : {}),
           // The brand kit comes from the draft only, never from the model.

@@ -102,6 +102,7 @@ export function AnimationLibrary({
   filter = "",
   draft = false,
   onTry,
+  inspired = [],
 }: {
   selectedLabel?: string;
   compatibility(id: EffectId): string | null;
@@ -113,7 +114,8 @@ export function AnimationLibrary({
   draft?: boolean;
   /** Plays a motion on the selected element of the real site for a moment, without saving. */
   onTry?(id: EffectId, controls?: MotionControls): void;
-
+  /** Motions that do what the inspiration board's sites were seen doing (inspirationArt.ts). */
+  inspired?: { id: string; name: string; cue: string }[];
 }) {
   const [description,setDescription]=useState("");
   const [recommend,setRecommend]=useState(false);
@@ -194,6 +196,14 @@ export function AnimationLibrary({
             : "先點要加動畫的東西，再按「套用」，用電腦也能直接拖過去"}
         </p>
       </div>
+      {inspired.length > 0 && (
+        <div className="lib-inspired" role="group" aria-label="靈感板看到的動態">
+          <span>靈感板看到的動態</span>
+          {inspired.map((m) => { const why = compatibility(m.id as EffectId); return (
+            <button key={m.id} type="button" disabled={disabled || !!why} title={why ?? m.cue} onClick={() => onChoose(m.id as EffectId)}>{m.name}<small>{m.cue}</small></button>
+          ); })}
+        </div>
+      )}
       <div className="motion-library-filters">
         {!draft && <input type="search" aria-label="搜尋動畫" placeholder="搜尋：打字、彈跳、圖片、hover…" value={query} onChange={e=>setQuery(e.target.value)}/>}
         <label>描述想要的動畫<input value={description} maxLength={160} onChange={event=>setDescription(event.target.value)} /></label>

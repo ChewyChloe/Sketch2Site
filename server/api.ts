@@ -12,11 +12,12 @@ import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
 import { finishRewrite, prepareRewrite, type RewriteJob } from "./rewriteCore";
 import { imageRoutePaths, imageSourceRoute, type ImageSourceConfig } from "./imageRoutes";
+import type { Discovery, DiscoverySource } from "./caseDiscovery";
 import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from "./imageProviders";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
-import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema, type InspirationQuery } from "../src/inspiration";
+import { DiscoverRequestSchema, InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema, type InspirationQuery } from "../src/inspiration";
 import { captureAll, type Capture } from "./inspirationCapture";
 import { snapshotLimits, SnapshotSchemaPattern } from "../src/draftSnapshotRules";
 import { ReferenceRequestSchema, styleFromAnswer, type ReferenceRequest } from "../src/referenceStyle";
@@ -61,6 +62,8 @@ type Options = {
   searchCallUsd?: number;
   /** Screenshot of one public page for web inspiration (local: Playwright). */
   capture?: (url: string) => Promise<Capture>;
+  /** Case discovery on design galleries (free, no AI); the test server passes a stand-in. */
+  discover?: (words: string, sources: DiscoverySource[]) => Promise<Discovery>;
   /** Licensed pictures (Openverse, free, no key): search and download by id. */
   /** Unsplash, Logo.dev and OpenAI Images (imageRoutes.ts); keys stay here. */
   imageSources?: ImageSourceConfig;
@@ -157,7 +160,7 @@ export function createGenerationServer(options: Options = {}) {
         snapshot: true,
       });
     }
-    const extra = [...imageRoutePaths, "/api/generation/assets/image", "/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
+    const extra = [...imageRoutePaths, "/api/generation/assets/image", "/api/generation/inspiration/discover", "/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
     if ((req.url !== "/api/generation" && req.url !== "/api/generation/check" && req.url !== "/api/generation/copy" && req.url !== "/api/generation/rewrite" && req.url !== "/api/generation/reference" && !extra.includes(req.url ?? "")) || req.method !== "POST")
       return json(res, 404, { code: "UNAVAILABLE" });
     const id = req.headers.cookie?.match(
@@ -318,6 +321,14 @@ export function createGenerationServer(options: Options = {}) {
         const code = e instanceof PictureError ? e.code : "UNAVAILABLE";
         return failure(res, code === "THROTTLED" ? 429 : code === "INVALID" ? 400 : 502, code === "THROTTLED" ? "LIMIT" : code === "INVALID" ? "INVALID_INPUT" : "UNAVAILABLE");
       } finally { pictureActive--; }
+    }
+    // Step 1 without AI: cases from design galleries (robots.txt respected, cached, paced).
+    if (req.url === "/api/generation/inspiration/discover") {
+      const parsed = DiscoverRequestSchema.safeParse((() => { try { return JSON.parse(body); } catch { return null; } })());
+      if (!parsed.success) return failure(res, 400, "INVALID_INPUT");
+      if (!options.discover) return failure(res, 503, "NOT_CONFIGURED");
+      try { return json(res, 200, await options.discover(parsed.data.words, parsed.data.sources)); }
+      catch { return failure(res, 502, "UNAVAILABLE"); }
     }
     // Step 2 (free): screenshots of the found pages, robots.txt respected, nothing stored.
     if (req.url === "/api/generation/inspiration/capture") {

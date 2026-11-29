@@ -96,3 +96,43 @@ test("web inspiration: search, screenshots, board with evidence, principles and 
   await expect(again.getByRole("group", { name: "只參考 Roaster Two 的" }).getByRole("button", { name: "字體" })).toHaveAttribute("aria-pressed", "true");
   expect(searches.length).toBe(before);
 });
+
+test("inspiration without AI: cases from MUUUUU with their original sites, screenshots, measured colours and space, kept on the board", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // AI off: nothing here may need it.
+  await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
+  const paid: string[] = [];
+  page.on("request", (r) => { if (/\/inspiration\/(search|analyse)$|\/api\/generation$/.test(r.url())) paid.push(r.url()); });
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  for (const n of ["首屏介紹", "三欄特色"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
+  await page.getByRole("button", { name: "描述網站" }).click();
+  const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await panel.getByRole("button", { name: "附近居民" }).click();
+  await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
+  await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
+  const web = panel.getByRole("region", { name: "上網找靈感" });
+  await web.getByRole("button", { name: "找案例" }).click();
+  // Each gallery says how it went; one that cannot be reached does not stop the others.
+  const stages = web.getByRole("list", { name: "各設計網站的情況" });
+  await expect(stages).toContainText("MUUUUU：已讀取，3 個案例");
+  await expect(stages).toContainText("Awwwards：連不上");
+  const found = web.getByRole("list", { name: "找到的案例" }).locator(":scope > li");
+  await expect(found).toHaveCount(3);
+  await expect(found.first()).toContainText("Mr.BLACK");
+  await expect(found.first().getByRole("link", { name: "mrblack-case.dolganev.com" })).toHaveAttribute("href", "https://mrblack-case.dolganev.com/");
+  await web.getByRole("button", { name: /擷取畫面並量測（3 個，不用 AI）/ }).click();
+  const board = web.getByRole("list", { name: "靈感板" }).locator(":scope > li");
+  await expect(board).toHaveCount(3);
+  await expect(board.first()).toContainText("由畫面量出，未經 AI");
+  await expect(board.first().getByRole("list", { name: "Mr.BLACK 的進度" })).toContainText("原始網址");
+  await expect(board.first().getByRole("img", { name: "Mr.BLACK 的桌面畫面" })).toBeVisible();
+  await expect(web.getByRole("status").last()).toContainText("生成時會參考");
+  await web.screenshot({ path: "test-results/web-inspiration-free.png" });
+  expect(paid).toEqual([]);
+  // Kept with the project.
+  await page.reload();
+  await expect(page.getByRole("status").first()).toContainText("草稿已就緒");
+  await page.getByRole("button", { name: "描述網站" }).click();
+  await expect(page.getByRole("dialog", { name: "描述你的網站" }).getByRole("list", { name: "靈感板" }).locator(":scope > li")).toHaveCount(3);
+});

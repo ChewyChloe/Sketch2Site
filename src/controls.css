@@ -127,3 +127,26 @@
 .picker-note { margin: 0; font-size: 12px; }
 .picker-more { justify-self: start; }
 @media (max-width: 700px) { .image-picker { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 80vh; } .picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- 上網找靈感, free path: plain lists, a four-step progress line, palette swatches ---- */
+.web-inspiration-discover { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--ctl-line); }
+.web-inspiration-discover > button { justify-self: start; }
+.web-inspiration-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ctl-muted); }
+.web-inspiration-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 260px; overflow: auto; }
+.web-inspiration-found li { display: grid; gap: 1px; padding: 6px 0; border-bottom: 1px solid var(--ctl-line); }
+.web-inspiration-found label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.web-inspiration-found input { accent-color: var(--ctl-ink); margin: 0; }
+.web-inspiration-found small { padding-left: 22px; color: var(--ctl-muted); font-size: 12px; }
+.web-inspiration-found a { color: inherit; }
+.web-inspiration-stage-list { list-style: none; display: flex; gap: 10px; margin: 4px 0; padding: 0; font-size: 11px; color: var(--ctl-muted); }
+.web-inspiration-stage-list li::before { content: "○ "; }
+.web-inspiration-stage-list li[data-done] { color: var(--ctl-ink); }
+.web-inspiration-stage-list li[data-done]::before { content: "● "; }
+.web-inspiration-palette { display: flex; gap: 3px; margin: 2px 0 6px; }
+.web-inspiration-palette i { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgb(0 0 0 / .08); }
+.web-inspiration-sub { font-size: 13px; font-weight: 600; margin-top: 4px; }
+.lib-inspired { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--ctl-line); font-size: 12px; }
+.lib-inspired > span { color: var(--ctl-muted); margin-right: 4px; }
+.lib-inspired button { display: inline-flex; align-items: baseline; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--ctl-line); border-radius: 6px; background: #fff; font: inherit; font-weight: 500; cursor: pointer; }
+.lib-inspired button small { color: var(--ctl-muted); font-size: 11px; }
+.lib-inspired button:disabled { opacity: .45; cursor: default; }

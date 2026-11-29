@@ -8,7 +8,12 @@ import { buildRegionRequest, openAIProvider, validUsage, type LayoutProvider, ty
 import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
-import { captureAll, captureWithBrowserRendering } from './inspirationCapture';
+import { captureAll, captureWithBrowserRendering, type BrowserBinding } from './inspirationCapture';
+import { discoverCases } from './caseDiscovery';
+import { DiscoverRequestSchema } from '../src/inspiration';
+// Browser Run time is limited (free plan: 10 minutes a day): at most 24 pages an hour from one isolate.
+const captureLog: number[] = [];
+function captureBudget(n: number) { const now = Date.now(); while (captureLog[0] && captureLog[0] < now - 3600_000) captureLog.shift(); if (captureLog.length + n > 24) return false; for (let i = 0; i < n; i++) captureLog.push(now); return true; }
 import { fetchPicture, PictureError, PictureQuerySchema, searchPictures, useOpenverseAuth } from './openverse';
 import { imageRoutePaths, imageSourceConfig, imageSourceRoute } from './imageRoutes';
 import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from './imageProviders';
@@ -85,7 +90,7 @@ function config(env: SitesEnv, now: number, pages: boolean) {
 }
 /** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
 const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
-const extraPaths = new Set(['/api/generation/assets/image', '/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
+const extraPaths = new Set(['/api/generation/assets/image', '/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/analyse', '/api/generation/region']);
 async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const matches = await Promise.all([day, day - 1].map(async d => {
@@ -173,6 +178,28 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
     }
     // Licensed pictures (Openverse, free, no AI and no paid slot): the signed-in owner, same origin
     // and CSRF as every other route; open outside the AI test window because nothing is billed.
+    // 上網找靈感 without AI: case discovery on design galleries (robots.txt respected, cached) and
+    // screenshots with Cloudflare Browser Run. Owner, origin and CSRF as everywhere; no paid slot.
+    if (request.method === 'POST' && (url.pathname === '/api/generation/inspiration/discover' || url.pathname === '/api/generation/inspiration/capture')) {
+      if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
+      if (!c.apiKey) return fail('NOT_CONFIGURED', 503);
+      if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
+      let body: unknown;
+      try { body = await readJson(request, 4096); } catch { return fail('INVALID_INPUT', 400); }
+      if (url.pathname === '/api/generation/inspiration/discover') {
+        const parsed = DiscoverRequestSchema.safeParse(body);
+        if (!parsed.success) return fail('INVALID_INPUT', 400);
+        return json(await discoverCases(parsed.data.words, parsed.data.sources));
+      }
+      const parsed = InspirationCaptureRequestSchema.safeParse(body);
+      if (!parsed.success) return fail('INVALID_INPUT', 400);
+      const browser = env.BROWSER as BrowserBinding | undefined;
+      if (!browser && (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN)) return fail('NOT_CONFIGURED', 503);
+      if (!captureBudget(parsed.data.urls.length)) return fail('LIMIT', 429);
+      // One at a time: Browser Run's free plan allows one quick action every 10 seconds.
+      const shots = await captureAll(parsed.data.urls, (u) => captureWithBrowserRendering(u, { CF_ACCOUNT_ID: typeof env.CF_ACCOUNT_ID === 'string' ? env.CF_ACCOUNT_ID : undefined, CF_BROWSER_TOKEN: typeof env.CF_BROWSER_TOKEN === 'string' ? env.CF_BROWSER_TOKEN : undefined, BROWSER: browser }), { concurrency: 1 });
+      return json({ shots });
+    }
     // Unsplash and Logo.dev (free; their keys stay in this Worker's environment) and what is set up.
     if (request.method === 'POST' && (imageRoutePaths as readonly string[]).includes(url.pathname)) {
       if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
@@ -216,13 +243,6 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       let body: unknown;
       try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : url.pathname === '/api/generation/reference' ? 1250000 : url.pathname === '/api/generation/region' || url.pathname === '/api/generation/rewrite' ? 300000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
-      if (url.pathname === '/api/generation/inspiration/capture') {
-        const parsed = InspirationCaptureRequestSchema.safeParse(body);
-        if (!parsed.success) return fail('INVALID_INPUT', 400);
-        if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return fail('NOT_CONFIGURED', 503);
-        const shots = await captureAll(parsed.data.urls, (u) => captureWithBrowserRendering(u, { CF_ACCOUNT_ID: String(env.CF_ACCOUNT_ID), CF_BROWSER_TOKEN: String(env.CF_BROWSER_TOKEN) }));
-        return json({ shots });
-      }
       const provider = providerFactory(c.apiKey, LUNA_MODEL);
       let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000), costOf: ((r: ProviderUsage) => number) | undefined;
       let requestId: string, reserved: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown;

@@ -11,17 +11,24 @@ import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/desi
 
 export type Capture =
   | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string }
-  | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" | "timeout" };
+  | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" | "timeout" | "limit" };
 
-async function allowed(url: URL, fetchImpl: typeof fetch) {
+/** true / false from robots.txt; null when it could not be read (the site is not reached then). */
+async function robotsOf(url: URL, fetchImpl: typeof fetch): Promise<boolean | null> {
   try {
     const r = await fetchImpl(new URL("/robots.txt", url.origin), { signal: AbortSignal.timeout(8000), redirect: "follow" });
     if (r.status === 404 || r.status === 410) return true; // no robots.txt: nothing disallowed
-    if (!r.ok) return false;
+    if (!r.ok) return null;
     return robotsAllows((await r.text()).slice(0, 100000), url.pathname);
   } catch {
-    return false; // unreadable robots.txt: skip rather than guess
+    return null; // unreadable robots.txt: skip rather than guess
   }
+}
+async function allowed(url: URL, fetchImpl: typeof fetch) { return (await robotsOf(url, fetchImpl)) === true; }
+/** Why a capture cannot go ahead, or "" when it can. */
+async function robotsSkip(url: URL, fetchImpl: typeof fetch): Promise<"" | "robots" | "unreachable"> {
+  const r = await robotsOf(url, fetchImpl);
+  return r === true ? "" : r === false ? "robots" : "unreachable";
 }
 
 /**
@@ -73,7 +80,7 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
   if (!t) return { url: raw, skipped: "unsafe" };
   const url = t.url;
   if (!process.env.HTTPS_PROXY && !(await publicHost(url.hostname))) return { url: raw, skipped: "unsafe" };
-  if (!(await allowed(url, fetchImpl))) return { url: raw, skipped: "robots" };
+  { const why = await robotsSkip(url, fetchImpl); if (why) return { url: raw, skipped: why }; }
   // Local Node server only. A computed name keeps the Cloudflare bundle from pulling Playwright in.
   const name = "playwright";
   const { chromium } = (await import(/* @vite-ignore */ name)) as typeof import("playwright");
@@ -124,23 +131,36 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
   }
 }
 
+/** Cloudflare Browser Run's Workers binding (wrangler: browser = { binding = "BROWSER" }). */
+export type BrowserBinding = { quickAction(action: "screenshot", options: Record<string, unknown>): Promise<Response> };
 /**
- * Production (Cloudflare Pages has no browser): Cloudflare Browser Rendering REST API.
- * Needs CF_ACCOUNT_ID and a token with Browser Rendering permission (CF_BROWSER_TOKEN).
+ * Production (Cloudflare has no local browser): Cloudflare Browser Run (formerly Browser Rendering).
+ * With a BROWSER binding no token is needed; otherwise the REST endpoint with CF_ACCOUNT_ID and a
+ * token with "Browser Run - Edit" (CF_BROWSER_TOKEN). The documented path is /browser-run/screenshot;
+ * the older /browser-rendering/screenshot is tried once when the new one is not found.
  */
-export async function captureWithBrowserRendering(raw: string, env: { CF_ACCOUNT_ID?: string; CF_BROWSER_TOKEN?: string }, fetchImpl: typeof fetch = fetch): Promise<Capture> {
+export async function captureWithBrowserRendering(raw: string, env: { CF_ACCOUNT_ID?: string; CF_BROWSER_TOKEN?: string; BROWSER?: BrowserBinding }, fetchImpl: typeof fetch = fetch): Promise<Capture> {
   const t = await target(raw, fetchImpl);
   if (!t) return { url: raw, skipped: "unsafe" };
-  if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return { url: raw, skipped: "unreachable" };
+  const binding = env.BROWSER && typeof env.BROWSER.quickAction === "function" ? env.BROWSER : undefined;
+  if (!binding && (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN)) return { url: raw, skipped: "unreachable" };
   const url = t.url;
-  if (!(await allowed(url, fetchImpl))) return { url: raw, skipped: "robots" };
+  { const why = await robotsSkip(url, fetchImpl); if (why) return { url: raw, skipped: why }; }
   const shot = async (width: number, height: number, mobile: boolean) => {
-    const r = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID!)}/browser-rendering/screenshot`, {
-      method: "POST",
-      signal: AbortSignal.timeout(30000),
-      headers: { Authorization: `Bearer ${env.CF_BROWSER_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url.toString(), viewport: { width, height, ...(mobile ? { isMobile: true, hasTouch: true } : {}) }, gotoOptions: { waitUntil: "networkidle2", timeout: 25000 }, screenshotOptions: { type: "jpeg", quality: 60 } }),
-    });
+    const options = { url: url.toString(), viewport: { width, height, ...(mobile ? { isMobile: true, hasTouch: true } : {}) }, gotoOptions: { waitUntil: "networkidle2", timeout: 25000 }, screenshotOptions: { type: "jpeg", quality: 60 } };
+    let r: Response;
+    if (binding) r = await binding.quickAction("screenshot", options);
+    else {
+      const call = (path: string) => fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID!)}/${path}/screenshot`, {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        headers: { Authorization: `Bearer ${env.CF_BROWSER_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(options),
+      });
+      r = await call("browser-run");
+      if (r.status === 404) r = await call("browser-rendering");
+    }
+    if (r.status === 429) return "limit" as const;
     if (!r.ok || !(r.headers.get("content-type") ?? "").includes("image")) return null;
     const bytes = new Uint8Array(await r.arrayBuffer());
     if (bytes.length < 4000) return null;
@@ -149,9 +169,10 @@ export async function captureWithBrowserRendering(raw: string, env: { CF_ACCOUNT
     return "data:image/jpeg;base64," + btoa(bin);
   };
   const desktop = await shot(1440, 1750, false);
+  if (desktop === "limit") return { url: raw, skipped: "limit" };
   if (!desktop) return { url: raw, skipped: "unreachable" };
   const phone = await shot(390, 1688, true);
-  return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop, ...(phone ? { phone } : {}) };
+  return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop, ...(phone && phone !== "limit" ? { phone } : {}) };
 }
 
 /**

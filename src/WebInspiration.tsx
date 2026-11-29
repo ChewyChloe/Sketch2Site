@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { readStudy, shrinkJpeg, storeStudy } from "./studyStore";
+import { hintsFromLooks, lookOfImage, type Look } from "./screenshotLook";
+import { post as freePost, token as freeToken } from "./pictureSearch";
 import { aiPost } from "./aiRequest";
 import { GenerationError } from "./generation";
 import {
@@ -18,7 +20,12 @@ import { interactionGap, matchInteraction, type InteractionBrief } from "./inter
 // only what they teach (settings, principles, site names) goes into the brief.
 
 type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string };
-type Board = { cases: FoundCase[]; shots: Shot[]; analyses: CaseAnalysis[] };
+type Board = { cases: FoundCase[]; shots: Shot[]; analyses: CaseAnalysis[]; looks?: Look[] };
+type Found = { source: "muuuuu" | "awwwards"; title: string; caseUrl: string; originalUrl: string | null; date?: string };
+type Discovery = { cases: Found[]; sources: { source: "muuuuu" | "awwwards"; status: "ok" | "robots" | "unreachable" | "changed" | "empty"; listing: string; found: number }[] };
+const galleryNames = { muuuuu: "MUUUUU", awwwards: "Awwwards" } as const;
+const galleryStatus = { ok: "已讀取", robots: "網站不允許讀取", unreachable: "連不上", changed: "頁面格式變了，讀不到案例", empty: "沒有案例" } as const;
+const lookWords = { light: "淺色", dark: "深色", mono: "單色", duo: "雙色", multi: "多色", airy: "大量留白", balanced: "留白適中", dense: "緊湊" } as const;
 
 const words: Record<string, string> = {
   "split-image-right": "左文右圖", "split-image-left": "左圖右文", "full-bleed-hero": "滿版首屏", "type-led": "大字主導", "grid-index": "格狀索引",
@@ -49,7 +56,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   saved?: InspirationBoard;
   onBoard?(board: InspirationBoard | undefined): void;
 }) {
-  const [step, setStep] = useState<"" | "search" | "capture" | "analyse">("");
+  const [step, setStep] = useState<"" | "discover" | "search" | "capture" | "analyse">("");
   const [note, setNote] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
   const [found, setFound] = useState<Board | null>(null);
@@ -59,6 +66,10 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   const [pasted, setPasted] = useState<string[]>([]);
   const [draftUrl, setDraftUrl] = useState("");
   const [interaction, setInteraction] = useState<{ url: string; brief: InteractionBrief } | null>(null);
+  // Free path (no AI): cases from design galleries, picked by the author, then captured and measured.
+  const [galleries, setGalleries] = useState<("muuuuu" | "awwwards")[]>(["muuuuu", "awwwards"]);
+  const [discovered, setDiscovered] = useState<Discovery | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   // Reopen the kept board: its screenshots come back from the study store.
   useEffect(() => {
     if (!saved) return;
@@ -70,7 +81,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
         phone: x.phone ? (await readStudy(x.phone).catch(() => null)) ?? undefined : undefined,
       })));
       if (!live) return;
-      setFound({ cases: saved.cases, shots, analyses: saved.analyses });
+      setFound({ cases: saved.cases, shots, analyses: saved.analyses, looks: saved.looks });
       setChoices(choicesOf(saved));
       setKeywords(saved.keywords);
       const lost = saved.shots.filter((x, i) => x.shot && !shots[i].jpeg).length;
@@ -87,6 +98,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
       id: saved?.id ?? crypto.randomUUID(), keywords: words.slice(0, 10), cases: b.cases.slice(0, 8),
       shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}) })),
       analyses: b.analyses.slice(0, 8),
+      ...(b.looks?.length ? { looks: b.looks.slice(0, 8) } : {}),
       choices: Object.fromEntries(Object.entries(c).filter(([k]) => Number(k) >= 1 && Number(k) <= 8)),
       createdAt: saved?.createdAt ?? at, updatedAt: at,
     });
@@ -104,7 +116,13 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   const apply = (b: Board, c: Record<number, CaseChoice>) => {
     const board = pickBoard(b.analyses, c);
     const hosts = Object.fromEntries(b.cases.map((x, i) => [i + 1, x.host]));
-    onHints(board.length ? hintsFrom(board, c, hosts) : undefined);
+    // Cases the AI did not analyse still teach what their pixels show (light, colours, space).
+    const measured = (b.looks ?? []).filter((l) => !b.analyses.some((a) => a.n === l.n));
+    const fromLooks = measured.length ? hintsFromLooks(measured, c) : {};
+    const used = measured.filter((l) => !c[l.n]?.exclude).map((l) => hosts[l.n]).filter(Boolean);
+    const ai = board.length ? hintsFrom(board, c, hosts) : undefined;
+    const merged = ai || Object.keys(fromLooks).length ? { ...fromLooks, ...(ai ?? {}), ...(used.length || ai?.sources ? { sources: [...(ai?.sources ?? []), ...used].slice(0, 5) } : {}) } : undefined;
+    onHints(merged);
   };
   const choose = (n: number, patch: CaseChoice) => {
     const next = { ...choices, [n]: { ...choices[n], ...patch } };
@@ -113,20 +131,28 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   };
   // Capture and analyse a list of cases (found by search or pasted by the author).
   let keywordsNow: string[] = [];
-  const study = async (cases: FoundCase[], words: string[] = []) => {
+  const study = async (cases: FoundCase[], words: string[] = [], withAi = true) => {
     keywordsNow = words;
     setStep("capture");
-    const c = await aiPost<{ shots: Shot[] }>("/api/generation/inspiration/capture", { urls: cases.slice(0, 6).map((x) => x.workUrl ?? x.url) });
+    // Screenshots are free (no AI): this machine's browser, or Cloudflare Browser Run in production.
+    const c = await freePost<{ shots: Shot[] }>("/api/generation/inspiration/capture", { urls: cases.slice(0, 6).map((x) => x.workUrl ?? x.url) }, await freeToken());
     const images = c.shots.flatMap((x, i) => x.jpeg ? [{ n: i + 1, view: "desktop" as const, jpeg: x.jpeg }, ...(x.phone ? [{ n: i + 1, view: "phone" as const, jpeg: x.phone }] : [])] : []).slice(0, 8);
-    if (!images.length) { setNote("找到的網站都打不開或不允許擷取，請稍後再試"); return; }
-    setStep("analyse");
-    const a = await aiPost<{ cases: CaseAnalysis[] }>("/api/generation/inspiration/analyse", { requestId: crypto.randomUUID(), owner: fullQuery, images });
-    const b = { cases, shots: c.shots, analyses: a.cases };
+    if (!images.length) { setNote("選的網站都打不開或不允許擷取：" + [...new Set(c.shots.map((x) => skipText[x.skipped ?? ""] ?? x.skipped))].join("、")); return; }
+    // Stage 4 without AI: what each desktop screenshot's pixels show.
+    const looks = (await Promise.all(c.shots.map((x, i) => (x.jpeg ? lookOfImage(i + 1, x.jpeg) : Promise.resolve(null))))).filter((l): l is Look => !!l);
+    let analyses: CaseAnalysis[] = [];
+    if (withAi && aiReady) {
+      setStep("analyse");
+      try { analyses = (await aiPost<{ cases: CaseAnalysis[] }>("/api/generation/inspiration/analyse", { requestId: crypto.randomUUID(), owner: fullQuery, images })).cases; }
+      catch (e) { setNote(failText(e) + "；先用畫面量到的顏色與留白"); }
+    }
+    const marked = cases.map((x, i) => ({ ...x, stages: { discovered: true, original: x.evidence === "work-site" || !!x.workUrl || !!c.shots[i]?.capturedUrl, captured: !!c.shots[i]?.jpeg, analysed: analyses.some((a) => a.n === i + 1) || looks.some((l) => l.n === i + 1) } }));
+    const b = { cases: marked, shots: c.shots, analyses, looks };
     setFound(b); setChoices({});
     apply(b, {});
     void storeShots(c.shots).then((refs) => keep(b, {}, keywordsNow, refs));
     const skipped = c.shots.filter((x) => x.skipped).length;
-    setNote(`擷取 ${c.shots.length - skipped} 個網站${skipped ? `（${skipped} 個${[...new Set(c.shots.filter((x) => x.skipped).map((x) => skipText[x.skipped!] ?? x.skipped))].join("、")}）` : ""}`);
+    setNote((n) => (n ? n + "。" : "") + `擷取 ${c.shots.length - skipped} 個網站${skipped ? `（${skipped} 個${[...new Set(c.shots.filter((x) => x.skipped).map((x) => skipText[x.skipped!] ?? x.skipped))].join("、")}）` : ""}`);
   };
   const run = async () => {
     setNote(""); setFound(null); setChoices({}); setKeywords([]);
@@ -143,10 +169,33 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
       setStep("");
     }
   };
-  const studyPasted = async () => {
+  const studyPasted = async (withAi: boolean) => {
     setNote(""); setFound(null);
-    try { await study(pasted.map((url) => ({ url, title: new URL(url).hostname, why: "你貼上的網址", host: new URL(url).hostname, evidence: classifyEvidence(url) }))); }
+    try { await study(pasted.map((url) => ({ url, title: new URL(url).hostname, why: "你貼上的網址", host: new URL(url).hostname, evidence: classifyEvidence(url) })), [], withAi); }
     catch (e) { setNote(failText(e)); }
+    finally { setStep(""); }
+  };
+  const discover = async () => {
+    setNote(""); setStep("discover");
+    try {
+      const words = [query.purpose, query.mood].filter(Boolean).join(" ").slice(0, 60) || "website";
+      const d = await freePost<Discovery>("/api/generation/inspiration/discover", { words, sources: galleries }, await freeToken());
+      setDiscovered(d);
+      setPicked(d.cases.filter((x) => x.originalUrl).slice(0, 3).map((x) => x.caseUrl));
+      if (!d.cases.length) setNote("設計網站這次沒有可用的案例");
+    } catch (e) { setNote(failText(e)); }
+    finally { setStep(""); }
+  };
+  const studyPicked = async (withAi: boolean) => {
+    if (!discovered) return;
+    const chosen = discovered.cases.filter((x) => picked.includes(x.caseUrl)).slice(0, 6);
+    setNote(""); setFound(null);
+    try {
+      await study(chosen.map((x) => {
+        const real = x.originalUrl ?? x.caseUrl;
+        return { url: x.caseUrl, workUrl: x.originalUrl ?? undefined, title: x.title, why: `${galleryNames[x.source]} 收錄`, host: new URL(real).hostname, evidence: x.originalUrl ? "work-site" as const : "gallery-entry" as const, sourceId: x.source };
+      }), [], withAi);
+    } catch (e) { setNote(failText(e)); }
     finally { setStep(""); }
   };
   const addPasted = () => {
@@ -163,14 +212,54 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   const board = found ? pickBoard(found.analyses, choices) : [];
   const excluded = found ? found.analyses.filter((a) => choices[a.n]?.exclude) : [];
   const shown = [...board, ...excluded];
+  const measuredOnly = found ? (found.looks ?? []).filter((l) => !found.analyses.some((a) => a.n === l.n)) : [];
   const busy = step !== "";
 
   return (
     <section className="web-inspiration" aria-label="上網找靈感">
       <div className="brief-reference-head">
         <strong>上網找靈感</strong>
-        <small>AI 依你的描述搜尋真實作品網站（中、英、日文，也找跨產業的好設計），擷取桌面與手機畫面並分析；會用 2 次 AI</small>
+        <small>從設計網站找真實案例，打開原始網站擷取桌面與手機畫面，量出顏色與留白；不用 AI。也可以讓 AI 搜尋與分析。</small>
       </div>
+      <div className="web-inspiration-discover" role="group" aria-label="從設計網站找案例">
+        <div className="brief-ask-chips" role="group" aria-label="設計網站">
+          {(["muuuuu", "awwwards"] as const).map((g) => (
+            <button key={g} type="button" aria-pressed={galleries.includes(g)} onClick={() => setGalleries((x) => x.includes(g) ? (x.length > 1 ? x.filter((y) => y !== g) : x) : [...x, g])}>{galleryNames[g]}</button>
+          ))}
+        </div>
+        <button type="button" disabled={busy || !ready} onClick={() => void discover()}>{step === "discover" ? "找案例中…" : discovered ? "再找一次" : "找案例"}</button>
+        {discovered && (
+          <>
+            <ul className="web-inspiration-stages" aria-label="各設計網站的情況">
+              {discovered.sources.map((x) => <li key={x.source}>{galleryNames[x.source]}：{galleryStatus[x.status]}{x.status === "ok" ? `，${x.found} 個案例` : ""}</li>)}
+            </ul>
+            {discovered.cases.length > 0 && (
+              <ul className="web-inspiration-found" aria-label="找到的案例">
+                {discovered.cases.slice(0, 12).map((x) => (
+                  <li key={x.caseUrl}>
+                    <label>
+                      <input type="checkbox" checked={picked.includes(x.caseUrl)} disabled={!picked.includes(x.caseUrl) && picked.length >= 6} onChange={() => setPicked((p) => p.includes(x.caseUrl) ? p.filter((y) => y !== x.caseUrl) : [...p, x.caseUrl].slice(0, 6))} />
+                      <span>{x.title}</span>
+                    </label>
+                    <small>
+                      <a href={x.caseUrl} target="_blank" rel="noopener noreferrer">{galleryNames[x.source]}</a>
+                      {" → "}{x.originalUrl ? <a href={x.originalUrl} target="_blank" rel="noopener noreferrer">{new URL(x.originalUrl).hostname}</a> : "沒有原始網址"}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {picked.length > 0 && (
+              <div className="web-inspiration-actions">
+                <button type="button" disabled={busy} onClick={() => void studyPicked(false)}>擷取畫面並量測（{picked.length} 個，不用 AI）</button>
+                {aiReady && <button type="button" disabled={busy} onClick={() => void studyPicked(true)}>擷取並用 AI 分析（1 次 AI）</button>}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {aiReady && <>
+      <strong className="web-inspiration-sub">AI 搜尋與分析</strong>
       <div className="brief-ask-chips" role="group" aria-label="想學的面向">
         {inspirationDimensions.map((d) => (
           <button key={d} type="button" aria-pressed={focus.includes(d)} onClick={() => setFocus((f) => f.includes(d) ? f.filter((x) => x !== d) : [...f, d].slice(-4))}>{inspirationDimensionLabels[d]}</button>
@@ -181,6 +270,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
           <button key={s.id} type="button" aria-pressed={sources.includes(s.id)} onClick={() => setSources((x) => x.includes(s.id) ? x.filter((y) => y !== s.id) : [...x, s.id])}>{s.name}</button>
         ))}
       </div>
+      </>}
       <form className="web-inspiration-paste" onSubmit={(e) => { e.preventDefault(); addPasted(); }}>
         <input type="url" aria-label="貼上網站、CodePen 或作品網址" placeholder="貼上網站、CodePen 或作品網址" value={draftUrl} onChange={(e) => setDraftUrl(e.target.value)} />
         <button type="submit">加入</button>
@@ -209,17 +299,45 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
         </div>
       )}
       <div className="web-inspiration-actions">
-        <button type="button" className="web-inspiration-go" disabled={!aiReady || !ready || busy} onClick={() => void run()}>
+        {aiReady && <button type="button" className="web-inspiration-go" disabled={!ready || busy} onClick={() => void run()}>
           {step === "search" ? "搜尋中…" : step === "capture" ? "擷取畫面中…" : step === "analyse" ? "分析中…" : found ? "重新搜尋" : "上網找靈感"}
-        </button>
-        {pasted.length > 0 && <button type="button" disabled={!aiReady || busy} onClick={() => void studyPasted()}>只分析我貼的網址（1 次 AI）</button>}
+        </button>}
+        {pasted.length > 0 && <button type="button" disabled={busy} onClick={() => void studyPasted(aiReady)}>{aiReady ? "只分析我貼的網址（1 次 AI）" : "擷取並量測我貼的網址（不用 AI）"}</button>}
       </div>
-      {!aiReady && <small className="brief-reference-privacy">需要開啟 AI 才能上網搜尋</small>}
       {aiReady && !ready && <small className="brief-reference-privacy">先選好用途和感覺，搜尋才找得準</small>}
       {keywords.length > 0 && <p className="web-inspiration-keywords">搜尋：{keywords.join("、")}</p>}
       {note && <p className="brief-reference-msg" role="status">{note}</p>}
-      {shown.length > 0 && found && (
+      {(shown.length > 0 || measuredOnly.length > 0) && found && (
         <ul className="web-inspiration-board" aria-label="靈感板">
+          {measuredOnly.map((l) => {
+            const c = found.cases[l.n - 1], shot = found.shots[l.n - 1], mine = choices[l.n] ?? {};
+            const real = shot?.capturedUrl ?? c?.workUrl ?? c?.url;
+            return (
+              <li key={"m" + l.n} className={mine.exclude ? "excluded" : mine.like ? "liked" : ""}>
+                <div className="web-inspiration-shots">
+                  {shot?.jpeg && <img src={shot.jpeg} alt={`${c?.title ?? "網站"} 的桌面畫面`} loading="lazy" />}
+                  {shot?.phone && <img className="phone" src={shot.phone} alt={`${c?.title ?? "網站"} 的手機畫面`} loading="lazy" />}
+                </div>
+                <div>
+                  <a href={real} target="_blank" rel="noopener noreferrer">{c?.title}</a>
+                  <small>{evidenceLabels[shot?.evidence ?? c?.evidence ?? "work-site"]}・{real && new URL(real).hostname}</small>
+                  {real !== c?.url && c?.url && <small>發現於 <a href={c.url} target="_blank" rel="noopener noreferrer">{new URL(c.url).hostname}</a></small>}
+                  <ol className="web-inspiration-stage-list" aria-label={`${c?.title} 的進度`}>
+                    <li data-done="">發現</li>
+                    <li data-done={c?.stages?.original ? "" : undefined}>原始網址</li>
+                    <li data-done={shot?.jpeg ? "" : undefined}>畫面</li>
+                    <li data-done="">量測</li>
+                  </ol>
+                  <p className="web-inspiration-tags">{[lookWords[l.lightness], lookWords[l.colorMode], lookWords[l.space]].join("・")}（由畫面量出，未經 AI）</p>
+                  <span className="web-inspiration-palette" aria-label="主要顏色">{l.palette.map((p) => <i key={p} style={{ background: p }} title={p} />)}</span>
+                  <div className="brief-ask-chips" role="group" aria-label={`${c?.title} 的選擇`}>
+                    <button type="button" aria-pressed={!!mine.like} onClick={() => choose(l.n, { like: !mine.like, exclude: false })}>喜歡</button>
+                    <button type="button" aria-pressed={!!mine.exclude} onClick={() => choose(l.n, { exclude: !mine.exclude, like: false })}>排除</button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
           {shown.map((a) => {
             const c = found.cases[a.n - 1], shot = found.shots[a.n - 1], mine = choices[a.n] ?? {};
             const dims = mine.dims ?? [];

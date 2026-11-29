@@ -1,4 +1,5 @@
 import SectionSpacing from "./SectionSpacing";
+import { inspiredMotions } from "./inspirationArt";
 import { SiteMeasure } from "./SiteMeasure";
 import SectionLayoutPicker from "./SectionLayoutPicker";
 import { drawnSignature, drawnWidths, verifyRendered } from "./noteLayout";
@@ -1324,6 +1325,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
             )}
             {panelTab === "animations" && (
               <AnimationLibrary
+                inspired={inspiredMotions(brief?.aesthetic?.inspiration)}
                 onTry={selected ? (id, controls) => { try { createMotion(id,selected,controls); } catch { setNotice("請先填妥動畫參數再試看");return; } setTrial({ nodeId: selected, effectId: id, controls, key: Date.now() }); setReplay((n) => n + 1); setNotice("正在元件上試看，4 秒後回到原樣；喜歡再按套用"); frameRef.current?.querySelector(`[data-page-id="${selected}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); } : undefined}
                 selectedLabel={
                   node

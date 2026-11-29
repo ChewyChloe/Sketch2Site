@@ -5,6 +5,7 @@ import { createGenerationServer } from "./api";
 import { openAIProvider } from "./provider";
 import { authConfigFrom } from "./auth";
 import { captureWithPlaywright } from "./inspirationCapture";
+import { discoverCases } from "./caseDiscovery";
 const config = configFromEnv(process.env);
 // Registered Openverse access when OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET are set (else anonymous).
 useOpenverseAuth({ clientId: process.env.OPENVERSE_CLIENT_ID, clientSecret: process.env.OPENVERSE_CLIENT_SECRET });
@@ -17,7 +18,9 @@ const server = createGenerationServer({
   cachedInputRate: config.enabled ? config.cachedInputRate : undefined,
   maxCalls: config.maxCalls,
   // Web inspiration screenshots (free; robots.txt respected). web_search calls: US$10 per 1,000.
-  capture: config.enabled ? (url) => captureWithPlaywright(url) : undefined,
+  // Free (no AI): screenshots with this machine's Chromium, and case discovery on design galleries.
+  capture: (url) => captureWithPlaywright(url),
+  discover: (words, sources) => discoverCases(words, sources),
   // Licensed pictures: Openverse anonymous search (free, no key), CC0 and public domain only.
   pictures: { search: (q) => searchPictures(q), fetch: (id) => fetchPicture(id) },
   searchCallUsd: 0.01,

@@ -511,7 +511,7 @@ describe('web inspiration and AI critic on Sites (mock only)', () => {
    expect(shots[1].skipped).toBe('robots');
    expect(shots[2].skipped).toBe('unsafe');
    // One site captured: a desktop and a phone picture.
-   expect(seen.filter((u) => u.includes('browser-rendering'))).toHaveLength(2);
+   expect(seen.filter((u) => u.includes('/browser-run/screenshot'))).toHaveLength(2);
    expect((shots[0] as { phone?: string }).phone).toMatch(/^data:image\/jpeg;base64,/);
    expect(seen.some((u) => u.includes('localhost'))).toBe(false);
   } finally { vi.unstubAllGlobals(); }
@@ -575,4 +575,31 @@ describe('picture sources on Sites (mock only)', () => {
   expect((await post('/api/generation/assets/image', { requestId: crypto.randomUUID(), prompt: 'a calm cafe counter in morning light', size: '1024x1024', quality: 'medium', confirmedUsd: 0.01 })).status).toBe(400);
   expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
  });
+});
+
+describe('inspiration without AI on Sites (mock only)', () => {
+ it('capture uses the BROWSER binding when bound (no token), discover reads the gallery listing; neither uses a paid slot', async () => {
+  const s = await setup();
+  const token = (await (await s.status()).json()).csrfToken;
+  const post = (path: string, body: unknown) => s.api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token }, body: JSON.stringify(body) }), s.env);
+  const actions: unknown[] = [];
+  const jpg = readFileSync('public/assets/samples/course-slide.jpg');
+  Object.assign(s.env, { BROWSER: { quickAction: async (_a: string, o: unknown) => { actions.push(o); return new Response(jpg, { headers: { 'content-type': 'image/jpeg' } }); } } });
+  const listing = readFileSync('tests/fixtures/muuuuu-listing-20261129.html', 'utf8');
+  vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => { const u = String(input); return u.endsWith('/robots.txt') ? new Response('User-agent: *\nDisallow: /wp-admin/', { status: 200 }) : u.startsWith('https://muuuuu.org/category/') ? new Response(listing, { headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 }); }));
+  try {
+   (await import('./caseDiscovery')).resetDiscovery();
+   const d = await post('/api/generation/inspiration/discover', { words: '咖啡店', sources: ['muuuuu'] });
+   expect(d.status).toBe(200);
+   const found = await d.json() as { cases: { originalUrl: string | null }[]; sources: { status: string }[] };
+   expect(found.sources[0].status).toBe('ok');
+   expect(found.cases[0].originalUrl).toBe('https://mrblack-case.dolganev.com/');
+   const c = await post('/api/generation/inspiration/capture', { urls: ['https://cafe.example.com/'] });
+   const { shots } = await c.json() as { shots: { jpeg?: string }[] };
+   expect(shots[0].jpeg).toMatch(/^data:image\/jpeg;base64,/);
+   expect(actions).toHaveLength(2);
+   expect(actions[0]).toMatchObject({ url: 'https://cafe.example.com/', viewport: { width: 1440 } });
+  } finally { vi.unstubAllGlobals(); }
+  expect(await s.database.prepare('SELECT COUNT(*) AS n FROM sketch_ai_single_test').bind().first()).toEqual({ n: 0 });
+ }, 30_000);
 });

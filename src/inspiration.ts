@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { classifyEvidence, evidenceTypes, evidenceWeight, sourceOf, type EvidenceType } from "./designSources";
+import { LookSchema } from "./screenshotLook";
 import { designParamKinds, designParamValues, validParam, type DesignParamKind } from "./designPatch";
 
 // Web inspiration: real search, real screenshots, real analysis. Shared by the server (which
@@ -57,7 +58,7 @@ export const SearchAnswerSchema = z.object({
     angle: z.enum(["same-industry", "cross-industry"]),
   }).strict()).max(10),
 }).strict();
-export type FoundCase = { url: string; title: string; why: string; host: string; evidence?: EvidenceType; workUrl?: string; angle?: "same-industry" | "cross-industry"; sourceId?: string };
+export type FoundCase = { url: string; title: string; why: string; host: string; evidence?: EvidenceType; workUrl?: string; angle?: "same-industry" | "cross-industry"; sourceId?: string; stages?: { discovered: boolean; original: boolean; captured: boolean; analysed: boolean } };
 
 const normTitle = (t: string) => t.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "").slice(0, 40);
 /** https only, no credentials, no private or local hosts, no fragments. */
@@ -271,6 +272,8 @@ export const InspirationSearchRequestSchema = z.object({
   query: InspirationQuerySchema,
   seen: z.array(z.string().max(300)).max(40).default([]),
 }).strict();
+/** Case discovery without AI (server/caseDiscovery.ts): the owner's words and the galleries to read. */
+export const DiscoverRequestSchema = z.object({ words: z.string().trim().min(1).max(60), sources: z.array(z.enum(["muuuuu", "awwwards"])).min(1).max(2) }).strict();
 export const InspirationCaptureRequestSchema = z.object({ urls: z.array(z.string().url().max(300)).min(1).max(6) }).strict();
 export const InspirationAnalyseRequestSchema = z.object({
   requestId: z.string().uuid(),
@@ -301,6 +304,8 @@ export const InspirationBoardSchema = z.object({
   cases: z.array(FoundCaseSchema).max(8),
   shots: z.array(BoardShotSchema).max(8),
   analyses: z.array(CaseAnalysisSchema).max(8),
+  // Measured from the screenshots without AI (screenshotLook.ts).
+  looks: z.array(LookSchema).max(8).optional(),
   choices: z.record(z.string().regex(/^[1-8]$/), CaseChoiceSchema),
   createdAt: z.string().max(40),
   updatedAt: z.string().max(40),
