@@ -2173,3 +2173,7 @@
 .rendered-page .page-image[data-caption]:has(.page-image-placeholder)::after { content: none !important; display: none !important; }
 /* Empty frames in a gallery stay modest so placeholders do not take over the page. */
 .rendered-page .role-gallery .page-image-placeholder { max-height: 360px; }
+/* 內容寬度 chosen on the site beats the theme's container width. */
+.rendered-page .page-main > .page-section > .page-container.width-narrow { max-width: var(--page-narrow); margin-inline: auto; }
+.rendered-page .page-main > .page-section > .page-container.width-content { max-width: var(--page-content); margin-inline: auto; }
+.rendered-page[data-layout-theme] .page-main > .page-section > .page-container.width-narrow { max-width: var(--page-narrow); }

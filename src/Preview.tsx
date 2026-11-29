@@ -1,3 +1,4 @@
+import SectionSpacing from "./SectionSpacing";
 import SectionLayoutPicker from "./SectionLayoutPicker";
 import { drawnSignature, verifyRendered } from "./noteLayout";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
@@ -1393,6 +1394,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                       <SectionLayoutPicker key={section.id} section={section}
                         positionMode={!!(page.sections.some(item => item.id === section.id) ? page.draftLayout : page.subpages?.find(item => item.sections.some(s => s.id === section.id))?.draftLayout)}
                         onChange={layout => patch([{ operation: "set-section-layout", targetId: section.id, payload: layout }], section.id)} />
+                      <SectionSpacing key={"sp" + section.id} section={section} onPatch={(ps) => patch(ps, [...new Set((ps as { targetId: string }[]).map((p) => p.targetId))])} />
                       <div className="section-lock" role="group" aria-label="鎖定這一區">
                         <strong>鎖定這一區</strong>
                         <div>

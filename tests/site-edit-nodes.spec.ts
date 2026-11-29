@@ -45,3 +45,34 @@ test("add, copy and delete on the site; the draft keeps them; 預覽 shows no to
   await expect(page.getByRole("toolbar", { name: "直接修改這個元件" })).toHaveCount(0);
   await page.screenshot({ path: "test-results/clean-preview.png" });
 });
+
+test("間距與寬度: room, width and alignment change the rendered section, above the theme", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
+  await page.goto("/?draft");
+  await useTemplate(page, "巷口咖啡小店");
+  await buildSite(page);
+  await page.getByRole("button", { name: "使用此版本" }).click();
+  const frame = page.getByTestId("preview-frame");
+  const section = frame.locator(".page-section.role-features").first();
+  await section.locator(".page-card").first().click();
+  const panel = page.locator(".section-spacing");
+  await panel.locator("summary").click();
+  const box = async () => section.evaluate((el) => { const s = getComputedStyle(el); return { pad: s.paddingTop, inner: (el.querySelector(".page-container") as HTMLElement).getBoundingClientRect().width, align: s.textAlign }; });
+  const before = await box();
+  const slider = panel.getByRole("slider", { name: "上下留白" });
+  await slider.focus();
+  await slider.fill("160");
+  await slider.press("ArrowRight");
+  await expect.poll(async () => (await box()).pad).toBe("168px");
+  await panel.getByRole("group", { name: "內容寬度" }).getByRole("button", { name: "窄" }).click();
+  await expect.poll(async () => (await box()).inner).toBeLessThan(before.inner);
+  await panel.getByRole("group", { name: "對齊" }).getByRole("button", { name: "置中" }).click();
+  await expect.poll(async () => (await box()).align).toBe("center");
+  await page.screenshot({ path: "test-results/site-spacing.png" });
+  // One undo per change.
+  await page.getByRole("button", { name: "撤銷修改", exact: true }).click();
+  await expect.poll(async () => (await box()).align).toBe(before.align);
+});

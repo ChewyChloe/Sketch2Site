@@ -401,3 +401,10 @@
 .theme-picker[aria-label="設計概念"] { flex-wrap: wrap; overflow-x: visible; }
 .theme-picker[aria-label="設計概念"] > span { flex-basis: 100%; }
 .direction-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.section-spacing .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-block: 10px; font-size: 13px; }
+.section-spacing .field input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: #0d0e11; }
+.section-spacing output { font-variant-numeric: tabular-nums; color: var(--muted, #5c5d57); }
+.section-spacing-row { display: flex; align-items: center; gap: 4px; margin-block: 10px; font-size: 13px; }
+.section-spacing-row strong { flex: 1; font-weight: 600; }
+.section-spacing-row button { min-height: 30px; padding: 0 10px; border: 1px solid var(--line, #d9d8d0); border-radius: 999px; background: #fff; font: inherit; cursor: pointer; }
+.section-spacing-row button[aria-pressed="true"] { border-color: #0d0e11; background: #0d0e11; color: #fff; }
