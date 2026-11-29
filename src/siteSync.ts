@@ -2,7 +2,7 @@ import { allSections, PageSchema, type PageNode, type PageSpec } from "./pageSpe
 import { sectionSourceIds } from "./sectionLayout";
 import { diffPages, indexNodes } from "./patch";
 import type { MotionInstance } from "./motion";
-import type { CanvasSpec } from "./spec";
+import { CanvasSchema, type CanvasSpec } from "./spec";
 import type { SiteOverrides } from "./siteOverrides";
 export { SiteOverridesSchema, type SiteOverrides } from "./siteOverrides";
 type Item = SiteOverrides["items"][string];
@@ -143,17 +143,41 @@ export function applySiteOverrides(page: PageSpec, draft: CanvasSpec): PageSpec 
 }
 
 /** Fingerprint of what generation reads from the draft (not the site bookkeeping). */
-export function draftFingerprint(draft: CanvasSpec): string {
-  const { siteOverrides: _o, siteBuiltFrom: _b, ...meta } = draft.metadata;
-  void _b;
-  const layouts = Object.entries(_o?.items ?? {}).filter(([key, item]) => key.startsWith("layout:") && item.sectionLayout);
-  const text = JSON.stringify([meta, draft.nodes, draft.constraints, ...(layouts.length ? [layouts] : [])]);
+/** Same value, same text: keys sorted, unset keys left out, so the order fields were written in never matters. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return "[" + v.map((x) => (x === undefined ? "null" : canonical(x))).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => JSON.stringify(k) + ":" + canonical((v as Record<string, unknown>)[k])).join(",") + "}";
+  return JSON.stringify(v) ?? "null";
+}
+function fnv(text: string): string {
   // FNV-1a, 32 bit: short enough to keep in the draft, only used to notice changes.
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16).padStart(8, "0");
 }
+function fingerprintParts(draft: CanvasSpec) {
+  const { siteOverrides: _o, siteBuiltFrom: _b, ...meta } = draft.metadata;
+  void _b;
+  const layouts = Object.entries(_o?.items ?? {}).filter(([key, item]) => key.startsWith("layout:") && item.sectionLayout);
+  return [meta, draft.nodes, draft.constraints, ...(layouts.length ? [layouts] : [])];
+}
+/**
+ * What the draft says, as a short code. The draft as read back from storage (checked by the
+ * schema, which fills defaults and orders fields) must give the same code as the draft in
+ * memory, or every reload would look like an edit.
+ */
+export function draftFingerprint(draft: CanvasSpec): string {
+  const parsed = CanvasSchema.safeParse(draft);
+  return fnv(canonical(fingerprintParts(parsed.success ? parsed.data : draft)));
+}
+/** The code drafts saved before 2026-11-29 carry (plain JSON text): still accepted, never written. */
+const legacyFingerprint = (draft: CanvasSpec) => fnv(JSON.stringify(fingerprintParts(draft)));
 /** True when a site was built from this draft and the draft changed since. */
-export const siteOutdated = (draft: CanvasSpec) => Boolean(draft.metadata.siteBuiltFrom) && draft.metadata.siteBuiltFrom !== draftFingerprint(draft);
+export const siteOutdated = (draft: CanvasSpec) => {
+  const built = draft.metadata.siteBuiltFrom;
+  return Boolean(built) && built !== draftFingerprint(draft) && built !== legacyFingerprint(draft);
+};
 /** Marks the draft as the source of the current site. */
 export const markSiteBuilt = (draft: CanvasSpec): CanvasSpec => ({ ...draft, metadata: { ...draft.metadata, siteBuiltFrom: draftFingerprint(draft) } });
+/** The draft still matches the site it built (either code). */
+export const draftInSync = (draft: CanvasSpec) => Boolean(draft.metadata.siteBuiltFrom) && !siteOutdated(draft);

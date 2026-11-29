@@ -251,7 +251,11 @@ function clause(text: string, ctx: Ctx): Step {
     const font = ([[/明體|宋體/, "serif"], [/楷體|手寫/, "kai"], [/圓體/, "rounded"], [/等寬|程式字/, "mono"], [/黑體|預設字/, "sans"]] as [RegExp, FontId][]).find(([re]) => re.test(t));
     if (font) (font[1] === "sans" ? delete text.font : (text.font = font[1]), done.push(`字型換成${fontLabels[font[1]]}`));
     const colorWords: [RegExp, string][] = [[/紅/, "#e5484d"], [/橘|橙/, "#f76b15"], [/黃/, "#ffc53d"], [/綠/, "#30a46c"], [/藍/, "#0d74ce"], [/紫/, "#6e56cf"], [/粉/, "#d6409f"], [/咖啡|棕/, "#8d5a3b"], [/白/, "#ffffff"], [/灰/, "#5b5f58"], [/黑/, "#111111"]];
-    const color = /字|文字|標題|按鈕/.test(t) && !/配色|主題|底色|背景/.test(t) ? colorWords.find(([re]) => re.test(t)) : undefined;
+    // A colour word counts only when used as a colour (「藍色」, 「換成藍」), not inside a name such
+    // as 「山上咖啡館」, and not in a note about the wording (「寫得更有溫度」 is a rewrite for the AI).
+    const asColour = (re: RegExp) => new RegExp(`(${re.source})(色|的?字)|(換成|改成|變成|改用|用|換|改|變)(${re.source})`).test(t);
+    const aboutWording = /寫|文案|說法|語氣|措辭|口吻|更有|溫度|故事/.test(t);
+    const color = /字|文字|標題|按鈕/.test(t) && !/配色|主題|底色|背景/.test(t) && !aboutWording ? colorWords.find(([re]) => asColour(re)) : undefined;
     if (color) (text.color = color[1], done.push("文字顏色改好了"));
     if (/原本的顏色|預設顏色/.test(t)) (delete text.color, done.push("文字顏色恢復預設"));
     const flags: [RegExp, RegExp, "bold" | "italic" | "underline" | "strike", string][] = [

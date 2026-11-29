@@ -84,3 +84,17 @@ describe("draft ↔ site sync", () => {
     expect(indexNodes(rebuilt).has(h2.id)).toBe(false);
   });
 });
+
+describe("a draft that matched its site still does after a reload", () => {
+  it("gives the same code when read back from storage (fields reordered, defaults filled)", async () => {
+    const { markSiteBuilt, siteOutdated } = await import("./siteSync");
+    const draft = markSiteBuilt(CanvasSchema.parse(starterDrafts()[0]));
+    // Storage keeps JSON; reading it back goes through the schema, which orders fields its own way.
+    const shuffled = JSON.parse(JSON.stringify({ ...draft, nodes: draft.nodes.map((n) => Object.fromEntries(Object.entries(n).reverse())) }));
+    const reloaded = CanvasSchema.parse(shuffled);
+    expect(siteOutdated(reloaded)).toBe(false);
+    expect(siteOutdated(draft)).toBe(false);
+    // A real edit still counts.
+    expect(siteOutdated({ ...reloaded, nodes: reloaded.nodes.map((n, i) => (i === 0 ? { ...n, content: n.content + "！" } : n)) })).toBe(true);
+  });
+});

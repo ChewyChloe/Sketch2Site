@@ -42,6 +42,19 @@ describe("annotations", () => {
     expect(node.effects.map((e) => e.presetId)).toContain("hand-drawn-highlight");
   });
 
+  it("does not read a colour into a name or a request about the wording", () => {
+    const page = site();
+    const h1 = first(page, (n) => n.type === "heading" && n.level === 1);
+    // 「咖啡」 in a shop name and 「溫度」 in a wording request are not colours.
+    const warmer = interpretAnnotation(page, h1.id, "標題寫得更有山上咖啡館的溫度");
+    expect(warmer.ok && warmer.patches.length).toBeFalsy();
+    const named = interpretAnnotation(page, h1.id, "標題提到山上咖啡館");
+    expect(named.ok && named.patches.length).toBeFalsy();
+    // Still a colour when said as one.
+    const brown = interpretAnnotation(page, h1.id, "標題換成咖啡色");
+    expect(brown.ok && brown.summary).toContain("文字顏色改好了");
+  });
+
   it("only replaces text with the user's quoted words", () => {
     const page = site();
     const button = first(page, (n) => n.type === "button");
