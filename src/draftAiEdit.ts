@@ -120,7 +120,15 @@ export function applySiteEditToDraft(draft: CanvasSpec, before: PageSpec, after:
     // New elements outside the main group go below the section's own area.
     let below = Math.max(area.bottom, ...[...moved.values()].map((n) => n.y + n.height)) + 24;
     const extra = added.filter((a) => !moved.has(a.id));
-    for (const a of extra) { moved.set(a.id, { ...a, x: area.x, y: below }); below += a.height + 16; }
+    // As wide as the section's area (a readable measure at most), tall enough for its lines: a new
+    // element at its default size was a narrow column wrapping every few characters (2026-12-01).
+    for (const a of extra) {
+      const width = a.type === "image" ? a.width : Math.max(160, Math.min(640, area.right - area.x));
+      const size = a.textStyle?.size ?? drawnTextSize[a.type] ?? 16, perLine = Math.max(1, Math.floor((width - 32) / size));
+      const lines = a.content.split("\n").reduce((t, l) => t + Math.max(1, Math.ceil([...l].length / perLine)), 0);
+      const height = a.type === "image" ? a.height : Math.max(a.height, Math.ceil(lines * size * 1.5 + 32));
+      moved.set(a.id, { ...a, x: area.x, y: below, width, height }); below += height + 16;
+    }
     if (added.length) done.push(`新增 ${added.length} 個元件`);
     const bottom = Math.max(area.bottom, ...[...moved.values()].map((n) => n.y + n.height));
     const grow = bottom - area.bottom;

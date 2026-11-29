@@ -106,3 +106,24 @@ describe("AI edits on the draft canvas", () => {
     } else expect(out.kind).toBe("none");
   });
 });
+
+describe("an element the site added outside the main group (2026-12-01: a card became a narrow column)", () => {
+  it("gets the section's width, up to a readable measure, and a height for its lines", async () => {
+    const d = draft();
+    const ask: typeof requestSectionRewrite = async (page, notes) => {
+      const section = structuredClone(allSections(page).find((s) => JSON.stringify(s).includes(notes[0].nodeId))!);
+      section.children!.push({ id: crypto.randomUUID(), type: "card", style: { gap: "medium", padding: "medium", align: "start", tone: "soft", width: "full" }, effects: [], children: [
+        { id: crypto.randomUUID(), type: "paragraph", content: "外帶", style: { gap: "medium", padding: "none", align: "start", tone: "plain", width: "full" }, effects: [] },
+        { id: crypto.randomUUID(), type: "paragraph", content: "所有飲品都能外帶，自備杯子折五元。", style: { gap: "medium", padding: "none", align: "start", tone: "plain", width: "full" }, effects: [] },
+      ] } as PageNode);
+      return { sections: [section], notes: [{ n: notes[0].n, summary: "新增外帶卡片" }] };
+    };
+    const out = await runDraftAiEdit(d, [d.nodes[0].id], "加一張卡片說明外帶：所有飲品都能外帶，自備杯子折五元", new AbortController().signal, undefined, ask);
+    expect(out.kind).toBe("ready");
+    if (out.kind !== "ready") return;
+    const card = out.result.draft.nodes.find((n) => n.type === "card" && n.content.includes("外帶"))!;
+    expect(card.width).toBeGreaterThanOrEqual(400);
+    expect(card.width).toBeLessThanOrEqual(640);
+    expect(card.height).toBeGreaterThanOrEqual(80);
+  });
+});
