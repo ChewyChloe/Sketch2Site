@@ -1,3 +1,54 @@
+## 六項核心修正的後續（2026-11-29 第十七段，付費 AI 呼叫 0）
+
+狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。測試：PASS／FAIL／NOT TESTED。
+
+- DONE：自由創作提議保存。
+  - 每個提議有固定 id、狀態、產生時的草稿版本。
+  - 去除和草稿、先前提議、使用者指令重複的提議，以及空白提議。
+  - 草稿已經有類似區塊時，提議標為「不再適用」並寫出原因。
+  - 同一個提議只能加入一次；復原後會重新出現；略過的可以放回。
+  - 測試：proposals.test.ts 5 項、smart-fill.spec PASS。
+- DONE：靈感看板保存。案例、AI 分析、量測結果、喜歡／排除都存在草稿裡；截圖存在獨立的本機資料庫。重新整理後完整恢復，不會再搜尋一次。web-inspiration.spec PASS。
+- DONE（Mock 驗證）：參考圖影響 AI 修改與 Visual Critic。
+  - 送出的是已分析過的結果（固定選項，不含圖片），不會多一次 AI。
+  - draft-ai-edit.spec PASS。
+  - 真實模型是否真的照著做：NOT TESTED（要另外核准費用）。
+- DONE：Openverse 正式認證。
+  - 用 client credentials 取得 token，到期前更新；被拒時改用匿名。
+  - 讀取限額標頭，用完就停到該時段結束；每 700 ms 最多一次。
+  - openverse.test.ts PASS。
+  - 真實金鑰：NOT TESTED（尚未設定）。
+- PARTIAL：Unsplash、Logo.dev、OpenAI Images 整合。
+  - 程式、合規流程、伺服器路由、Worker 路由、測試都完成，PASS。
+  - 真實服務：BLOCKED（需要你設定金鑰，見 docs/API_KEYS_SETUP_20261129.md）。
+  - OpenAI 生成圖片預設關閉。
+- DONE（Mock 驗證）：完整圖片流程（找圖片面板）。
+  - 依相框比例排序、選擇、放入；放入後保留原本畫的比例、可調裁切；授權資訊跟著圖片。
+  - 網站底部顯示 Unsplash 與 Logo.dev 要求的標示；匯出的 CREDITS.md 也有。
+  - image-picker.spec 2 項 PASS。
+- DONE：設計網站案例探索，分四個階段，各自回報狀態：
+  - 發現：MUUUUU 真實測試 PASS，咖啡店類別找到 40 個案例，記錄在 docs/inspiration-live-20261129/。Awwwards：從開發環境連線被對方重設，畫面顯示「連不上」，沒有繞過。
+  - 原始網址：MUUUUU 列表直接提供，真實 PASS。Awwwards 需要讀條目頁的「Visit site」連結，NOT TESTED。
+  - 截圖：本機 Chromium 擷取 parade.kyoto（MUUUUU 收錄）的桌面與手機畫面，真實 PASS。第三方截圖不放進版控。
+  - 分析：不用 AI 的顏色、明暗、留白量測 PASS；AI 分析為選用。
+- PARTIAL：Cloudflare Browser Run 真實截圖。
+  - 支援 BROWSER binding 與 REST `/browser-run/screenshot` 兩種方式，Worker 測試 PASS。
+  - 真實帳號：BLOCKED（需要 token 或 binding）。
+- DONE：網路靈感與生成整合。
+  - 不用 AI 也會影響網站的美術原則與主題，候選方向的第一個方向沿用。
+  - AI 修改與 Critic 會收到靈感板的結果。
+  - 動畫庫顯示「靈感板看到的動態」。
+  - inspirationArt.test.ts PASS。
+- DONE：全站 UI 清查。
+  - 生成設定改成單行問題與細線分隔；選項、篩選標籤改成 6px 圓角的細框。
+  - 動畫庫的「只看…」改成勾選；摺疊列的箭頭移到右側。
+  - 網站工具列、計畫步驟、側欄欄位都改成細線樣式。
+  - AI 沒開啟時不顯示 AI 才能用的按鈕。
+  - 前後對照截圖：docs/ui-controls-20261129/*-before.png、*-after.png。
+- 新增：Cloudflare Worker 補上 AI 修改與參考圖分析路由。原本只有本機伺服器有，Preview／Production 無法使用。用與其他付費步驟相同的擁有者驗證、CSRF、D1 額度。
+- 測試：單元與伺服器測試 941 PASS；完整 E2E 456 PASS、0 FAIL（8 項原本就略過）。
+- Production：暫緩，未部署。付費呼叫：0。下一輪付費驗收計畫：docs/ACCEPTANCE_PLAN_20261130.md（待核准）。
+
 ## 核心修正：比例、AI 契約、參考圖保存、介面（2026-11-29 第十六段，付費 AI 呼叫 0）
 
 - DONE：圖框保留畫的比例（bc79041）。400×280、16:9、1:1、直式、混合一排、截圖、自訂焦點、透明標誌，從草稿到網站到匯出都測過。frame-ratio.spec PASS。

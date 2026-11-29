@@ -150,3 +150,99 @@
 .lib-inspired button { display: inline-flex; align-items: baseline; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--ctl-line); border-radius: 6px; background: #fff; font: inherit; font-weight: 500; cursor: pointer; }
 .lib-inspired button small { color: var(--ctl-muted); font-size: 11px; }
 .lib-inspired button:disabled { opacity: .45; cursor: default; }
+
+/* ======================================================================================
+   UI audit (2026-11-29): controls by what they do, not one pill for everything.
+   - Single choice among a few words (what the site is for, mood): option buttons, 6px corners.
+   - Multi-select filters (motion facets, aspects to learn): outlined tags, 6px corners, ink when on.
+   - Show-only toggles (favourites, recent): plain text toggles with a check mark.
+   - Questions in the brief: rows with a hairline divider, value on the right like a property.
+   Brand green stays for the one primary action of each panel.
+   ====================================================================================== */
+
+/* -- Generation settings (描述你的網站) -- */
+.brief-panel { border: 1px solid var(--ctl-line) !important; border-radius: 10px !important; box-shadow: 0 12px 40px rgb(13 14 17 / .14) !important; }
+.brief-panel .brief-close { display: grid; place-items: center; width: 28px !important; height: 28px !important; padding: 0; border: 0 !important; border-radius: 6px !important; background: none !important; color: var(--ctl-muted); }
+.brief-panel .brief-close:hover { background: var(--ctl-hover) !important; color: var(--ctl-ink); }
+.brief-panel .brief-rows { gap: 0 !important; border-top: 1px solid var(--ctl-line); }
+.brief-panel .brief-row { padding: 10px 2px !important; border: 0 !important; border-bottom: 1px solid var(--ctl-line) !important; border-radius: 0 !important; background: none !important; }
+.brief-panel .brief-row .brief-q { font-size: 14px; font-weight: 600; }
+.brief-panel .brief-row .brief-blank { min-height: 32px !important; padding: 0 8px 0 12px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; color: var(--ctl-muted); box-shadow: none !important; outline: 0 !important; }
+.brief-panel .brief-row .brief-blank.filled { color: var(--ctl-ink) !important; background: #fff !important; }
+.brief-panel .brief-row .brief-blank[aria-expanded="true"] { border-color: var(--ctl-ink) !important; }
+.brief-panel .brief-row .brief-blank:focus-visible { outline: 2px solid var(--ctl-ink) !important; outline-offset: 1px !important; }
+.brief-panel .brief-choices { gap: 6px !important; padding: 10px 0 2px !important; background: none !important; border: 0 !important; }
+.brief-panel .brief-choices > button { min-height: 32px !important; padding: 0 12px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; font-size: 13.5px !important; font-weight: 500 !important; box-shadow: none !important; }
+.brief-panel .brief-choices > button:hover { background: var(--ctl-hover) !important; }
+.brief-panel .brief-choices > button[aria-pressed="true"] { border-color: var(--ctl-ink) !important; background: var(--ctl-ink) !important; color: #fff !important; }
+.brief-panel .brief-custom input { min-height: 32px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 13.5px !important; }
+.brief-panel :is(textarea, input[type="text"], input[type="url"], input:not([type])) { border-width: 1px !important; border-color: var(--ctl-line) !important; border-radius: 6px !important; box-shadow: none !important; }
+.brief-panel :is(textarea, input):focus-visible { outline: 2px solid var(--ctl-ink) !important; outline-offset: 0 !important; border-color: var(--ctl-ink) !important; }
+.brief-panel .brief-ask-chips { gap: 6px !important; }
+.brief-panel .brief-ask-chips button { min-height: 30px !important; padding: 0 10px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 13px !important; font-weight: 500 !important; box-shadow: none !important; }
+.brief-panel .brief-ask-chips button[aria-pressed="true"] { border-color: var(--ctl-ink) !important; }
+.brief-panel .brief-actions .primary { border-radius: 8px !important; box-shadow: none !important; border-width: 1px !important; }
+.brief-panel .brief-actions button:not(.primary), .brief-panel .brief-reset { border-radius: 8px !important; border-width: 1px !important; }
+.brief-panel .brief-reference-add, .brief-panel .web-inspiration-discover > button, .brief-panel .web-inspiration-actions button { min-height: 32px !important; padding: 0 12px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; font-size: 13px !important; font-weight: 600 !important; box-shadow: none !important; }
+.brief-panel .web-inspiration-paste input { border-radius: 6px !important; border-width: 1px !important; }
+.brief-panel .web-inspiration-paste button { border-radius: 6px !important; border-width: 1px !important; }
+
+/* -- Motion library -- */
+.animation-library .lib-count { height: auto !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--ctl-muted); font-size: 13px !important; font-weight: 500 !important; }
+.motion-library-filters input[type=search] { height: 32px !important; padding: 0 10px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 13px !important; }
+.motion-library-filters > label { display: grid !important; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ctl-muted); }
+.motion-library-filters > label input { height: 32px; padding: 0 10px; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font: inherit; font-size: 13px; color: var(--ctl-ink); }
+.motion-library-filters > button { justify-self: start; min-height: 30px !important; height: 30px; padding: 0 12px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; color: var(--ctl-ink) !important; font-size: 13px !important; font-weight: 500 !important; box-shadow: none !important; }
+.motion-library-filters > button:disabled { opacity: .45 !important; background: #fff !important; }
+.lib-only { gap: 14px !important; }
+.lib-only button, .animation-library .lib-only button { min-height: 26px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; color: var(--ctl-muted) !important; font-size: 12.5px !important; font-weight: 500 !important; }
+.lib-only button::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border: 1px solid #b9b8b0; border-radius: 3px; background: #fff; }
+.lib-only button[aria-pressed=true], .animation-library .lib-only button[aria-pressed=true] { background: none !important; color: var(--ctl-ink) !important; }
+.lib-only button[aria-pressed=true]::before { border-color: var(--ctl-ink); background: var(--ctl-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.5l4.5-5' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E") center / 10px no-repeat; }
+.lib-chips { gap: 6px !important; }
+.lib-chips-label { font-weight: 600 !important; color: var(--ctl-muted) !important; }
+.lib-chips button, .animation-library .lib-chips button { min-height: 28px !important; padding: 0 9px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; color: var(--ctl-ink) !important; font-size: 12.5px !important; font-weight: 500 !important; box-shadow: none !important; transform: none !important; }
+.lib-chips button:hover { background: var(--ctl-hover) !important; }
+.lib-chips button[aria-pressed=true], .animation-library .lib-chips button[aria-pressed=true] { border-color: var(--ctl-ink) !important; background: var(--ctl-ink) !important; color: #fff !important; }
+.lib-chips .lib-count-chip, .lib-chips button[aria-pressed=true] .lib-count-chip { background: none !important; color: inherit; opacity: .6; padding: 0 !important; font-weight: 500; }
+.animation-asset :is(.asset-apply, .motion-replay) { border-radius: 6px !important; border-width: 1px !important; }
+
+/* -- Workbench: top bar buttons, canvas tool bar, side panel fields, notes -- */
+.topbar .describe-site, .topbar .layout-choice .workbench-menu > summary, .topbar .layout-choice select, .account-button { border-width: 1px !important; border-radius: 8px !important; }
+.neo-workspace .canvas-tools { border-radius: 10px !important; }
+.neo-workspace .canvas-tools button, .neo-workspace .canvas-tools select { border-radius: 6px !important; }
+.neo-workspace .sidebar input:not([type=range]), .neo-workspace .sidebar select { border-radius: 6px !important; padding: 7px 10px !important; }
+:is(.note-tray footer button, .note-bubble .note-stage, .replace-banner button, .site-tb-note, .nav-reset, .nav-toggle, .account-logout) { border-radius: 6px !important; border-width: 1px !important; }
+.replace-confirm { border-radius: 8px !important; border-width: 1px !important; }
+
+/* Folded groups in the motion library: flat rows with a right chevron, like the design panel. */
+.animation-library .lib-more { padding: 0 !important; margin: 4px 0 !important; border: 0 !important; border-top: 1px solid var(--ctl-line) !important; border-bottom: 1px solid var(--ctl-line) !important; border-radius: 0 !important; background: none !important; }
+.animation-library .lib-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 !important; list-style: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+.animation-library .lib-more > summary::-webkit-details-marker { display: none; }
+.animation-library .lib-more > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border-right: 1.5px solid var(--ctl-muted); border-bottom: 1.5px solid var(--ctl-muted); transform: rotate(-45deg); }
+.animation-library .lib-more[open] > summary::after { transform: rotate(45deg); }
+.animation-library .lib-more[open] { padding-bottom: 10px !important; }
+.animation-library .lib-sort select { height: 30px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 13px !important; }
+/* Optional groups in the brief: a heading and a hairline, not a tinted card. */
+.brief-panel :is(.brief-ask, .brief-reference, .web-inspiration) { padding: 14px 0 4px !important; border: 0 !important; border-top: 1px solid var(--ctl-line) !important; border-radius: 0 !important; background: none !important; }
+
+/* Site toolbar: one hairline frame and a soft shadow; square-ish icon buttons, not circles. */
+.site-toolbar, .site-toolbar.is-docked { border: 1px solid var(--ctl-line) !important; border-radius: 10px !important; box-shadow: 0 4px 16px rgb(13 14 17 / .08) !important; }
+.site-toolbar :is(button, select, .ui-select-button) { border-radius: 6px !important; }
+.site-toolbar :is(select, .ui-select-button) { border-width: 1px !important; border-color: var(--ctl-line) !important; box-shadow: none !important; }
+.site-toolbar button[class*="round"], .site-toolbar .tt-icon-round, .site-toolbar .site-tb-nodes button, .site-toolbar .site-tb-move button { border-width: 1px !important; }
+.site-tb-add-menu { border-width: 1px !important; border-radius: 8px !important; }
+/* Disclosure rows everywhere in panels: no ▶ marker, a right chevron instead. */
+:is(.brief-panel, .animation-library, .preview-inspector) details > summary { list-style: none; }
+:is(.brief-panel, .animation-library, .preview-inspector) details > summary::-webkit-details-marker { display: none; }
+.brief-panel details:not(.reference-purpose):not(.web-inspiration-quality) > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.brief-panel details:not(.reference-purpose):not(.web-inspiration-quality) > summary::after { content: ""; flex: none; width: 6px; height: 6px; margin-right: 4px; border-right: 1.5px solid var(--ctl-muted); border-bottom: 1.5px solid var(--ctl-muted); transform: rotate(-45deg); }
+.brief-panel details[open]:not(.reference-purpose):not(.web-inspiration-quality) > summary::after { transform: rotate(45deg); }
+.brief-panel ol > li { border-width: 1px !important; border-radius: 8px !important; }
+.brief-panel ol > li button { border-width: 1px !important; border-radius: 6px !important; min-height: 28px !important; }
+.brief-panel .section-layout-picker { padding: 0 !important; border: 0 !important; border-top: 1px solid var(--ctl-line) !important; }
+.brief-panel .section-layout-picker > summary { min-height: 34px; font-size: 13px; font-weight: 600; }
+.site-toolbar button:not(.site-tb-note):not(.primary) { border-color: var(--ctl-line) !important; box-shadow: none !important; }
+.site-toolbar button:not(.site-tb-note):not(.primary):hover { background: var(--ctl-hover) !important; }
+.site-toolbar .site-tb-note { border-width: 1px !important; }
+.brief-panel ol > li .plan-move button, .brief-panel ol > li > div > button { height: 28px !important; min-height: 28px !important; padding: 0 10px !important; font-size: 12.5px !important; }

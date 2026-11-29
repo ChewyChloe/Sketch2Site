@@ -613,10 +613,14 @@
 ## 核心修正（2026-11-29 起）
 
 - DONE：圖框比例保留
-- PARTIAL：AI 修改操作契約（待真實模型驗收）
-- PARTIAL：參考圖保存（保存與分析快取 DONE；影響修改／Critic NOT STARTED）
-- NOT STARTED：靈感看板保存、提議保存
-- NOT STARTED：圖片素材系統（Openverse、Unsplash、Logo.dev、OpenAI Images）
-- NOT STARTED：真實網頁靈感搜尋
-- NOT STARTED：三個網站完整驗收（需核准付費）
-- PARTIAL：介面控制元件（頁籤、裝置、屬性面板 DONE；生成設定、素材分類、動畫分類待做）
+- PARTIAL：AI 修改操作契約（Mock 驗證完成；真實模型待核准付費驗收）
+- DONE：參考圖保存、分析快取，以及對 AI 修改和 Critic 的影響（真實模型待驗收）
+- DONE：靈感看板保存；自由創作提議的保存、去重、過期檢查、防止重複套用
+- DONE：Openverse 認證與限流（真實金鑰 NOT TESTED）
+- PARTIAL：Unsplash、Logo.dev、OpenAI Images（程式完成；真實服務 BLOCKED：需要金鑰）
+- DONE：找圖片完整流程（搜尋、推薦、選擇、生成、裁切、授權、匯出；Mock 驗證）
+- DONE：MUUUUU 案例探索四階段（真實 PASS）；Awwwards 連不上（BLOCKED，未繞過）
+- PARTIAL：Cloudflare Browser Run（程式與測試完成；真實帳號 BLOCKED：需要 token 或 binding）
+- DONE：靈感與 ArtPlan、方向、AI 修改、動畫庫整合
+- DONE：全站 UI 清查（生成設定、動畫控制、工具列、側欄）
+- NOT STARTED：第二輪真實 AI 驗收（docs/ACCEPTANCE_PLAN_20261130.md，待核准）
