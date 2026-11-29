@@ -71,7 +71,7 @@ export interface LayoutProvider {
   critique?(input: { image: string; mobile?: string; references?: unknown; aesthetic?: unknown }, page: PageSpec, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
   /** Web inspiration: real search (cited addresses only) and screenshot analysis. */
   searchInspiration?(query: InspirationQuery, seen: string[], signal: AbortSignal): Promise<ProviderUsage & { keywords: string[]; cases: FoundCase[]; searchCalls: number }>;
-  analyseInspiration?(images: { n: number; jpeg: string }[], owner: InspirationQuery, signal: AbortSignal): Promise<ProviderUsage & { cases: CaseAnalysis[] }>;
+  analyseInspiration?(images: { n: number; jpeg: string }[], owner: InspirationQuery, signal: AbortSignal, observed?: { n: number; cues: string[] }[]): Promise<ProviderUsage & { cases: CaseAnalysis[] }>;
   modelAvailable?(signal:AbortSignal):Promise<boolean>;
 }
 export const systemRules = `You are a senior web designer refining a site plan. Output ONLY the supplied JSON schema.
@@ -243,7 +243,7 @@ export function openAIProvider(
   return {
     critique: (input, page, signal) => critiqueScreenshot(client, input, page, signal),
     searchInspiration: (query, seen, signal) => searchInspirationCall(client, query, signal, seen),
-    analyseInspiration: (images, owner, signal) => analyseInspirationCall(client, images, owner, signal),
+    analyseInspiration: (images, owner, signal, observed) => analyseInspirationCall(client, images, owner, signal, observed),
     async modelAvailable(signal) {return (await client.models.retrieve(LUNA_MODEL,{signal})).id===LUNA_MODEL;},
     async countInputTokens(intent,signal) {
       const r=buildLunaRequest(intent);

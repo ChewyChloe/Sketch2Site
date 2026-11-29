@@ -125,6 +125,8 @@ test("inspiration without AI: cases from MUUUUU with their original sites, scree
   const board = web.getByRole("list", { name: "靈感板" }).locator(":scope > li");
   await expect(board).toHaveCount(3);
   await expect(board.first()).toContainText("由畫面量出，未經 AI");
+  // Motion seen while the capture scrolled the real page (stand-in capture here), not guessed.
+  await expect(board.first()).toContainText("實際捲動與滑過時看到：捲動時逐一出現、捲動視差、固定導覽列");
   await expect(board.first().getByRole("list", { name: "Mr.BLACK 的進度" })).toContainText("原始網址");
   await expect(board.first().getByRole("img", { name: "Mr.BLACK 的桌面畫面" })).toBeVisible();
   await expect(web.getByRole("status").last()).toContainText("生成時會參考");

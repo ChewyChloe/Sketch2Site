@@ -6,5 +6,5 @@ void (async () => {
   const shot = await captureWithPlaywright(process.argv[2]);
   if ("skipped" in shot) { console.log(JSON.stringify(shot)); return; }
   for (const [k, v] of [["desktop", shot.jpeg], ["phone", shot.phone]] as const) if (v) writeFileSync(`${process.argv[3]}-${k}.jpg`, Buffer.from(v.split(",")[1], "base64"));
-  console.log(JSON.stringify({ url: shot.url, capturedUrl: shot.capturedUrl, evidence: shot.evidence, desktopBytes: shot.jpeg.length, phone: !!shot.phone }));
+  console.log(JSON.stringify({ url: shot.url, capturedUrl: shot.capturedUrl, evidence: shot.evidence, desktopBytes: shot.jpeg.length, phone: !!shot.phone, motion: shot.motion }));
 })();

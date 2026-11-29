@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
-import { discoverCases, muuuuuCategory, parseAwwwardsListing, parseMuuuuuListing, resetDiscovery } from "./caseDiscovery";
+import { discoverCases, muuuuuCategory, parseAwwwardsListing, parseIo3000Listing, parseMuuuuuListing, parseResponsiveJpListing, resetDiscovery } from "./caseDiscovery";
 
 const listing = readFileSync(new URL("../tests/fixtures/muuuuu-listing-20261129.html", import.meta.url), "utf8");
 beforeEach(() => resetDiscovery());
@@ -13,9 +13,11 @@ describe("case discovery (no AI)", () => {
     expect(cases.every((c) => c.originalUrl === null || /^https:\/\//.test(c.originalUrl))).toBe(true);
   });
   it("chooses the gallery category from the owner's words", () => {
-    expect(muuuuuCategory("巷口咖啡店")).toBe("restaurant");
-    expect(muuuuuCategory("攝影社")).toBe("art");
-    expect(muuuuuCategory("某某")).toBe("company");
+    expect(muuuuuCategory("巷口咖啡店")).toBe("industry/restaurant");
+    expect(muuuuuCategory("插畫作品集")).toBe("sitetype/portfolio");
+    expect(muuuuuCategory("攝影社招生")).toBe("industry/school");
+    expect(muuuuuCategory("市集活動宣傳")).toBe("industry/entertainment");
+    expect(muuuuuCategory("某某")).toBe("sitetype/brand");
   });
   it("reads Awwwards entries by address only, never a private or odd address", () => {
     const html = '<a href="/sites/studio-one">Studio One</a><a href="https://www.awwwards.com/sites/studio-one">again</a><a href="https://evil.example.com/sites/x">x</a><a href="/sites/two-studio/">Two <b>Studio</b></a>';
@@ -46,5 +48,13 @@ describe("case discovery (no AI)", () => {
     const out = await discoverCases("咖啡店", ["muuuuu"], fetcher);
     expect(out.sources[0].status).toBe("robots");
     expect(listed).toBe(false);
+  });
+  it("reads I/O 3000 and Responsive Web Design JP listings: title, entry page, original site", () => {
+    const io = parseIo3000Listing(readFileSync(new URL("../tests/fixtures/io3000-listing-20261130.html", import.meta.url), "utf8"));
+    expect(io.length).toBe(3);
+    expect(io.every((c) => c.caseUrl.startsWith("https://io3000.com/bm/") && c.originalUrl && !c.originalUrl.includes("io3000.com") && c.title)).toBe(true);
+    const rj = parseResponsiveJpListing(readFileSync(new URL("../tests/fixtures/responsive-jp-listing-20261130.html", import.meta.url), "utf8"));
+    expect(rj.length).toBe(3);
+    expect(rj[0]).toMatchObject({ source: "responsive-jp", title: "INOGU", originalUrl: "https://inogu.archeco.co.jp/" });
   });
 });

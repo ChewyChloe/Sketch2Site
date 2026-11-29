@@ -29,5 +29,5 @@ createGenerationServer({
   }) as typeof fetch,
   // Case discovery stand-in (Mock): the parser runs on a saved excerpt of a real MUUUUU listing.
   discover: async (words, sources) => { const { parseMuuuuuListing } = await import("../server/caseDiscovery"); const cases = sources.includes("muuuuu") ? parseMuuuuuListing(readFileSync("tests/fixtures/muuuuu-listing-20261129.html", "utf8")) : []; return { cases, sources: sources.map((source) => source === "muuuuu" ? { source, status: "ok" as const, listing: "https://muuuuu.org/category/industry/restaurant", found: cases.length } : { source, status: "unreachable" as const, listing: "https://www.awwwards.com/websites/", found: 0 }) }; },
-  capture: async (url) => (url.includes("studio-three") ? { url, skipped: "robots" as const } : { url, capturedUrl: url, evidence: "work-site" as const, jpeg: shot, phone: shot }),
+  capture: async (url) => (url.includes("studio-three") ? { url, skipped: "robots" as const } : { url, capturedUrl: url, evidence: "work-site" as const, jpeg: shot, phone: shot, motion: { stickyHeader: true, revealOnScroll: 12, loops: 0, parallax: url.includes("mrblack"), hoverZoom: false, carousel: false } }),
 }).listen(8788, "127.0.0.1");

@@ -309,8 +309,8 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         if (!parsed.success || !parsed.data.images.every((i) => isJpeg(i.jpeg))) return fail('INVALID_INPUT', 400);
         if (!provider.analyseInspiration) return fail('NOT_CONFIGURED', 503);
         const input = parsed.data;
-        requestId = input.requestId; reserved = reserve(3000 + 1000 * input.images.length, 2000);
-        run = (signal) => provider.analyseInspiration!(input.images, input.owner, signal);
+        requestId = input.requestId; maxOutput = 4000; reserved = reserve(3000 + 1600 * input.images.length, 4000);
+        run = (signal) => provider.analyseInspiration!(input.images, input.owner, signal, input.observed);
         answer = (r) => ({ cases: r.cases });
       }
       let claimedSlot: string;

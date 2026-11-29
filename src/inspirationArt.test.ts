@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inspirationArt, inspiredMotions } from "./inspirationArt";
+import { cuesFromMotion } from "./inspiration";
 import { createSiteCandidate } from "./siteGeneration";
 import { CanvasSchema } from "./spec";
 import { generationFixtures } from "../tests/fixtures/generation";
@@ -24,5 +25,9 @@ describe("the inspiration board takes effect without AI", () => {
     expect(m.length).toBeGreaterThan(1);
     expect(m.map((x) => x.cue)).toEqual(expect.arrayContaining(["捲動時出現", "滑過時放大"]));
     expect(inspiredMotions({})).toEqual([]);
+  });
+  it("motion seen while capturing becomes cues (a few reveals do not count as a pattern)", () => {
+    expect(cuesFromMotion({ stickyHeader: true, revealOnScroll: 29, loops: 3, parallax: false, hoverZoom: false, carousel: false })).toEqual(["reveal-on-scroll", "marquee", "sticky-nav"]);
+    expect(cuesFromMotion({ stickyHeader: false, revealOnScroll: 2, loops: 0, parallax: true, hoverZoom: true, carousel: true })).toEqual(["parallax", "hover-zoom", "carousel"]);
   });
 });

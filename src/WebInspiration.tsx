@@ -6,7 +6,7 @@ import { aiPost } from "./aiRequest";
 import { GenerationError } from "./generation";
 import {
   hintsFrom, inspirationDimensionLabels, inspirationDimensions, pickBoard, qualityDimensions, qualityLabels,
-  choicesOf, type CaseAnalysis, type CaseChoice, type InspirationBoard, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
+  choicesOf, cuesFromMotion, type MotionObserved, type CaseAnalysis, type CaseChoice, type InspirationBoard, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
 } from "./inspiration";
 import { classifyEvidence, designSources, evidenceLabels, sourceOf, type EvidenceType } from "./designSources";
 import { facetDimensions } from "./motionFacets";
@@ -19,12 +19,15 @@ import { interactionGap, matchInteraction, type InteractionBrief } from "./inter
 // keep some dimensions only, and paste their own links. Screenshots stay in this panel's memory;
 // only what they teach (settings, principles, site names) goes into the brief.
 
-type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string };
+type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string; motion?: MotionObserved };
 type Board = { cases: FoundCase[]; shots: Shot[]; analyses: CaseAnalysis[]; looks?: Look[] };
-type Found = { source: "muuuuu" | "awwwards"; title: string; caseUrl: string; originalUrl: string | null; date?: string };
-type Discovery = { cases: Found[]; sources: { source: "muuuuu" | "awwwards"; status: "ok" | "robots" | "unreachable" | "changed" | "empty"; listing: string; found: number }[] };
-const galleryNames = { muuuuu: "MUUUUU", awwwards: "Awwwards" } as const;
+type Gallery = "muuuuu" | "awwwards" | "io3000" | "responsive-jp";
+type Found = { source: Gallery; title: string; caseUrl: string; originalUrl: string | null; date?: string };
+type Discovery = { cases: Found[]; sources: { source: Gallery; status: "ok" | "robots" | "unreachable" | "changed" | "empty"; listing: string; found: number }[] };
+const galleryNames: Record<Gallery, string> = { muuuuu: "MUUUUU", awwwards: "Awwwards", io3000: "I/O 3000", "responsive-jp": "Responsive Web Design JP" };
 const galleryStatus = { ok: "已讀取", robots: "網站不允許讀取", unreachable: "連不上", changed: "頁面格式變了，讀不到案例", empty: "沒有案例" } as const;
+const cueWords: Record<string, string> = { "sticky-nav": "固定導覽列", "reveal-on-scroll": "捲動時逐一出現", marquee: "持續循環的動態", "hover-zoom": "滑過圖片放大", carousel: "輪播", parallax: "捲動視差" };
+const SeenMotion = ({ m }: { m?: MotionObserved }) => { const c = cuesFromMotion(m); return c.length ? <p className="web-inspiration-motion">實際捲動與滑過時看到：{c.map((x) => cueWords[x]).join("、")}</p> : null; };
 const lookWords = { light: "淺色", dark: "深色", mono: "單色", duo: "雙色", multi: "多色", airy: "大量留白", balanced: "留白適中", dense: "緊湊" } as const;
 
 const words: Record<string, string> = {
@@ -67,7 +70,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
   const [draftUrl, setDraftUrl] = useState("");
   const [interaction, setInteraction] = useState<{ url: string; brief: InteractionBrief } | null>(null);
   // Free path (no AI): cases from design galleries, picked by the author, then captured and measured.
-  const [galleries, setGalleries] = useState<("muuuuu" | "awwwards")[]>(["muuuuu", "awwwards"]);
+  const [galleries, setGalleries] = useState<Gallery[]>(["muuuuu", "awwwards", "io3000"]);
   const [discovered, setDiscovered] = useState<Discovery | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   // Reopen the kept board: its screenshots come back from the study store.
@@ -76,7 +79,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
     let live = true;
     void (async () => {
       const shots: Shot[] = await Promise.all(saved.shots.map(async (x) => ({
-        url: x.url, evidence: x.evidence, capturedUrl: x.capturedUrl, skipped: x.skipped,
+        url: x.url, evidence: x.evidence, capturedUrl: x.capturedUrl, skipped: x.skipped, motion: x.motion,
         jpeg: x.shot ? (await readStudy(x.shot).catch(() => null)) ?? undefined : undefined,
         phone: x.phone ? (await readStudy(x.phone).catch(() => null)) ?? undefined : undefined,
       })));
@@ -96,7 +99,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
     const at = new Date().toISOString();
     onBoard({
       id: saved?.id ?? crypto.randomUUID(), keywords: words.slice(0, 10), cases: b.cases.slice(0, 8),
-      shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}) })),
+      shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}), ...(x.motion ? { motion: x.motion } : {}) })),
       analyses: b.analyses.slice(0, 8),
       ...(b.looks?.length ? { looks: b.looks.slice(0, 8) } : {}),
       choices: Object.fromEntries(Object.entries(c).filter(([k]) => Number(k) >= 1 && Number(k) <= 8)),
@@ -121,7 +124,10 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
     const fromLooks = measured.length ? hintsFromLooks(measured, c) : {};
     const used = measured.filter((l) => !c[l.n]?.exclude).map((l) => hosts[l.n]).filter(Boolean);
     const ai = board.length ? hintsFrom(board, c, hosts) : undefined;
-    const merged = ai || Object.keys(fromLooks).length ? { ...fromLooks, ...(ai ?? {}), ...(used.length || ai?.sources ? { sources: [...(ai?.sources ?? []), ...used].slice(0, 5) } : {}) } : undefined;
+    // Motion actually seen on the studied sites (scrolled and hovered while capturing).
+    const seen = [...new Set(b.shots.flatMap((x, i) => (choices[i + 1]?.exclude ? [] : cuesFromMotion(x.motion))))];
+    const interaction = [...new Set([...(ai?.interaction ?? []), ...seen])].slice(0, 3);
+    const merged = ai || Object.keys(fromLooks).length || seen.length ? { ...fromLooks, ...(ai ?? {}), ...(interaction.length ? { interaction } : {}), ...(used.length || ai?.sources ? { sources: [...(ai?.sources ?? []), ...used].slice(0, 5) } : {}) } : undefined;
     onHints(merged);
   };
   const choose = (n: number, patch: CaseChoice) => {
@@ -143,7 +149,8 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
     let analyses: CaseAnalysis[] = [];
     if (withAi && aiReady) {
       setStep("analyse");
-      try { analyses = (await aiPost<{ cases: CaseAnalysis[] }>("/api/generation/inspiration/analyse", { requestId: crypto.randomUUID(), owner: fullQuery, images })).cases; }
+      const observed = c.shots.flatMap((x, i) => { const cues = cuesFromMotion(x.motion); return x.jpeg && cues.length ? [{ n: i + 1, cues }] : []; });
+      try { analyses = (await aiPost<{ cases: CaseAnalysis[] }>("/api/generation/inspiration/analyse", { requestId: crypto.randomUUID(), owner: fullQuery, images, ...(observed.length ? { observed } : {}) })).cases; }
       catch (e) { setNote(failText(e) + "；先用畫面量到的顏色與留白"); }
     }
     const marked = cases.map((x, i) => ({ ...x, stages: { discovered: true, original: x.evidence === "work-site" || !!x.workUrl || !!c.shots[i]?.capturedUrl, captured: !!c.shots[i]?.jpeg, analysed: analyses.some((a) => a.n === i + 1) || looks.some((l) => l.n === i + 1) } }));
@@ -223,7 +230,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
       </div>
       <div className="web-inspiration-discover" role="group" aria-label="從設計網站找案例">
         <div className="brief-ask-chips" role="group" aria-label="設計網站">
-          {(["muuuuu", "awwwards"] as const).map((g) => (
+          {(["muuuuu", "awwwards", "io3000", "responsive-jp"] as const).map((g) => (
             <button key={g} type="button" aria-pressed={galleries.includes(g)} onClick={() => setGalleries((x) => x.includes(g) ? (x.length > 1 ? x.filter((y) => y !== g) : x) : [...x, g])}>{galleryNames[g]}</button>
           ))}
         </div>
@@ -328,6 +335,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
                     <li data-done={shot?.jpeg ? "" : undefined}>畫面</li>
                     <li data-done="">量測</li>
                   </ol>
+                  <SeenMotion m={shot?.motion} />
                   <p className="web-inspiration-tags">{[lookWords[l.lightness], lookWords[l.colorMode], lookWords[l.space]].join("・")}（由畫面量出，未經 AI）</p>
                   <span className="web-inspiration-palette" aria-label="主要顏色">{l.palette.map((p) => <i key={p} style={{ background: p }} title={p} />)}</span>
                   <div className="brief-ask-chips" role="group" aria-label={`${c?.title} 的選擇`}>
@@ -353,6 +361,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard 
                   <small>{evidenceLabels[shot?.evidence ?? c?.evidence ?? "work-site"]}・{real && new URL(real).hostname}{c?.angle === "cross-industry" ? "・跨產業" : ""}・相關度 {a.relevance}/3</small>
                   {real !== c?.url && <small>發現於 <a href={c?.url} target="_blank" rel="noopener noreferrer">{c && new URL(c.url).hostname}</a></small>}
                   <p>{a.pattern}</p>
+                  <SeenMotion m={shot?.motion} />
                   <p className="web-inspiration-tags">{[a.composition, a.typeFamily, a.space, a.imageRatio].map((x) => words[x] ?? x).join("・")}</p>
                   {a.quality && (
                     <details className="web-inspiration-quality">

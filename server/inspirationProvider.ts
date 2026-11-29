@@ -84,25 +84,25 @@ export async function searchInspiration(client: OpenAI, query: InspirationQuery,
 // Strict structured output needs every key: the optional quality and principles become required here.
 const analysisJSONSchema = z.toJSONSchema(z.object({ cases: z.array(CaseAnalysisSchema.required({ quality: true, principles: true })).max(8) }).strict(), { target: "draft-7" });
 
-export function buildAnalyseRequest(images: { n: number; jpeg: string; view?: "desktop" | "phone" }[], owner: InspirationQuery) {
+export function buildAnalyseRequest(images: { n: number; jpeg: string; view?: "desktop" | "phone" }[], owner: InspirationQuery, observed?: { n: number; cues: string[] }[]) {
   return {
     model: LUNA_MODEL, service_tier: "default" as const, store: false,
-    reasoning: { effort: "low" as const }, max_output_tokens: 2000,
+    reasoning: { effort: "low" as const }, max_output_tokens: 4000,
     tools: [], tool_choice: "none" as const, parallel_tool_calls: false,
     input: [
       { role: "developer" as const, content: analyseRules },
       { role: "user" as const, content: [
-        { type: "input_text" as const, text: JSON.stringify({ owner, images: images.map((i) => i.n) }) },
-        ...images.flatMap((i) => [{ type: "input_text" as const, text: `case ${i.n} ${i.view ?? "desktop"}` }, { type: "input_image" as const, image_url: i.jpeg, detail: "low" as const }]),
+        { type: "input_text" as const, text: JSON.stringify({ owner, images: images.map((i) => i.n), ...(observed?.length ? { observed } : {}) }) },
+        ...images.flatMap((i) => [{ type: "input_text" as const, text: `case ${i.n} ${i.view ?? "desktop"}` }, { type: "input_image" as const, image_url: i.jpeg, detail: "auto" as const }]),
       ] },
     ],
     text: { format: { type: "json_schema" as const, name: "inspiration_analysis", strict: true, schema: analysisJSONSchema } },
   };
 }
 
-export async function analyseInspiration(client: OpenAI, images: { n: number; jpeg: string; view?: "desktop" | "phone" }[], owner: InspirationQuery, signal: AbortSignal) {
+export async function analyseInspiration(client: OpenAI, images: { n: number; jpeg: string; view?: "desktop" | "phone" }[], owner: InspirationQuery, signal: AbortSignal, observed?: { n: number; cues: string[] }[]) {
   if (!images.length || images.length > 8) throw new GenerationError("INVALID_INPUT");
-  const response = await client.responses.create(buildAnalyseRequest(images, owner) as never, { signal }) as OpenAI.Responses.Response;
+  const response = await client.responses.create(buildAnalyseRequest(images, owner, observed) as never, { signal }) as OpenAI.Responses.Response;
   const usage = usageOf(response);
   let answer;
   try { answer = AnalysisAnswerSchema.parse(JSON.parse(response.output_text)); } catch { throw new ProviderFailure("INVALID_OUTPUT", usage); }

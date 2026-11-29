@@ -351,7 +351,7 @@ export function createGenerationServer(options: Options = {}) {
       } catch { return failure(res, 400, "INVALID_INPUT"); }
       const provider = options.provider;
       if (!provider?.analyseInspiration) return failure(res, 503, "NOT_CONFIGURED");
-      return paid("inspiration-analyse", input.requestId, rate(3000 + 1000 * input.images.length, 2000), (signal) => provider.analyseInspiration!(input.images, input.owner, signal), (r) => ({ cases: r.cases }));
+      return paid("inspiration-analyse", input.requestId, rate(3000 + 1600 * input.images.length, 4000), (signal) => provider.analyseInspiration!(input.images, input.owner, signal, input.observed), (r) => ({ cases: r.cases }), { maxOutput: 4000 });
     }
     // Reference picture: the AI answers only fixed style choices; the picture is not stored or logged.
     if (req.url === "/api/generation/reference") {

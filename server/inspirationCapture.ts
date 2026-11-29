@@ -9,8 +9,10 @@ import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/desi
 // it shows, through the page's own "visit site" link; when that fails the gallery page itself is
 // captured and labelled as such. Nothing is stored on the server.
 
+/** What moved while the page was scrolled and hovered (observed in the browser, not guessed). */
+export type MotionObserved = { stickyHeader: boolean; revealOnScroll: number; loops: number; parallax: boolean; hoverZoom: boolean; carousel: boolean };
 export type Capture =
-  | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string }
+  | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string; motion?: MotionObserved }
   | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" | "timeout" | "limit" };
 
 /** true / false from robots.txt; null when it could not be read (the site is not reached then). */
@@ -74,6 +76,27 @@ async function publicHost(host: string) {
   }
 }
 
+// Runs in the captured page (as plain source, so no bundler helpers leak into it).
+const MOTION_PROBE = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const els = Array.from(document.querySelectorAll("body *")).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 80 && r.height > 40 && r.top > innerHeight; }).slice(0, 400);
+  const before = els.map((e) => { const c = getComputedStyle(e); return { o: Number(c.opacity), t: c.transform }; });
+  for (let y = 0; y < Math.min(document.body.scrollHeight, 6000); y += 600) { window.scrollTo(0, y); await wait(260); }
+  await wait(600);
+  let reveal = 0;
+  els.forEach((e, i) => { const c = getComputedStyle(e), b = before[i], o = Number(c.opacity); if ((b.o < 0.5 && o > 0.9) || (b.t !== "none" && c.transform === "none" && b.o < 1)) reveal++; });
+  const probe = els.slice(0, 150);
+  window.scrollTo(0, 900); await wait(250);
+  const t1 = probe.map((e) => getComputedStyle(e).transform);
+  window.scrollTo(0, 1300); await wait(250);
+  const parallax = probe.some((e, i) => { const t2 = getComputedStyle(e).transform; return t1[i] !== t2 && t1[i] !== "none" && t2 !== "none" && !e.getAnimations().length; });
+  const sticky = Array.from(document.querySelectorAll("body *")).some((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return (c.position === "fixed" || c.position === "sticky") && r.top <= 2 && r.width > innerWidth * 0.6 && r.height > 30 && r.height < 200; });
+  const loops = document.getAnimations().filter((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations === Infinity).length;
+  const carousel = !!document.querySelector('[aria-roledescription="carousel"], .swiper, .slick-slider, .splide, .glide, [class*="carousel"]');
+  window.scrollTo(0, 0); await wait(300);
+  return { stickyHeader: sticky, revealOnScroll: reveal, loops, parallax, carousel, hoverZoom: false };
+})()`;
+
 /** Local development: Playwright Chromium in this environment. */
 export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch = fetch): Promise<Capture> {
   const t = await target(raw, fetchImpl);
@@ -94,10 +117,23 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
         try { await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 25000 }); } catch { return null; }
         await page.waitForTimeout(2500);
         // Warm: scroll through once so lazy content and reveals mount, then back to the top.
-        await page.evaluate(async () => {
-          for (let y = 0; y < Math.min(document.body.scrollHeight, 6000); y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 220)); }
-          window.scrollTo(0, 0);
-        });
+        // Observe motion while warming: which elements change as they scroll into view, what keeps
+        // moving, whether a header stays, whether something moves against the scroll (parallax).
+        const motion = mobile ? undefined : (await page.evaluate(MOTION_PROBE)) as MotionObserved;
+        // Hover the first large picture: does it zoom?
+        if (motion) {
+          const img = page.locator("img").filter({ visible: true }).first();
+          try {
+            const box = await img.boundingBox();
+            if (box && box.width > 200) {
+              const before = await img.evaluate((e) => e.getBoundingClientRect().width);
+              await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(800);
+              const after = await img.evaluate((e) => e.getBoundingClientRect().width);
+              motion.hoverZoom = after > before * 1.02;
+              await page.mouse.move(0, 0);
+            }
+          } catch { /* no picture to hover */ }
+        }
         const shots: Buffer[] = [];
         for (const [i, y] of [0, height - 50].entries()) {
           await page.evaluate((top) => window.scrollTo(0, top), y);
@@ -116,7 +152,7 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
           const d = ctx2.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, n = 0;
           for (let k = 0; k < d.length; k += 64) { const v = (d[k] + d[k + 1] + d[k + 2]) / 3; sum += v; sq += v * v; n++; }
           return { jpeg: c.toDataURL("image/jpeg", 0.72), sd: Math.sqrt(sq / n - (sum / n) ** 2) };
-        }, [shots.map((b) => b.toString("base64")), mobile ? 360 : 768] as const);
+        }, [shots.map((b) => b.toString("base64")), mobile ? 360 : 768] as const).then((r) => ({ ...r, motion }));
       } finally {
         await ctx.close();
       }
@@ -125,7 +161,7 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
     if (!desktop) return { url: raw, skipped: "unreachable" };
     if (desktop.sd < 6) return { url: raw, skipped: "blank" };
     const phone = await shoot(390, 844, true);
-    return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop.jpeg, ...(phone && phone.sd >= 6 ? { phone: phone.jpeg } : {}) };
+    return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop.jpeg, ...(phone && phone.sd >= 6 ? { phone: phone.jpeg } : {}), ...(desktop.motion ? { motion: desktop.motion } : {}) };
   } finally {
     await browser.close();
   }

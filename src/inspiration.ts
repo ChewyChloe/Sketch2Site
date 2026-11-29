@@ -273,13 +273,15 @@ export const InspirationSearchRequestSchema = z.object({
   seen: z.array(z.string().max(300)).max(40).default([]),
 }).strict();
 /** Case discovery without AI (server/caseDiscovery.ts): the owner's words and the galleries to read. */
-export const DiscoverRequestSchema = z.object({ words: z.string().trim().min(1).max(60), sources: z.array(z.enum(["muuuuu", "awwwards"])).min(1).max(2) }).strict();
+export const DiscoverRequestSchema = z.object({ words: z.string().trim().min(1).max(60), sources: z.array(z.enum(["muuuuu", "awwwards", "io3000", "responsive-jp"])).min(1).max(4) }).strict();
 export const InspirationCaptureRequestSchema = z.object({ urls: z.array(z.string().url().max(300)).min(1).max(6) }).strict();
 export const InspirationAnalyseRequestSchema = z.object({
   requestId: z.string().uuid(),
   owner: InspirationQuerySchema,
   // Up to four cases, each as the desktop picture and (optionally) the phone picture.
   images: z.array(z.object({ n: z.number().int().min(1).max(8), view: z.enum(["desktop", "phone"]).default("desktop"), jpeg: z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).max(450_000) }).strict()).min(1).max(8),
+  // What was seen moving while the page was scrolled and hovered (capture, not the model).
+  observed: z.array(z.object({ n: z.number().int().min(1).max(8), cues: z.array(z.enum(["sticky-nav", "reveal-on-scroll", "marquee", "hover-zoom", "carousel", "parallax"])).max(6) }).strict()).max(8).optional(),
 }).strict();
 
 // ---- The board kept with the project (2026-11-29) ----
@@ -292,10 +294,18 @@ export const FoundCaseSchema = z.object({
   // How the case was found: which stage reached it (discovery page, original site, screenshot, analysis).
   stages: z.object({ discovered: z.boolean(), original: z.boolean(), captured: z.boolean(), analysed: z.boolean() }).strict().optional(),
 }).strict();
+/** Motion seen while capturing (server/inspirationCapture.ts), as the board's interaction cues. */
+export const MotionObservedSchema = z.object({ stickyHeader: z.boolean(), revealOnScroll: z.number().int().min(0).max(1000), loops: z.number().int().min(0).max(1000), parallax: z.boolean(), hoverZoom: z.boolean(), carousel: z.boolean() }).strict();
+export type MotionObserved = z.infer<typeof MotionObservedSchema>;
+export function cuesFromMotion(m?: MotionObserved): ("sticky-nav" | "reveal-on-scroll" | "marquee" | "hover-zoom" | "carousel" | "parallax")[] {
+  if (!m) return [];
+  return [...(m.revealOnScroll >= 3 ? ["reveal-on-scroll" as const] : []), ...(m.parallax ? ["parallax" as const] : []), ...(m.hoverZoom ? ["hover-zoom" as const] : []), ...(m.carousel ? ["carousel" as const] : []), ...(m.loops > 0 ? ["marquee" as const] : []), ...(m.stickyHeader ? ["sticky-nav" as const] : [])];
+}
 export const BoardShotSchema = z.object({
   url: httpsUrl, shot: studyRef.optional(), phone: studyRef.optional(),
   skipped: z.enum(["robots", "unreachable", "blank", "unsafe", "timeout", "not-configured", "limit"]).optional(),
   evidence: z.enum(evidenceTypes).optional(), capturedUrl: httpsUrl.optional(),
+  motion: MotionObservedSchema.optional(),
 }).strict();
 export const CaseChoiceSchema = z.object({ like: z.boolean().optional(), exclude: z.boolean().optional(), dims: z.array(z.enum(inspirationDimensions)).max(10).optional() }).strict();
 export const InspirationBoardSchema = z.object({
