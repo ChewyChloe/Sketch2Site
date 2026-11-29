@@ -1411,3 +1411,5 @@ form.batch-ai { margin: 12px 0 8px; }
 }
 /* Menus from the tools row (檢視, 頁面) open over the toolbar band. */
 .preview-workspace > .visual-tools { position: relative; z-index: 50; }
+/* Phones: the design panel is a bottom sheet; the element toolbar steps aside while it is open. */
+@media (max-width: 760px) { .preview-workspace:has(#preview-inspector:not([hidden])) .site-toolbar-dock { display: none; } }
