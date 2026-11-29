@@ -5,7 +5,9 @@ export default defineConfig(({ command }) => ({
   // Hosted API remains disabled unless server-side review, approval and durable quota gates pass.
   define: command === "build" ? { "import.meta.env.VITE_SITES_FRONTEND_ONLY": JSON.stringify("false") } : {},
   html: command === "serve" ? { cspNonce: "sketch2site-dev-only" } : {},
-  build: { sourcemap: false },
+  // Fonts stay files: the site's CSP (public/_headers) allows fonts from 'self' only, so small font
+  // subsets inlined as data: URLs would be blocked on the deployed site.
+  build: { sourcemap: false, assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   server: {
     host: "127.0.0.1",
     proxy: {
