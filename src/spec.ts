@@ -5,7 +5,8 @@ import { AiContentSchema, AssetCreditSchema, generationModes } from "./smartFill
 import { RegionSchema } from "./regionSchema";
 import { imageSource } from "./assetRef";
 import { MotionSchema, bindMotionInput, compatibleMotion, combinationReason, withinMotionBudget } from "./motion";
-import { EvidenceSchema, ReferencePurposesSchema, ReferenceStyleSchema } from "./referenceStyle";
+import { EvidenceSchema, ReferencePurposesSchema, ReferenceStyleSchema, referencePurposeIds } from "./referenceStyle";
+import { localAssetPattern } from "./assetRef";
 import { InspirationHintsSchema } from "./inspiration";
 import { href, localAssets, ImageLookSchema, TextStyleSchema, BrandSchema, NavSettingsSchema, MediaSchema, defaultMedia, mediaKindLabels, type MediaKind } from "./pageSpec";
 import { SiteOverridesSchema } from "./siteOverrides";
@@ -113,6 +114,23 @@ export const CanvasSchema = z
         aiContent: z.record(z.string().uuid(), AiContentSchema).optional(),
         // 圈選生成: areas saved with an instruction, generated together later.
         regions: z.array(RegionSchema).max(12).optional(),
+        // Aesthetic reference pictures kept with the project (the image is a local asset; this holds
+        // what it is for and what was read from it). Survives closing the panel and reloading.
+        references: z.array(z.object({
+          id: z.string().uuid(),
+          asset: z.string().regex(localAssetPattern),
+          purposes: z.array(z.enum(referencePurposeIds)).min(1).max(6),
+          style: ReferenceStyleSchema,
+          note: z.string().trim().max(100).optional(),
+          sourceUrl: z.string().max(300).url().refine((u) => /^https:\/\//.test(u)).optional(),
+          caseName: z.string().trim().max(60).optional(),
+          enabled: z.boolean(),
+          pageId: z.string().uuid().optional(),
+          createdAt: z.string().max(40),
+          updatedAt: z.string().max(40),
+        }).strict()).max(5).optional(),
+        // The AI's reading of the enabled references, reused while the pictures and purposes are unchanged.
+        referenceAnalysis: z.object({ key: z.string().regex(/^[0-9a-f]{16,64}$/), style: ReferenceStyleSchema, at: z.string().max(40) }).strict().optional(),
         // Licensed pictures by asset reference: creator, source and licence.
         assetCredits: z.record(z.string().max(90), AssetCreditSchema).optional(),
         // Short fingerprint of the draft the current site was built from (siteSync.ts).

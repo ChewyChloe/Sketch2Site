@@ -56,3 +56,28 @@ export async function loadDraft(): Promise<CanvasSpec | null> {
     db.close();
   }
 }
+/**
+ * Writes some metadata fields straight into the saved draft, leaving every other saved value as it
+ * was (unsaved canvas edits stay unsaved). Used for what must survive a reload on its own: reference
+ * pictures and AI proposals.
+ */
+export async function saveDraftFields(fields: Partial<CanvasSpec["metadata"]>) {
+  const db = await database();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const t = db.transaction("drafts", "readwrite"), store = t.objectStore("drafts"), r = store.get("current");
+      r.onsuccess = () => {
+        const current = CanvasSchema.safeParse(r.result);
+        if (!current.success) { t.abort(); return; }
+        const metadata = { ...current.data.metadata, ...fields };
+        for (const [k, v] of Object.entries(fields)) if (v === undefined) delete (metadata as Record<string, unknown>)[k];
+        store.put(CanvasSchema.parse({ ...current.data, metadata }), "current");
+      };
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error ?? new Error("draft not saved yet"));
+    });
+  } finally {
+    db.close();
+  }
+}

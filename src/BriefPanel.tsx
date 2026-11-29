@@ -1,3 +1,4 @@
+import { analysisKey, openReferences, saveReference, toSaved, type SavedReference } from "./referenceStore";
 import { localAssets } from "./pageSpec";
 import { designCases } from "./designCases";
 import { describeTaste } from "./preferences";
@@ -109,7 +110,13 @@ export function BriefPanel({
   onGenerate,
   onDraftChange,
   savedSite,
+  onReferences,
+  onReferenceAnalysis,
 }: {
+  /** Keeps the reference pictures with the project (written at once, survives a reload). */
+  onReferences?: (saved: SavedReference[]) => void;
+  /** Keeps the AI's reading of the enabled pictures, so it is not paid for twice. */
+  onReferenceAnalysis?: (analysis: NonNullable<CanvasSpec["metadata"]["referenceAnalysis"]>) => void;
   draft: CanvasSpec;
   savedSite?: import("./pageSpec").PageSpec | null;
   onDraftChange: (draft: CanvasSpec) => void;
@@ -143,24 +150,42 @@ export function BriefPanel({
   const [moreOpen, setMoreOpen] = useState(Boolean(initial?.details));
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => first.current?.focus(), []);
-  // Reference pictures (up to five): read locally at once; the AI looks at them only when the
-  // site is generated. They stay in this panel's memory and are never saved; only the style is.
-  const [references, setReferences] = useState<{ jpeg: string; preview: string; style: ReferenceStyle; purposes: ReferencePurpose[] }[]>([]);
+  // Reference pictures (up to five): read locally at once and kept with the project (a local asset
+  // plus its record in the draft); the AI looks at them only when the site is generated.
+  const [references, setReferences] = useState<{ id: string; asset: string; jpeg: string; preview: string; style: ReferenceStyle; purposes: ReferencePurpose[]; note?: string; enabled: boolean }[]>([]);
+  const savedRefs = draft.metadata.references ?? [];
+  useEffect(() => {
+    let live = true;
+    void openReferences(savedRefs).then(({ open, broken }) => {
+      if (!live) return;
+      setReferences(open.map((o) => ({ ...o, asset: savedRefs.find((s) => s.id === o.id)!.asset })));
+      if (broken) setRefNote(`${broken} 張參考圖讀不到了，請重新加入`);
+    });
+    return () => { live = false; };
+    // Opened once per panel; later changes come from this panel itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [refBusy, setRefBusy] = useState<"" | "reading" | "asking">("");
   const [refNote, setRefNote] = useState("");
   const pictureInput = useRef<HTMLInputElement>(null);
   const keepReferences = (next: typeof references) => {
     setReferences(next);
+    onReferences?.(toSaved(next, savedRefs));
     // Kept per picture as well as merged: what each one taught, with its source number.
     const referenceEvidence = next.flatMap((r, i) => evidenceOf(r.style, r.purposes, i + 1));
     setBrief(b => ({ ...b, ...mergeReferencePurposes(next), referenceEvidence: referenceEvidence.length ? referenceEvidence.slice(0, 25) : undefined }));
   };
   const generate = async () => {
-    if (references.length && aiReady) {
+    const enabled = references.filter((r) => r.enabled);
+    if (enabled.length && aiReady) {
       setRefBusy("asking");
       try {
-        const style = await requestReferenceStyle(references.map(r => r.jpeg), undefined,
-          references.every(r => r.purposes.includes("overall")) ? undefined : references.map(r => r.purposes));
+        // The same pictures with the same purposes were read before: reuse it, no new AI call.
+        const key = await analysisKey(toSaved(enabled, savedRefs));
+        const cached = draft.metadata.referenceAnalysis?.key === key ? draft.metadata.referenceAnalysis.style : undefined;
+        const style = cached ?? await requestReferenceStyle(enabled.map(r => r.jpeg), undefined,
+          enabled.every(r => r.purposes.includes("overall")) ? undefined : enabled.map(r => r.purposes));
+        if (!cached) onReferenceAnalysis?.({ key, style, at: new Date().toISOString() });
         onGenerate(withTaste({ ...brief, style }));
         return;
       } catch {
@@ -356,9 +381,13 @@ export function BriefPanel({
             setRefBusy("reading");
             setRefNote("");
             const read = (await Promise.all(files.map((f) => prepareReference(f)))).filter((x): x is NonNullable<typeof x> => !!x);
+            // Each picture is stored with the project as soon as it is read.
+            const kept = (await Promise.all(read.map(async (reference) => {
+              try { const saved = await saveReference(reference, ["overall"]); return { ...reference, id: saved.id, asset: saved.asset, purposes: ["overall"] as ReferencePurpose[], enabled: true }; } catch { return null; }
+            }))).filter((x): x is NonNullable<typeof x> => !!x);
             setRefBusy("");
-            const failed = files.length - read.length;
-            keepReferences([...references, ...read.map(reference => ({ ...reference, purposes: ["overall"] as ReferencePurpose[] }))].slice(0, maxReferences));
+            const failed = files.length - kept.length;
+            keepReferences([...references, ...kept].slice(0, maxReferences));
             if (failed || skipped) setRefNote([failed ? `${failed} 張讀不到，換 PNG 或 JPG 試試` : "", skipped ? `最多 ${maxReferences} 張，多的沒有加入` : ""].filter(Boolean).join("；"));
           }}
         />

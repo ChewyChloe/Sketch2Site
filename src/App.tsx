@@ -53,7 +53,7 @@ import {
   type CanvasSpec,
   type History,
 } from "./spec";
-import { loadDraft, saveDraft } from "./storage";
+import { loadDraft, saveDraft, saveDraftFields } from "./storage";
 import Preview, { type PreviewHandle } from "./Preview";
 import CandidatePreview from "./CandidatePreview";
 import HomePage from "./HomePage";
@@ -355,6 +355,22 @@ export default function App() {
     report(`已加入 ${p.added.length} 個元件${p.changed.length ? `、調整 ${p.changed.length} 個` : ""}；不要的話按復原`);
     if (p.thenGenerate) setTimeout(() => void generate(false, false, true), 0);
   }
+  // Reference pictures and their AI reading belong to the project, not to an edit: they are written
+  // at once, kept through undo and redo, and do not mark the draft as unsaved.
+  function keepProjectFields(fields: Partial<CanvasSpec["metadata"]>) {
+    const put = (s: CanvasSpec): CanvasSpec => {
+      const metadata = { ...s.metadata, ...fields };
+      for (const [k, v] of Object.entries(fields)) if (v === undefined) delete (metadata as Record<string, unknown>)[k];
+      return { ...s, metadata };
+    };
+    setHistory((h) => ({ past: h.past.map(put), present: put(h.present), future: h.future.map(put) }));
+    setSaved((old) => { try { return old ? JSON.stringify(put(JSON.parse(old))) : old; } catch { return old; } });
+    void saveDraftFields(fields).catch(async () => {
+      // Nothing saved yet: save the whole draft once so the pictures are not lost on reload.
+      const whole = put(state.current.present);
+      try { await saveDraft(whole); setSaved(JSON.stringify(whole)); } catch { report("參考圖沒有存起來，請再試一次", true); }
+    });
+  }
   function saveRegion(r: Region) {
     const now = state.current.present;
     if (change({ ...now, metadata: { ...now.metadata, regions: [...(now.metadata.regions ?? []), r].slice(0, 6) } }))
@@ -557,10 +573,19 @@ export default function App() {
   useEffect(() => {
     void restore();
   }, []);
+  // An edit built from an older snapshot must not drop reference pictures saved in between.
+  const withProjectFields = (next: CanvasSpec, latest: CanvasSpec): CanvasSpec => {
+    const { references, referenceAnalysis } = latest.metadata;
+    if (next.metadata.references === references && next.metadata.referenceAnalysis === referenceAnalysis) return next;
+    const metadata = { ...next.metadata, references, referenceAnalysis };
+    if (!references) delete metadata.references;
+    if (!referenceAnalysis) delete metadata.referenceAnalysis;
+    return { ...next, metadata };
+  };
   const change = (next: CanvasSpec) => {
     try {
       CanvasSchema.parse(next);
-      setHistory((h) => commit(h, next));
+      setHistory((h) => commit(h, withProjectFields(next, h.present)));
       return true;
     } catch {
       report("這樣會超出畫布，請調整後再試", true);
@@ -1888,6 +1913,8 @@ node ? (
         <BriefPanel
           draft={spec}
           savedSite={previewRef.current?.site()}
+          onReferences={(references) => keepProjectFields({ references: references.length ? references : undefined, ...(references.some((r) => r.enabled) ? {} : { referenceAnalysis: undefined }) })}
+          onReferenceAnalysis={(referenceAnalysis) => keepProjectFields({ referenceAnalysis })}
           onDraftChange={(next) => change({ ...next, metadata: { ...next.metadata, brief: spec.metadata.brief } })}
           initial={spec.metadata.brief}
           aiReady={aiReady}
