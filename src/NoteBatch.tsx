@@ -2,7 +2,7 @@ import { aspectLabels, changedAspects, keepOutside, sizeTowardAsk, unmet } from 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { interpretAnnotation } from "./annotate";
 import { GenerationError, generationCodes } from "./generation";
-import { intoContainer, RewriteResponseSchema, sectionOf } from "./sectionRewrite";
+import { compactSite, intoContainer, RewriteResponseSchema, sectionOf } from "./sectionRewrite";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import { clarifyNote, type Clarify } from "./clarify";
 import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
@@ -17,12 +17,18 @@ import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
 export type NoteBrief = { audience?: string; purpose?: string; mood?: string };
 const short = (v?: string) => (v && v.trim() ? v.trim().slice(0, 20) : undefined);
 // selection: words for what else is selected with nodeId (a group), sent to the AI only.
-export type StagedNote = { key: string; nodeId: string; text: string; selection?: string };
+// scope: ids of every element selected with it; the server keeps the edit inside them.
+export type StagedNote = { key: string; nodeId: string; text: string; selection?: string; scope?: string[] };
 // shared: the AI rewrote this note's section together with an earlier note's (one patch for both).
 // ask: the note does not say what to change; the person picks from concrete choices first.
 // expect: what the drawn page must show after applying for this note to count as done.
 export type NoteOutcome = { n: number; note: StagedNote; by: "local" | "ai" | "ask" | "none"; summary: string; patches: unknown[]; scope: string[]; shared?: boolean; ask?: Clarify; expect?: RenderExpect };
-export type RewriteAnswer = { sections: PageNode[]; notes: { n: number; summary: string; question?: string; options?: string[] }[] };
+export type RewriteAnswer = {
+  sections: PageNode[];
+  notes: { n: number; summary: string; question?: string; options?: string[] }[];
+  requirements?: { n: number; kind: string; detail: string; targets: string[] }[];
+  refused?: { n: number; op: string; ref?: string; reason: string }[];
+};
 
 const typeNames: Record<string, string> = { heading: "標題", paragraph: "文字", button: "按鈕", card: "卡片", image: "圖片", form: "表單", media: "媒體", grid: "網格", section: "區塊", stack: "群組" };
 const nodeOf = (page: PageSpec, id: string): PageNode | undefined => {
@@ -34,7 +40,7 @@ export const noteLabel = (page: PageSpec, id: string) => typeNames[nodeOf(page, 
 /** Sends the notes the local reader could not handle, with the whole site, to the AI in one request. */
 export async function requestSectionRewrite(
   page: PageSpec,
-  notes: { n: number; nodeId: string; note: string }[],
+  notes: { n: number; nodeId: string; note: string; scope?: string[] }[],
   signal: AbortSignal,
   brief?: NoteBrief,
 ): Promise<RewriteAnswer> {
@@ -70,10 +76,10 @@ export async function requestSectionRewrite(
     const code = (data as { code?: unknown })?.code;
     throw new GenerationError(generationCodes.includes(code as never) ? (code as (typeof generationCodes)[number]) : "UNAVAILABLE");
   }
-  const d = data as { requestId?: unknown; sections?: unknown; notes?: unknown };
-  const parsed = RewriteResponseSchema.safeParse({ requestId: d.requestId, sections: d.sections, notes: d.notes });
+  const d = data as { requestId?: unknown; sections?: unknown; notes?: unknown; requirements?: unknown; refused?: unknown };
+  const parsed = RewriteResponseSchema.safeParse({ requestId: d.requestId, sections: d.sections, notes: d.notes, ...(d.requirements ? { requirements: d.requirements } : {}), ...(d.refused ? { refused: d.refused } : {}) });
   if (!parsed.success || parsed.data.requestId !== requestId) throw new GenerationError("INVALID_OUTPUT");
-  return { sections: parsed.data.sections, notes: parsed.data.notes };
+  return { sections: parsed.data.sections, notes: parsed.data.notes, requirements: parsed.data.requirements, refused: parsed.data.refused };
 }
 
 /**
@@ -111,7 +117,14 @@ export async function processNotes(
   let aiError: string | undefined;
   if (toAi.length) {
     try {
-      const answer = await ask(page, toAi.map((o) => ({ n: o.n, nodeId: o.note.nodeId, note: (o.note.selection ? `${o.note.text}（選取了這區的${o.note.selection}，一起改）` : o.note.text).slice(0, 300) })), signal, brief);
+      // A box selection stages the same words on several elements of one section: each note's
+      // scope is all of them, so the server keeps the edit inside the selection.
+      const peers = (o: NoteOutcome) => toAi.filter((x) => x.note.text === o.note.text && sectionOf(page, x.note.nodeId)?.id === sectionOf(page, o.note.nodeId)?.id).map((x) => x.note.nodeId);
+      const answer = await ask(page, toAi.map((o) => {
+        const scope = [...new Set([...(o.note.scope ?? []), ...(peers(o).length > 1 ? peers(o) : [])])].filter((id) => id !== o.note.nodeId);
+        return { n: o.n, nodeId: o.note.nodeId, note: (o.note.selection ? `${o.note.text}（選取了這區的${o.note.selection}，一起改）` : o.note.text).slice(0, 300), ...(scope.length ? { scope: scope.slice(0, 40) } : {}) };
+      }), signal, brief);
+      const refsToIds = compactSite(page);
       for (const o of toAi) {
         const sectionId = sectionOf(page, o.note.nodeId)!.id;
         let section = answer.sections.find((s) => s.id === sectionId);
@@ -119,11 +132,22 @@ export async function processNotes(
         if (section) { section = structuredClone(section); intoContainer(section); }
         const reply = answer.notes.find((x) => x.n === o.n), said = reply?.summary;
         if (reply?.question && reply.options?.length) { o.by = "ask"; o.ask = { question: reply.question, options: reply.options }; o.summary = reply.question; continue; }
-        if (!section || JSON.stringify(section) === JSON.stringify(sectionOf(page, sectionId))) { o.summary = said ? `AI 回答「${said}」，但畫面沒有變化。換個說法再試，或用工具列直接調整` : "AI 沒有改這則，換個說法試試"; continue; }
+        // Operations the server refused, said in plain words (never hidden behind the AI's summary).
+        const refusedHere = [...new Set((answer.refused ?? []).filter((r) => r.n === o.n).map((r) => r.reason))];
+        if (!section || JSON.stringify(section) === JSON.stringify(sectionOf(page, sectionId))) { o.summary = (said ? `AI 回答「${said}」，但畫面沒有變化` : "AI 沒有改這則") + (refusedHere.length ? `（${refusedHere.join("、")}）` : "") + "。換個說法再試，或用工具列直接調整"; continue; }
         o.by = "ai";
         o.scope = [sectionId];
         o.summary = said ?? "改好了這一區";
         o.expect = { n: o.n, sectionId };
+        // Each requirement the AI listed becomes a check on the drawn page where it can be seen there.
+        const reqs = (answer.requirements ?? []).filter((r) => r.n === o.n);
+        const ids = (refs: string[]) => refs.map((r) => refsToIds.idOf(r)).filter((x): x is string => !!x);
+        const imageIds = (refs: string[]) => ids(refs).flatMap((id) => { const n = nodeOf(page, id); return !n ? [] : n.type === "image" ? [id] : (function all(x: PageNode): string[] { return x.type === "image" ? [x.id] : (x.children ?? []).flatMap(all); })(n); });
+        const larger = reqs.filter((r) => r.kind === "image_size" && /大|larger|bigger/.test(r.detail)).flatMap((r) => imageIds(r.targets));
+        if (larger.length) o.expect.larger = [...new Set(larger)];
+        const motionIds = reqs.filter((r) => r.kind === "motion").flatMap((r) => ids(r.targets).flatMap((id) => { const n = (function find(x: PageNode): PageNode | undefined { return x.id === id ? x : x.children?.map(find).find(Boolean); })(section!) ?? nodeOf(page, id); return n?.children?.length && /依序|一個一個|one/i.test(r.detail) ? n.children.map((c) => c.id) : [id]; }));
+        if (motionIds.length) o.expect.moving = [...new Set(motionIds)];
+        if (refusedHere.length) o.summary += `；未套用：${refusedHere.join("、")}`;
         if (drawn) section = sizeTowardAsk(sectionOf(page, sectionId)!, section, o.note.text, drawn, fits);
         // An asked-for arrangement becomes the section's explicit layout (above the theme).
         const asked = layoutAsk(o.note.text);

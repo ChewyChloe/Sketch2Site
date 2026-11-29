@@ -10,6 +10,7 @@ import { handleAuth, type AuthConfig } from "./auth";
 import { z } from "zod";
 import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
+import { applyEditOps, EditAnswerSchema, type Refused, type Requirement } from "../src/editOps";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
@@ -400,7 +401,7 @@ export function createGenerationServer(options: Options = {}) {
       const ask = {
         site: site.sections, pictures: site.pictures, links: site.links,
         targets: targets.map((t) => site.refOf(t.id)),
-        notes: input.notes.map((x) => ({ n: x.n, element: site.refOf(x.nodeId), note: x.note })),
+        notes: input.notes.map((x) => ({ n: x.n, element: site.refOf(x.nodeId), note: x.note, ...(x.scope?.length ? { selected: x.scope.map((id) => site.refOf(id)) } : {}) })),
         ...(input.audience ? { audience: input.audience } : {}), ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.mood ? { mood: input.mood } : {}),
         // The owner's brand (hex colours and font ids only, already checked by PageSchema), so
         // 「用品牌的綠色」 can mean the brand's colour.
@@ -431,24 +432,44 @@ export function createGenerationServer(options: Options = {}) {
         ]);
         why = "usage";
         if (!validUsage(result) || result.outputTokens > 8000) throw new GenerationError("INVALID_OUTPUT");
-        const answer = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(result.answer));
-        // Why an answer was refused goes to the local log (a path and a short message, no content).
-        if (!answer.success) { why = "schema:" + answer.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
-        why = "";
-        const wanted = new Set(targets.map((t) => site.refOf(t.id)));
         const sections: PageNode[] = [];
         const dropped: string[] = [];
-        for (const s of answer.data.sections) {
-          if (!wanted.has(s.ref) || sections.some((x) => site.refOf(x.id) === s.ref)) { dropped.push("unasked " + String(s.ref).slice(0, 12)); continue; }
-          try {
-            sections.push(fromCompact(page, site.idOf(s.ref)!, s.node));
-          } catch (e) {
-            if (!(e instanceof RewriteError)) throw e; // a section that breaks the rules is dropped
-            dropped.push(e.message.slice(0, 60)); // the rule it broke and a short ref, never content
+        let requirements: Requirement[] = [], refused: Refused[] = [];
+        let answerNotes: { n: number; summary: string; question?: string; options?: string[] }[] = [];
+        if (result.answer && typeof result.answer === "object" && "ops" in (result.answer as object)) {
+          // Explicit operations (strict schema): applied by trusted code within each note's scope.
+          const edit = EditAnswerSchema.safeParse(result.answer);
+          if (!edit.success) { why = "schema:" + edit.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
+          why = "";
+          const scopes = input.notes.map((x) => ({ n: x.n, sectionId: sectionOf(page, x.nodeId)!.id, ...(x.scope?.length ? { nodeIds: [x.nodeId, ...x.scope] } : {}) }));
+          const out = applyEditOps(page, scopes, edit.data, Object.fromEntries(input.notes.map((x) => [x.n, x.note])));
+          sections.push(...out.sections);
+          refused = out.refused;
+          requirements = edit.data.requirements;
+          answerNotes = edit.data.notes.map((x) => ({ n: x.n, summary: x.summary, ...(x.question && x.options.length >= 2 ? { question: x.question, options: x.options } : {}) }));
+          for (const r of refused) dropped.push(`${r.op}: ${r.reason}`.slice(0, 60));
+          if (!edit.data.ops.length) dropped.push("no operations");
+        } else {
+          // Older answer shape (a whole section tree): parsed and checked as before.
+          const answer = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(result.answer));
+          // Why an answer was refused goes to the local log (a path and a short message, no content).
+          if (!answer.success) { why = "schema:" + answer.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
+          why = "";
+          const wanted = new Set(targets.map((t) => site.refOf(t.id)));
+          for (const s of answer.data.sections) {
+            if (!wanted.has(s.ref) || sections.some((x) => site.refOf(x.id) === s.ref)) { dropped.push("unasked " + String(s.ref).slice(0, 12)); continue; }
+            try {
+              sections.push(fromCompact(page, site.idOf(s.ref)!, s.node));
+            } catch (e) {
+              if (!(e instanceof RewriteError)) throw e; // a section that breaks the rules is dropped
+              dropped.push(e.message.slice(0, 60)); // the rule it broke and a short ref, never content
+            }
           }
+          answerNotes = answer.data.notes;
+          if (!answer.data.sections.length) dropped.push("no sections");
         }
         const asked = new Set(input.notes.map((x) => x.n));
-        const notes = answer.data.notes.filter((x, i, all) => asked.has(x.n) && all.findIndex((y) => y.n === x.n) === i);
+        const notes = answerNotes.filter((x, i, all) => asked.has(x.n) && all.findIndex((y) => y.n === x.n) === i);
         const cached = result.cachedInputTokens ?? 0;
         const usage = {
           inputTokens: result.inputTokens,
@@ -458,8 +479,8 @@ export function createGenerationServer(options: Options = {}) {
           estimatedCostUsd: ((result.inputTokens - cached) * (options.inputRate ?? 2) + cached * (options.cachedInputRate ?? options.inputRate ?? 2) + result.outputTokens * (options.outputRate ?? 8)) / 1e6,
           latencyMs: Date.now() - started,
         };
-        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: "PASS", ...usage, ...(dropped.length ? { dropped: dropped.slice(0, 3).join(" | ") } : {}), ...(answer.data.sections.length ? {} : { dropped: "no sections" }) });
-        json(res, 200, { requestId: input.requestId, sections, notes, usage });
+        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: "PASS", ...usage, ...(dropped.length ? { dropped: dropped.slice(0, 3).join(" | ") } : {}) });
+        json(res, 200, { requestId: input.requestId, sections, notes, requirements, refused, usage });
       } catch (error) {
         const code = error instanceof GenerationError ? error.code : "UNAVAILABLE";
         options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: code, reservedUsd: reserve, latencyMs: Date.now() - started, why: why + (why === "provider" && error instanceof Error ? ":" + error.constructor.name + ":" + error.message.slice(0, 80) : "") });

@@ -1,7 +1,7 @@
 import SectionSpacing from "./SectionSpacing";
 import { SiteMeasure } from "./SiteMeasure";
 import SectionLayoutPicker from "./SectionLayoutPicker";
-import { drawnSignature, verifyRendered } from "./noteLayout";
+import { drawnSignature, drawnWidths, verifyRendered } from "./noteLayout";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
 import { SiteCheckPanel } from "./SiteCheckPanel";
 import { critique, drawnLook, type CriticResult } from "./visualCritic";
@@ -1252,19 +1252,22 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               const before = current.current.history.present;
               const stage = stageRef.current;
               const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId) : null]));
+              const widths = stage ? drawnWidths(stage, expects.flatMap((x) => x.larger ?? [])) : {};
               if (!patch(patches, scope)) return false;
               const after = current.current.history.present;
               // Done only when the drawn page shows it: wait for the page to draw, then look.
               if (stage && expects.length) {
                 await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-                const failed = verifyRendered(stage, expects, drawn);
-                if (failed.length) {
+                const failed = verifyRendered(stage, expects, drawn, widths);
+                // Nothing showed on screen: undo. Some parts showed: keep them and say which did not.
+                if (failed.length && failed.every((f) => f.nothing)) {
                   travel("undo");
                   setNotice(failed.map((f) => `第 ${f.n} 則沒有改成：${f.reason}`).join("；") + "。已復原，可以換個說法再試");
                   return false;
                 }
-              }
-              setNotice("已套用註解的修改，按一次「撤銷修改」就能全部復原");
+                if (failed.length) setNotice("已套用看得到的部分；" + failed.map((f) => `第 ${f.n} 則未完成：${f.reason}`).join("；") + "。按「撤銷修改」可以全部復原");
+                else setNotice("已套用註解的修改，按一次「撤銷修改」就能全部復原");
+              } else setNotice("已套用註解的修改，按一次「撤銷修改」就能全部復原");
               void addVersion(sectionLabel(before, scope), "notes", after).catch(() => undefined);
               // What the AI changed, side by side, right away (only the sections it touched).
               const touched = after.sections.filter((x) => scope.includes(x.id) || x.children?.some(function has(c): boolean { return scope.includes(c.id) || !!c.children?.some(has); })).map((x) => x.id);

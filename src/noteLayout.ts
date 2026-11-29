@@ -44,7 +44,12 @@ export function pinLayout(section: PageNode, ask: { columns?: number }): LayoutP
 }
 
 /** What the rendered section must show for a note to count as done. */
-export type RenderExpect = { n: number; sectionId: string; columns?: number };
+// larger: pictures that must be drawn larger than before; moving: elements that must carry a motion.
+export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[] };
+/** Drawn widths of the elements a check will compare (taken before applying). */
+export function drawnWidths(root: ParentNode, ids: string[]) {
+  return Object.fromEntries(ids.map((id) => [id, root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0]));
+}
 
 /** A section's drawn form, to tell whether applying changed anything on screen. */
 export function drawnSignature(root: ParentNode, sectionId: string): string | null {
@@ -59,12 +64,20 @@ export function drawnSignature(root: ParentNode, sectionId: string): string | nu
  * arrangement really shows that many items side by side (phones stack them, as set).
  * Returns the notes that did not come out as asked, with a short reason.
  */
-export function verifyRendered(root: ParentNode, expects: RenderExpect[], before: Record<string, string | null>): { n: number; reason: string }[] {
-  const failed: { n: number; reason: string }[] = [];
+export function verifyRendered(root: ParentNode, expects: RenderExpect[], before: Record<string, string | null>, widths: Record<string, number> = {}): { n: number; reason: string; nothing?: boolean }[] {
+  const failed: { n: number; reason: string; nothing?: boolean }[] = [];
   for (const x of expects) {
     const el = root.querySelector<HTMLElement>(`[data-page-id="${x.sectionId}"]`);
-    if (!el) { failed.push({ n: x.n, reason: "畫面上找不到這一區" }); continue; }
-    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId)) { failed.push({ n: x.n, reason: "畫面上看不出改變" }); continue; }
+    if (!el) { failed.push({ n: x.n, reason: "畫面上找不到這一區", nothing: true }); continue; }
+    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId)) { failed.push({ n: x.n, reason: "畫面上看不出改變", nothing: true }); continue; }
+    // Each asked-for part is checked on its own, so a partial result says which part is missing.
+    if (x.larger?.length) {
+      const grew = x.larger.filter((id) => (root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0) > (widths[id] ?? Infinity) * 1.05);
+      if (grew.length < x.larger.length) failed.push({ n: x.n, reason: "圖片在畫面上沒有變大" });
+    }
+    // An entrance motion the edit can add (a theme's own picture reveal does not count).
+    if (x.moving?.length && !x.moving.every((id) => /\b(fade-in|slide-up|scale-in|blur-in|stagger-reveal)\b/.test(root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.dataset.effects ?? "")))
+      failed.push({ n: x.n, reason: "動畫沒有加到每一個項目" });
     if (x.columns === undefined) continue;
     const grid = el.querySelector<HTMLElement>("[data-section-arrangement]");
     if (!grid) { failed.push({ n: x.n, reason: "排列沒有套用" }); continue; }

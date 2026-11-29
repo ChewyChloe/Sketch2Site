@@ -97,7 +97,8 @@ export const RewriteRequestSchema = z
     // The whole site; the server converts it to the compact form the model reads.
     page: z.unknown(),
     notes: z
-      .array(z.object({ n: z.number().int().min(1).max(20), nodeId: z.string().uuid(), note: z.string().trim().min(1).max(300) }).strict())
+      // scope: the elements the owner selected (a group or a box); edits stay within them.
+      .array(z.object({ n: z.number().int().min(1).max(20), nodeId: z.string().uuid(), note: z.string().trim().min(1).max(300), scope: z.array(z.string().uuid()).max(40).optional() }).strict())
       .min(1)
       .max(12),
     audience: z.string().trim().max(20).optional(),
@@ -123,6 +124,9 @@ export const RewriteResponseSchema = z
     requestId: z.string().uuid(),
     sections: z.array(PageNodeSchema).max(6),
     notes: z.array(z.object({ n: z.number().int(), summary: z.string().max(60), question: z.string().max(60).optional(), options: z.array(z.string().max(20)).min(2).max(4).optional() }).strict()).max(12),
+    // What each note asked for, as the model listed it, and the operations trusted code refused.
+    requirements: z.array(z.object({ n: z.number().int(), kind: z.string().max(20), detail: z.string().max(80), targets: z.array(z.string().max(8)).max(24) }).strict()).max(40).optional(),
+    refused: z.array(z.object({ n: z.number().int(), op: z.string().max(20), ref: z.string().max(8).optional(), reason: z.string().max(80) }).strict()).max(60).optional(),
   })
   .strict();
 
@@ -327,7 +331,16 @@ export function fromCompact(page: PageSpec, sectionId: string, input: CompactNod
     node.effects = combinationReason(fit) ? fit.slice(0, 1) : fit;
     return node as unknown as PageNode;
   };
-  const built = build(input, 0, true);
+  return finishSection(page, section, build(input, 0, true));
+}
+
+/**
+ * The trusted checks every rewritten section passes, whatever the AI's answer looked like: loose
+ * elements go inside the container, "one after another" fits a drawn layout, the layout stays
+ * compatible, the schema holds, locks are kept and every picture is the site's own.
+ */
+export function finishSection(page: PageSpec, section: PageNode, built: PageNode): PageNode {
+  const fail = (why: string): never => { throw new RewriteError(why); };
   intoContainer(built);
   if (section.sectionLayout) staggerAsDelays(built);
   if (section.sectionLayout && sectionLayoutIssue(built, section.sectionLayout)) fail("incompatible section layout");

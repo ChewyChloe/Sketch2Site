@@ -175,7 +175,7 @@ export async function runDraftAiEdit(draft: CanvasSpec, nodeIds: readonly string
   // A note is tied to one element; when several are selected, say which, or the AI reads the words
   // as being about the first one only (a real group "作品 + 6 張圖" came back unchanged that way).
   const byId = indexNodes(page);
-  const notes: StagedNote[] = [...bySection.values()].map((ids, i) => ({ key: "draft-" + i, nodeId: ids[0], text, ...(ids.length > 1 ? { selection: selectionWords(ids.map((id) => byId.get(id))) } : {}) }));
+  const notes: StagedNote[] = [...bySection.values()].map((ids, i) => ({ key: "draft-" + i, nodeId: ids[0], text, ...(ids.length > 1 ? { selection: selectionWords(ids.map((id) => byId.get(id))), scope: ids.slice(1) } : {}) }));
   const out = await processNotes(page, notes, ask, signal, brief);
   const question = out.outcomes.find((o) => o.by === "ask" && o.ask);
   if (question?.ask) return { kind: "ask", question: question.ask.question, options: question.ask.options };

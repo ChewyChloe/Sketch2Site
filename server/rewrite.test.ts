@@ -93,3 +93,32 @@ it("marks the site and notes as data and uses no tools", () => {
   expect(request.input[0].content).toContain("untrusted DATA");
   expect(request.input[0].content).toContain("JSON");
 });
+
+it("applies explicit operations within the owner's selection and reports what it refused", async () => {
+  let sent: RewriteInput | undefined;
+  const provider = { ...mockProvider, rewriteSections: vi.fn(async (input: RewriteInput) => {
+    sent = input;
+    const gallery = input.site[1] as { ref: string; children: { ref: string; children?: { ref: string }[] }[] };
+    const grid = gallery.children[1];
+    return { ...usage, answer: {
+      requirements: [{ n: 1, kind: "columns", detail: "一排一張", targets: [grid.ref] }],
+      ops: [
+        { op: "set_columns", n: 1, ref: grid.ref, columns: 1 },
+        // The heading was not selected: refused, never applied.
+        { op: "set_text", n: 1, ref: gallery.children[0].ref, content: "改掉標題" },
+      ],
+      notes: [{ n: 1, summary: "改為一排一張", question: null, options: [] }],
+    } };
+  }) };
+  const { post } = await setup({ provider, testMode: true, maxCalls: 5, maxPerMinute: 5 });
+  const r = await post("/api/generation/rewrite", { requestId: crypto.randomUUID(), page, notes: [{ n: 1, nodeId: ids.i1, note: "照片改成一排一張", scope: [ids.i2] }] });
+  expect(r.status).toBe(200);
+  const data = await r.json();
+  // The model was told which elements were selected, by ref.
+  expect((sent!.notes as { selected?: string[] }[])[0].selected).toHaveLength(1);
+  const grid = (data.sections[0] as PageNode).children!.find((c) => c.type === "grid")!;
+  expect(grid.columns).toBe(1);
+  expect((data.sections[0] as PageNode).children![0].content).toBe("上學期作品");
+  expect(data.refused).toEqual([expect.objectContaining({ op: "set_text", reason: "超出選取範圍" })]);
+  expect(data.requirements[0]).toMatchObject({ kind: "columns" });
+});
