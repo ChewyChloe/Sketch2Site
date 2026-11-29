@@ -93,6 +93,8 @@ describe("draft ↔ site sync", () => {
     expect(draftFingerprint(restored)).toBe(draftFingerprint(built));
     expect(siteOutdated(restored)).toBe(false);
     expect(markSiteBuilt(restored).metadata.siteRestored).toBeUndefined();
+    // Text fitting and site edits synced back keep the note.
+    expect(markSiteBuilt(restored, true).metadata.siteRestored).toBe("最初版本");
   });
   it("follows undo, ignores unrelated pages and drops overrides whose anchor is gone", () => {
     let draft = starterDrafts()[0];

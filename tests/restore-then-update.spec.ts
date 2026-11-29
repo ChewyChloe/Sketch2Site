@@ -13,6 +13,7 @@ test("restoring a version is never undone by a silent rebuild from the newer dra
   await page.getByRole("button", { name: "使用此版本" }).click();
   const frame = page.getByTestId("preview-frame");
   const h1 = frame.locator("h1").first();
+  await expect(h1).toContainText("咖啡"); // the new site, not the one shown before it
   const oldTitle = (await h1.textContent())!.trim();
   // The built site is saved as 最初版本 by itself. Change the title on the site (the draft follows).
   const versions = page.getByRole("dialog", { name: "網站版本" });

@@ -485,7 +485,7 @@ export default function App() {
     if (!next) return;
     // Edits made on the site don't make the site outdated.
     const inSync = draftInSync(draft);
-    setHistory((h) => commit(h, inSync ? markSiteBuilt(next) : next));
+    setHistory((h) => commit(h, inSync ? markSiteBuilt(next, true) : next));
     setSyncSaves((n) => n + 1);
   }
   async function acceptCandidate(page: PageSpec = candidate!.result.page) {
@@ -1058,7 +1058,7 @@ export default function App() {
       const present = state.current.present;
       const fitted = withFittedText(present, present.nodes.filter((n) => textTypes.includes(n.type) && n.type !== "button").map((n) => n.id));
       // Fitting boxes to their text is not the author's edit: a site that matched the draft still does.
-      const kept = fitted !== present && draftInSync(present) ? markSiteBuilt(fitted) : fitted;
+      const kept = fitted !== present && draftInSync(present) ? markSiteBuilt(fitted, true) : fitted;
       if (fitted !== present && CanvasSchema.safeParse(kept).success) setHistory((h) => (h.present === present ? { ...h, present: kept } : h));
     }, 250);
     return () => window.clearTimeout(t);

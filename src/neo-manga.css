@@ -1391,10 +1391,23 @@ form.batch-ai { margin: 12px 0 8px; }
 .preview-workspace.is-clean .preview-frame :is(.page-section[data-locked], .layer-hover, .is-moving, [data-drop-target], [data-page-selected="true"]) { outline: none !important; }
 .preview-workspace.is-clean :is(.site-measure, .site-drop-line, .region-ask) { display: none !important; }
 /* The element toolbar in its own band above the site (never over the page). */
-.site-toolbar-dock { display: flex; align-items: center; min-height: 58px; padding: 6px 16px; border-bottom: 1px solid #e2e1d9; background: #f7f6f2; position: relative; z-index: 45; }
+.site-toolbar-dock { display: flex; align-items: center; min-height: 52px; padding: 3px 16px; border-bottom: 1px solid #e2e1d9; background: #f7f6f2; position: relative; z-index: 45; }
 .site-toolbar.is-docked { position: static; max-width: 100%; box-shadow: 3px 3px 0 #0d0e11; flex-wrap: nowrap; }
 .site-toolbar.is-docked > .text-toolbar { flex-wrap: nowrap; }
 .site-toolbar-idle { font-size: 13px; color: #62655f; }
 .preview-workspace:has(.note-bubble) .site-toolbar { display: none; }
-/* Narrower screens: the band may take a second line, still above the page. */
-@media (max-width: 1100px) { .site-toolbar.is-docked, .site-toolbar.is-docked > .text-toolbar { flex-wrap: wrap; } }
+/* 1100px and narrower: no band at the top (it would wrap and eat the screen). The toolbar is one
+   scrolling row fixed at the bottom of the screen, as on the draft; its menus open upwards. */
+@media (max-width: 1100px) {
+  .site-toolbar-dock { position: fixed; left: 8px; right: 8px; bottom: 12px; min-height: 0; padding: 0; border: 0; background: none; z-index: 60; pointer-events: none; }
+  .site-toolbar-dock > * { pointer-events: auto; }
+  .site-toolbar-idle { display: none; }
+  .site-toolbar.is-docked { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-right: 28px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .site-toolbar.is-docked::-webkit-scrollbar { display: none; }
+  .site-toolbar.is-docked > .text-toolbar { flex-wrap: nowrap; }
+  .site-toolbar.is-docked > *, .site-toolbar.is-docked > .text-toolbar > * { flex: none; }
+  .site-toolbar-dock :is(.tt-panel, .site-tb-add-menu) { position: fixed; left: 8px; right: 8px; top: auto; bottom: 78px; width: auto; translate: none !important; }
+  .preview-host:has(.site-update-bar) .site-toolbar-dock { bottom: 84px; }
+}
+/* Menus from the tools row (檢視, 頁面) open over the toolbar band. */
+.preview-workspace > .visual-tools { position: relative; z-index: 50; }

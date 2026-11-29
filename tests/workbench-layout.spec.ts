@@ -112,7 +112,9 @@ for (const width of [1440, 768, 375])
     expect(selected.horizontalOverflow).toBe(false);
     expect(selected.contextBar).toBeLessThanOrEqual(49);
     // Phones need a second top-bar row for the step tabs (added in the Nov 18 redesign).
-    expect(selected.canvasTop).toBeLessThanOrEqual(width < 760 ? 160 : 110);
+    // Wide screens (2026-11-29): the element toolbar has its own band above the site so it never
+    // covers the page; that band costs about 60px. Narrower screens put it at the bottom instead.
+    expect(selected.canvasTop).toBeLessThanOrEqual(width < 760 ? 160 : width <= 1100 ? 110 : 180);
     expect(selected.canvasHeight).toBeGreaterThan(800);
     await page.screenshot({ path: `test-results/phase61-${width}.png` });
     if (selected.panelOpen)

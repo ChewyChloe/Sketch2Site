@@ -10,6 +10,11 @@ test("grouped blocks: first press moves the group, a second press moves one elem
   const heading = page.locator('[data-testid="canvas-node"].heading');
   const text = page.locator('[data-testid="canvas-node"].text').first();
   const selected = page.locator('[data-testid="canvas-node"].selected');
+  // Text boxes are fitted once the web font has loaded (and grow, pushing what is below). Start
+  // measuring only after that, or a late font load looks like the text moved with the heading.
+  await page.evaluate(() => document.fonts.ready);
+  let lastSize = "";
+  await expect.poll(async () => { const now = await text.evaluate((e) => (e as HTMLElement).style.top + (e as HTMLElement).style.height); const same = now === lastSize; lastSize = now; return same; }, { intervals: [300] }).toBe(true);
   const drag = async (dy: number) => {
     const box = (await heading.boundingBox())!;
     await page.mouse.move(box.x + 20, box.y + 10);

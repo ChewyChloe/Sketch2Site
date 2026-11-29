@@ -181,10 +181,11 @@ export const siteOutdated = (draft: CanvasSpec) => {
   return Boolean(built) && built !== draftFingerprint(draft) && built !== legacyFingerprint(draft);
 };
 /** Marks the draft as the source of the current site. */
-export const markSiteBuilt = (draft: CanvasSpec): CanvasSpec => {
+export const markSiteBuilt = (draft: CanvasSpec, keepRestored = false): CanvasSpec => {
   const { siteRestored: _r, ...meta } = draft.metadata;
   void _r;
-  return { ...draft, metadata: { ...meta, siteBuiltFrom: draftFingerprint(draft) } };
+  // A new site replaces a restored one; text fitting or a site edit synced back does not.
+  return { ...draft, metadata: { ...(keepRestored ? draft.metadata : meta), siteBuiltFrom: draftFingerprint(draft) } };
 };
 /** Notes that the site now shows a restored version (bookkeeping, not part of the fingerprint). */
 export const markSiteRestored = (draft: CanvasSpec, label: string): CanvasSpec => ({ ...draft, metadata: { ...draft.metadata, siteRestored: label.slice(0, 80) || "較早的版本" } });

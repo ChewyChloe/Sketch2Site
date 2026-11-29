@@ -19,9 +19,9 @@ test("smart fill: a draft of only blanks gets copy and picture briefs, facts sta
   const modes = panel.getByRole("radiogroup", { name: "生成方式" });
   // 忠實還原 is the default.
   await expect(modes.getByRole("radio", { name: /忠實還原/ })).toBeChecked();
-  // Names only; 自由創作 carries a 開發中 tag.
+  // Names only; 自由創作 works and is no longer marked 開發中 (2026-11-29).
   await expect(modes.getByRole("radio", { name: /自由創作/ })).toBeEnabled();
-  await expect(modes).toContainText("開發中");
+  await expect(modes).not.toContainText("開發中");
   await modes.getByRole("radio", { name: /智慧補全/ }).check();
   await panel.screenshot({ path: "test-results/smart-fill-plan.png" });
   await panel.getByRole("button", { name: "確認生成" }).click();
