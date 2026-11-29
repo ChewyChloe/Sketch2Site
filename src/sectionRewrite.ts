@@ -1,5 +1,6 @@
 import { layoutHost, sectionLayoutIssue } from "./sectionLayout";
 import { z } from "zod";
+import { TasteSchema } from "./taste";
 import { createMotion, combinationReason, targetReason, type MotionId } from "./motion";
 import { imageSource } from "./assetRef";
 import { lockViolation } from "./sectionLock";
@@ -104,6 +105,8 @@ export const RewriteRequestSchema = z
     audience: z.string().trim().max(20).optional(),
     purpose: z.string().trim().max(20).optional(),
     mood: z.string().trim().max(20).optional(),
+    // The owner's references (taste.ts): fixed choices only, already read; no picture.
+    aesthetic: TasteSchema.optional(),
   })
   .strict();
 export type RewriteRequest = z.infer<typeof RewriteRequestSchema>;

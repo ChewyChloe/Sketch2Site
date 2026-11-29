@@ -37,7 +37,7 @@ import { allSections, PageSchema } from "./pageSpec";
 import { MediaControls } from "./MediaControls";
 import { alignSelection, distribute, fitHeights, reorder, snapBox, spacingAround, spacingTo, toggleLock, type AlignMode, type Guide, type LayerMove } from "./layoutTools";
 import { frameIds, frameLabels, frameRatios, type FrameId, type ImageLook } from "./pageSpec";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   blank,
   canvasMaxHeight,
@@ -69,7 +69,9 @@ import { DrawToGenerate } from "./DrawToGenerate";
 import { previewRegions, type RegionPreview } from "./regionRequest";
 import type { Region } from "./regionPlan";
 import { ProposalReview } from "./ProposalReview";
-import { acceptProposal, type BuiltProposal } from "./proposals";
+import { draftFingerprint } from "./siteSync";
+import { tasteOf } from "./taste";
+import { acceptSaved, decideProposal, keepProposals, reviewProposals } from "./proposals";
 import { blockTemplateIds, blockTemplateInfo, createBlock, type BlockTemplateId } from "./blockTemplates";
 import { type CandidateResult } from "./demo";
 import { createAiSiteCandidate, createSiteCandidate } from "./siteGeneration";
@@ -139,7 +141,7 @@ export default function App() {
   const [regionPreview, setRegionPreview] = useState<(RegionPreview & { thenGenerate?: boolean; version: number }) | null>(null);
   const [regionOriginal, setRegionOriginal] = useState(false);
   // 自由創作: sections the AI proposed with the accepted site, waiting for the author's decision.
-  const [proposals, setProposals] = useState<BuiltProposal[]>([]);
+  const [proposalsOpen, setProposalsOpen] = useState(false);
   const [mode, setMode] = useState<"draft" | "preview" | "home">(startInDraft ? "draft" : "home");
   const [motionFull,setMotionFull]=useState(false);
   const [history, setHistory] = useState<History>({
@@ -525,7 +527,14 @@ export default function App() {
           const merged = filled ? mergeFill(h.present, filled) : h.present;
           return merged === h.present ? { ...h, present: markSiteBuilt(h.present) } : commit(h, markSiteBuilt(merged));
         });
-        setProposals(candidate.result.proposals ?? []);
+        const built = candidate.result.proposals ?? [];
+        if (built.length) {
+          const now = state.current.present, b = now.metadata.brief;
+          const kept = keepProposals(now, reviewProposals(now, now.metadata.proposals ?? []), built, [b?.note ?? "", b?.details ?? ""].filter(Boolean), draftFingerprint(now));
+          keepProjectFields({ proposals: kept.proposals });
+          setProposalsOpen(kept.proposals.some((p) => p.status === "pending"));
+          if (kept.skipped.length) report(`AI 另外提了 ${kept.skipped.length} 個區塊，因為${kept.skipped[0].reason}沒有列出`);
+        }
         setSyncSaves((n) => n + 1);
         setCandidate(null);
       } else
@@ -575,13 +584,16 @@ export default function App() {
   }, []);
   // An edit built from an older snapshot must not drop reference pictures saved in between.
   const withProjectFields = (next: CanvasSpec, latest: CanvasSpec): CanvasSpec => {
-    const { references, referenceAnalysis } = latest.metadata;
-    if (next.metadata.references === references && next.metadata.referenceAnalysis === referenceAnalysis) return next;
-    const metadata = { ...next.metadata, references, referenceAnalysis };
-    if (!references) delete metadata.references;
-    if (!referenceAnalysis) delete metadata.referenceAnalysis;
+    const keys = ["references", "referenceAnalysis", "proposals", "inspirationBoard"] as const;
+    if (keys.every((k) => next.metadata[k] === latest.metadata[k])) return next;
+    const metadata = { ...next.metadata };
+    for (const k of keys) { if (latest.metadata[k] === undefined) delete metadata[k]; else (metadata as Record<string, unknown>)[k] = latest.metadata[k]; }
     return { ...next, metadata };
   };
+  // What AI edits and the critic get from the brief: the words, plus the references as already read.
+  const noteBrief = useMemo(() => ({ ...spec.metadata.brief, aesthetic: tasteOf(spec.metadata) }), [spec.metadata]);
+  const shownProposals = reviewProposals(spec, spec.metadata.proposals ?? []);
+  const waitingProposals = shownProposals.filter((p) => p.status === "pending").length;
   const change = (next: CanvasSpec) => {
     try {
       CanvasSchema.parse(next);
@@ -1842,6 +1854,9 @@ node ? (
               描述網站{spec.metadata.brief ? " ✓" : ""}
             </button>
           )}
+          {mode === "draft" && waitingProposals > 0 && !proposalsOpen && (
+            <button type="button" className="proposal-open" onClick={() => setProposalsOpen(true)}>AI 提議 {waitingProposals}</button>
+          )}
           {mode === "draft" && (
             <>
               {isPhone && <span className="phone-history">
@@ -1915,6 +1930,7 @@ node ? (
           savedSite={previewRef.current?.site()}
           onReferences={(references) => keepProjectFields({ references: references.length ? references : undefined, ...(references.some((r) => r.enabled) ? {} : { referenceAnalysis: undefined }) })}
           onReferenceAnalysis={(referenceAnalysis) => keepProjectFields({ referenceAnalysis })}
+          onInspirationBoard={(inspirationBoard) => keepProjectFields({ inspirationBoard })}
           onDraftChange={(next) => change({ ...next, metadata: { ...next.metadata, brief: spec.metadata.brief } })}
           initial={spec.metadata.brief}
           aiReady={aiReady}
@@ -1926,16 +1942,19 @@ node ? (
           }}
         />
       )}
-      {proposals.length > 0 && !candidate && (
+      {proposalsOpen && !candidate && (
         <ProposalReview
-          proposals={proposals}
-          onClose={() => setProposals([])}
-          onReject={(p) => { setProposals((all) => all.filter((x) => x.key !== p.key)); report("沒有加入「" + p.label + "」"); }}
+          proposals={shownProposals}
+          onClose={() => setProposalsOpen(false)}
+          onReject={(p) => { const next = decideProposal(spec.metadata.proposals ?? [], p.id, "rejected"); keepProjectFields({ proposals: next }); if (!reviewProposals(spec, next).some((x) => x.status === "pending")) setProposalsOpen(false); report("沒有加入「" + p.label + "」"); }}
+          onRestore={(p) => keepProjectFields({ proposals: decideProposal(spec.metadata.proposals ?? [], p.id, "pending") })}
           onAccept={(p) => {
-            const next = acceptProposal(state.current.present, p);
-            if (!next) { report("草稿放不下這個區塊，先刪掉一些元件再試", true); return; }
-            if (!change(next)) return;
-            setProposals((all) => all.filter((x) => x.key !== p.key));
+            const now = state.current.present;
+            const out = acceptSaved(now, now.metadata.proposals ?? [], p.id);
+            if ("error" in out) { report(out.error, true); keepProjectFields({ proposals: reviewProposals(now, now.metadata.proposals ?? []) }); return; }
+            if (!change(out.draft)) return;
+            keepProjectFields({ proposals: out.proposals });
+            if (!reviewProposals(out.draft, out.proposals).some((x) => x.status === "pending")) setProposalsOpen(false);
             report("已把「" + p.label + "」加入草稿最後；不要的話按復原");
           }}
         />
@@ -1984,7 +2003,7 @@ node ? (
               <small>{spec.metadata.siteRestored ? (confirmUpdate ? "會換成草稿目前的內容，還原的版本仍在版本紀錄裡" : "網站會換成草稿目前的內容") : "你在網站上的修改會保留"}</small>
             </div>
           )}
-          <Preview ref={previewRef} onRestore={(label) => { setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) })); setSyncSaves((n) => n + 1); }} clean={cleanView} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
+          <Preview ref={previewRef} onRestore={(label) => { setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) })); setSyncSaves((n) => n + 1); }} clean={cleanView} aiReady={aiReady} brief={noteBrief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
         </div>
         {mode === "home" && (
           <HomePage
@@ -2121,7 +2140,7 @@ node ? (
                   draft={spec}
                   nodeIds={selection()}
                   label={selection().length > 1 ? `${selection().length} 個元件` : ({ heading: "標題", text: "文字", button: "按鈕", card: "卡片", image: "圖片", form: "表單", media: "媒體" } as Record<string, string>)[spec.nodes.find((n) => n.id === selection()[0])?.type ?? ""] ?? "元件"}
-                  brief={spec.metadata.brief}
+                  brief={noteBrief}
                   onClose={() => setAiEditOpen(false)}
                   onApply={(next, summary) => { if (change(next)) { report("已套用 AI 修改：" + summary + "，可按「還原」復原"); setAiEditOpen(false); } }}
                 />

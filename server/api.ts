@@ -10,7 +10,7 @@ import { handleAuth, type AuthConfig } from "./auth";
 import { z } from "zod";
 import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
-import { applyEditOps, EditAnswerSchema, type Refused, type Requirement } from "../src/editOps";
+import { finishRewrite, prepareRewrite, type RewriteJob } from "./rewriteCore";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
@@ -242,7 +242,7 @@ export function createGenerationServer(options: Options = {}) {
       } catch { return failure(res, 400, "INVALID_INPUT"); }
       const provider = options.provider;
       if (!provider?.critique) return failure(res, 503, "NOT_CONFIGURED");
-      return paid("critic", input.requestId, rate(9000, 2000), (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references }, page, signal), (r) => {
+      return paid("critic", input.requestId, rate(9000, 2000), (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references, aesthetic: input.aesthetic }, page, signal), (r) => {
         const answer = CriticAnswerSchema.safeParse(r.answer);
         return answer.success ? { overall: answer.data.overall, critic: criticResultFrom(page, answer.data) } : null;
       });
@@ -379,34 +379,13 @@ export function createGenerationServer(options: Options = {}) {
     // AI notes: the model reads the whole site and returns new versions of the sections with notes.
     // Its answer is converted back and checked here (and again when the patch is applied).
     if (req.url === "/api/generation/rewrite") {
-      let input: RewriteRequest, page: PageSpec;
-      try {
-        input = RewriteRequestSchema.parse(JSON.parse(body));
-        page = PageSchema.parse(input.page);
-      } catch {
-        return failure(res, 400, "INVALID_INPUT");
-      }
-      const site = compactSite(page);
-      const targets: PageNode[] = [];
-      for (const note of input.notes) {
-        const section = sectionOf(page, note.nodeId);
-        if (!section) return failure(res, 400, "INVALID_INPUT");
-        if (!targets.includes(section)) targets.push(section);
-      }
-      if (targets.length > 4) return failure(res, 400, "INVALID_INPUT");
+      let job: RewriteJob;
+      try { job = prepareRewrite(JSON.parse(body)); } catch { return failure(res, 400, "INVALID_INPUT"); }
+      const { input, ask } = job;
       const provider = options.provider;
       if (!provider?.rewriteSections) return failure(res, 503, "NOT_CONFIGURED");
       if (used.has(input.requestId)) return failure(res, 409, "DUPLICATE");
       if (active >= 1) return failure(res, 429, "BUSY");
-      const ask = {
-        site: site.sections, pictures: site.pictures, links: site.links,
-        targets: targets.map((t) => site.refOf(t.id)),
-        notes: input.notes.map((x) => ({ n: x.n, element: site.refOf(x.nodeId), note: x.note, ...(x.scope?.length ? { selected: x.scope.map((id) => site.refOf(id)) } : {}) })),
-        ...(input.audience ? { audience: input.audience } : {}), ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.mood ? { mood: input.mood } : {}),
-        // The owner's brand (hex colours and font ids only, already checked by PageSchema), so
-        // 「用品牌的綠色」 can mean the brand's colour.
-        ...(page.brand ? { brand: Object.fromEntries(Object.entries({ primary: page.brand.primary, secondary: page.brand.secondary, accent: page.brand.accent, neutral: page.brand.neutral, headingFont: page.brand.headingFont, bodyFont: page.brand.bodyFont }).filter(([, v]) => v)) } : {}),
-      };
       const now = Date.now();
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
       const reserve = ((Buffer.byteLength(JSON.stringify(ask)) + 3000) * (options.inputRate ?? 2)) / 1e6 + (8000 * (options.outputRate ?? 8)) / 1e6;
@@ -432,44 +411,8 @@ export function createGenerationServer(options: Options = {}) {
         ]);
         why = "usage";
         if (!validUsage(result) || result.outputTokens > 8000) throw new GenerationError("INVALID_OUTPUT");
-        const sections: PageNode[] = [];
-        const dropped: string[] = [];
-        let requirements: Requirement[] = [], refused: Refused[] = [];
-        let answerNotes: { n: number; summary: string; question?: string; options?: string[] }[] = [];
-        if (result.answer && typeof result.answer === "object" && "ops" in (result.answer as object)) {
-          // Explicit operations (strict schema): applied by trusted code within each note's scope.
-          const edit = EditAnswerSchema.safeParse(result.answer);
-          if (!edit.success) { why = "schema:" + edit.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
-          why = "";
-          const scopes = input.notes.map((x) => ({ n: x.n, sectionId: sectionOf(page, x.nodeId)!.id, ...(x.scope?.length ? { nodeIds: [x.nodeId, ...x.scope] } : {}) }));
-          const out = applyEditOps(page, scopes, edit.data, Object.fromEntries(input.notes.map((x) => [x.n, x.note])));
-          sections.push(...out.sections);
-          refused = out.refused;
-          requirements = edit.data.requirements;
-          answerNotes = edit.data.notes.map((x) => ({ n: x.n, summary: x.summary, ...(x.question && x.options.length >= 2 ? { question: x.question, options: x.options } : {}) }));
-          for (const r of refused) dropped.push(`${r.op}: ${r.reason}`.slice(0, 60));
-          if (!edit.data.ops.length) dropped.push("no operations");
-        } else {
-          // Older answer shape (a whole section tree): parsed and checked as before.
-          const answer = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(result.answer));
-          // Why an answer was refused goes to the local log (a path and a short message, no content).
-          if (!answer.success) { why = "schema:" + answer.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
-          why = "";
-          const wanted = new Set(targets.map((t) => site.refOf(t.id)));
-          for (const s of answer.data.sections) {
-            if (!wanted.has(s.ref) || sections.some((x) => site.refOf(x.id) === s.ref)) { dropped.push("unasked " + String(s.ref).slice(0, 12)); continue; }
-            try {
-              sections.push(fromCompact(page, site.idOf(s.ref)!, s.node));
-            } catch (e) {
-              if (!(e instanceof RewriteError)) throw e; // a section that breaks the rules is dropped
-              dropped.push(e.message.slice(0, 60)); // the rule it broke and a short ref, never content
-            }
-          }
-          answerNotes = answer.data.notes;
-          if (!answer.data.sections.length) dropped.push("no sections");
-        }
-        const asked = new Set(input.notes.map((x) => x.n));
-        const notes = answerNotes.filter((x, i, all) => asked.has(x.n) && all.findIndex((y) => y.n === x.n) === i);
+        const { sections, notes, requirements, refused, dropped } = finishRewrite(job, result.answer, (w) => { why = w; });
+        why = "";
         const cached = result.cachedInputTokens ?? 0;
         const usage = {
           inputTokens: result.inputTokens,

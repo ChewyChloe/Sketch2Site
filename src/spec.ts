@@ -1,13 +1,13 @@
 import { AskSchema } from "./directions";
 import { commitHistory, undoHistory, redoHistory } from "./history";
 import { z } from "zod";
-import { AiContentSchema, AssetCreditSchema, generationModes } from "./smartFillSchema";
+import { AiContentSchema, AssetCreditSchema, factKinds, generationModes, proposalTemplates } from "./smartFillSchema";
 import { RegionSchema } from "./regionSchema";
 import { imageSource } from "./assetRef";
 import { MotionSchema, bindMotionInput, compatibleMotion, combinationReason, withinMotionBudget } from "./motion";
 import { EvidenceSchema, ReferencePurposesSchema, ReferenceStyleSchema, referencePurposeIds } from "./referenceStyle";
-import { localAssetPattern } from "./assetRef";
-import { InspirationHintsSchema } from "./inspiration";
+import { localAssetPattern, studyPattern } from "./assetRef";
+import { InspirationBoardSchema, InspirationHintsSchema } from "./inspiration";
 import { href, localAssets, ImageLookSchema, TextStyleSchema, BrandSchema, NavSettingsSchema, MediaSchema, defaultMedia, mediaKindLabels, type MediaKind } from "./pageSpec";
 import { SiteOverridesSchema } from "./siteOverrides";
 export const Effect = z.enum([
@@ -118,7 +118,7 @@ export const CanvasSchema = z
         // what it is for and what was read from it). Survives closing the panel and reloading.
         references: z.array(z.object({
           id: z.string().uuid(),
-          asset: z.string().regex(localAssetPattern),
+          asset: z.string().refine((a) => localAssetPattern.test(a) || studyPattern.test(a)),
           purposes: z.array(z.enum(referencePurposeIds)).min(1).max(6),
           style: ReferenceStyleSchema,
           note: z.string().trim().max(100).optional(),
@@ -131,6 +131,25 @@ export const CanvasSchema = z
         }).strict()).max(5).optional(),
         // The AI's reading of the enabled references, reused while the pictures and purposes are unchanged.
         referenceAnalysis: z.object({ key: z.string().regex(/^[0-9a-f]{16,64}$/), style: ReferenceStyleSchema, at: z.string().max(40) }).strict().optional(),
+        // 自由創作 proposals kept with the project: each with a stable id, its status, the draft it
+        // was made for, and its built section (checked like any node; added only when accepted).
+        proposals: z.array(z.object({
+          id: z.string().uuid(),
+          template: z.enum(proposalTemplates),
+          label: z.string().trim().min(1).max(30),
+          why: z.string().trim().max(80),
+          nodes: z.array(z.lazy(() => NodeSchema)).min(1).max(20),
+          refused: z.number().int().min(0).max(20),
+          pending: z.array(z.enum(factKinds)).max(8),
+          status: z.enum(["pending", "accepted", "rejected", "stale"]),
+          staleReason: z.string().trim().max(60).optional(),
+          basis: z.string().regex(/^[0-9a-f]{8}$/),
+          createdAt: z.string().max(40),
+          decidedAt: z.string().max(40).optional(),
+        }).strict()).max(8).optional(),
+        // 上網找靈感: the board as last studied (cases, screenshots kept in the study store, analyses,
+        // the author's likes and exclusions). What it teaches the generation stays in brief.inspiration.
+        inspirationBoard: InspirationBoardSchema.optional(),
         // Licensed pictures by asset reference: creator, source and licence.
         assetCredits: z.record(z.string().max(90), AssetCreditSchema).optional(),
         // Short fingerprint of the draft the current site was built from (siteSync.ts).

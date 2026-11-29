@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readStudy, shrinkJpeg, storeStudy } from "./studyStore";
 import { aiPost } from "./aiRequest";
 import { GenerationError } from "./generation";
 import {
   hintsFrom, inspirationDimensionLabels, inspirationDimensions, pickBoard, qualityDimensions, qualityLabels,
-  type CaseAnalysis, type CaseChoice, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
+  choicesOf, type CaseAnalysis, type CaseChoice, type InspirationBoard, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
 } from "./inspiration";
 import { classifyEvidence, designSources, evidenceLabels, sourceOf, type EvidenceType } from "./designSources";
 import { facetDimensions } from "./motionFacets";
@@ -39,11 +40,14 @@ export function describeHints(h: InspirationHints) {
 }
 const crawlable = designSources.filter((s) => s.access === "crawl" && s.kind !== "article");
 
-export function WebInspiration({ query, aiReady, hints, onHints }: {
+export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard }: {
   query: InspirationQuery;
   aiReady: boolean;
   hints?: InspirationHints;
   onHints(hints: InspirationHints | undefined): void;
+  /** The board kept with the project (screenshots in the study store). */
+  saved?: InspirationBoard;
+  onBoard?(board: InspirationBoard | undefined): void;
 }) {
   const [step, setStep] = useState<"" | "search" | "capture" | "analyse">("");
   const [note, setNote] = useState("");
@@ -55,6 +59,45 @@ export function WebInspiration({ query, aiReady, hints, onHints }: {
   const [pasted, setPasted] = useState<string[]>([]);
   const [draftUrl, setDraftUrl] = useState("");
   const [interaction, setInteraction] = useState<{ url: string; brief: InteractionBrief } | null>(null);
+  // Reopen the kept board: its screenshots come back from the study store.
+  useEffect(() => {
+    if (!saved) return;
+    let live = true;
+    void (async () => {
+      const shots: Shot[] = await Promise.all(saved.shots.map(async (x) => ({
+        url: x.url, evidence: x.evidence, capturedUrl: x.capturedUrl, skipped: x.skipped,
+        jpeg: x.shot ? (await readStudy(x.shot).catch(() => null)) ?? undefined : undefined,
+        phone: x.phone ? (await readStudy(x.phone).catch(() => null)) ?? undefined : undefined,
+      })));
+      if (!live) return;
+      setFound({ cases: saved.cases, shots, analyses: saved.analyses });
+      setChoices(choicesOf(saved));
+      setKeywords(saved.keywords);
+      const lost = saved.shots.filter((x, i) => x.shot && !shots[i].jpeg).length;
+      if (lost) setNote(`${lost} 張畫面讀不到了，分析結果仍保留`);
+    })();
+    return () => { live = false; };
+    // Opened once per panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const keep = async (b: Board, c: Record<number, CaseChoice>, words: string[], refs?: { shot?: string; phone?: string }[]) => {
+    if (!onBoard) return;
+    const at = new Date().toISOString();
+    onBoard({
+      id: saved?.id ?? crypto.randomUUID(), keywords: words.slice(0, 10), cases: b.cases.slice(0, 8),
+      shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}) })),
+      analyses: b.analyses.slice(0, 8),
+      choices: Object.fromEntries(Object.entries(c).filter(([k]) => Number(k) >= 1 && Number(k) <= 8)),
+      createdAt: saved?.createdAt ?? at, updatedAt: at,
+    });
+  };
+  /** Stores the screenshots in the study store (shrunk, metadata dropped); a failed one is just not kept. */
+  const storeShots = async (shots: Shot[]) => {
+    const one = async (d?: string) => { if (!d) return undefined; try { return await storeStudy(await shrinkJpeg(d, 1280, 0.72)); } catch { return undefined; } };
+    const out: { shot?: string; phone?: string }[] = [];
+    for (const x of shots) out.push({ shot: await one(x.jpeg), phone: await one(x.phone) });
+    return out;
+  };
   const ready = !!(query.purpose && (query.mood || query.audience));
   const fullQuery: InspirationQuery = { ...query, ...(focus.length ? { focus } : {}), ...(sources.length ? { sources } : {}) };
 
@@ -66,10 +109,12 @@ export function WebInspiration({ query, aiReady, hints, onHints }: {
   const choose = (n: number, patch: CaseChoice) => {
     const next = { ...choices, [n]: { ...choices[n], ...patch } };
     setChoices(next);
-    if (found) apply(found, next);
+    if (found) { apply(found, next); void keep(found, next, keywords); }
   };
   // Capture and analyse a list of cases (found by search or pasted by the author).
-  const study = async (cases: FoundCase[]) => {
+  let keywordsNow: string[] = [];
+  const study = async (cases: FoundCase[], words: string[] = []) => {
+    keywordsNow = words;
     setStep("capture");
     const c = await aiPost<{ shots: Shot[] }>("/api/generation/inspiration/capture", { urls: cases.slice(0, 6).map((x) => x.workUrl ?? x.url) });
     const images = c.shots.flatMap((x, i) => x.jpeg ? [{ n: i + 1, view: "desktop" as const, jpeg: x.jpeg }, ...(x.phone ? [{ n: i + 1, view: "phone" as const, jpeg: x.phone }] : [])] : []).slice(0, 8);
@@ -79,6 +124,7 @@ export function WebInspiration({ query, aiReady, hints, onHints }: {
     const b = { cases, shots: c.shots, analyses: a.cases };
     setFound(b); setChoices({});
     apply(b, {});
+    void storeShots(c.shots).then((refs) => keep(b, {}, keywordsNow, refs));
     const skipped = c.shots.filter((x) => x.skipped).length;
     setNote(`擷取 ${c.shots.length - skipped} 個網站${skipped ? `（${skipped} 個${[...new Set(c.shots.filter((x) => x.skipped).map((x) => skipText[x.skipped!] ?? x.skipped))].join("、")}）` : ""}`);
   };
@@ -90,7 +136,7 @@ export function WebInspiration({ query, aiReady, hints, onHints }: {
       setKeywords(s.keywords);
       const mine = pasted.map((url) => ({ url, title: new URL(url).hostname, why: "你貼上的網址", host: new URL(url).hostname, evidence: classifyEvidence(url) }));
       if (!s.cases.length && !mine.length) { setNote("搜尋沒有找到夠好的網站，換個描述再試一次"); return; }
-      await study([...mine, ...s.cases].slice(0, 6));
+      await study([...mine, ...s.cases].slice(0, 6), s.keywords);
     } catch (e) {
       setNote(failText(e));
     } finally {
@@ -229,7 +275,7 @@ export function WebInspiration({ query, aiReady, hints, onHints }: {
         <p className="web-inspiration-learned" role="status">
           生成時會參考：{describeHints(hints).join("、") || "整體感覺"}
           {hints.params && hints.params.length > 0 && `；設定：${hints.params.map((p) => `${p.kind}=${p.value}`).join("、")}`}
-          <button type="button" className="brief-clear" onClick={() => { onHints(undefined); setFound(null); setChoices({}); setNote(""); }}>不用了</button>
+          <button type="button" className="brief-clear" onClick={() => { onHints(undefined); onBoard?.(undefined); setFound(null); setChoices({}); setNote(""); }}>不用了</button>
         </p>
       )}
     </section>

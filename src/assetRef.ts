@@ -11,3 +11,6 @@ export function isLocalAsset(value: string) {
 }
 
 export function motionAssetRefs(effects: readonly {validatedControls: Record<string,unknown>}[]):string[]{return effects.flatMap(e=>[e.validatedControls.image,e.validatedControls.frames].flatMap(v=>typeof v==="string"&&imageSource.safeParse(v).success?[v]:Array.isArray(v)?v.filter((x):x is string=>typeof x==="string"&&imageSource.safeParse(x).success):[]));}
+
+/** Pictures kept only to study from (studyStore.ts): never a site image. */
+export const studyPattern = /^\/study\/[0-9a-f]{64}\.jpg$/;

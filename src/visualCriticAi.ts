@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TasteSchema } from "./taste";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import type { CriticFinding, CriticResult } from "./visualCritic";
 import { InspirationHintsSchema } from "./inspiration";
@@ -64,6 +65,8 @@ export const CriticRequestSchema = z.object({
   page: z.unknown(),
   // What the author chose from real websites (brief.inspiration), to judge fidelity.
   references: InspirationHintsSchema.optional(),
+  // The owner's reference pictures as read before (taste.ts), to judge fidelity to them too.
+  aesthetic: TasteSchema.optional(),
 }).strict();
 
 /** The AI pass also returns scores and advice; advice that no patch can express is kept as advice. */

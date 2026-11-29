@@ -109,6 +109,20 @@ test("free create: proposed sections are reviewed one by one, added as one undo 
   await page.screenshot({ path: "test-results/smart-fill-proposal-added.png" });
   await page.keyboard.press("Control+z");
   await expect(canvas).not.toContainText("Mock 常見問題");
+  // Undone: the proposal waits again (kept with the project, also after a reload).
+  await expect(page.getByRole("button", { name: "AI 提議 1" })).toBeVisible();
   await page.keyboard.press("Control+Shift+z");
   await expect(canvas).toContainText("Mock 常見問題");
+  await expect(page.getByRole("button", { name: /AI 提議/ })).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await page.getByRole("button", { name: "儲存" }).click().catch(() => {});
+  await page.reload();
+  await expect(page.getByRole("status").first()).toContainText(/草稿|網站/);
+  await page.getByRole("button", { name: "草稿", exact: true }).click().catch(() => {});
+  await page.getByRole("button", { name: "AI 提議 1" }).click();
+  const back = page.getByRole("dialog", { name: "AI 提議新增的區塊" }).getByRole("listitem", { name: "提議：常見問題" });
+  await expect(back).toContainText("第一次來要準備什麼？");
+  // Turned down: it moves to the skipped list and can be brought back.
+  await back.getByRole("button", { name: "不要" }).click();
+  await expect(page.getByRole("button", { name: /AI 提議/ })).toHaveCount(0);
 });

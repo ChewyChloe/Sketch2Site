@@ -1,5 +1,6 @@
 import { blockTemplateInfo, createBlock, templateParts } from "./blockTemplates";
 import { inventedFacts, type Proposal, proposalTemplates } from "./smartFill";
+import { echoesInstruction } from "./editOps";
 import type { CanvasNode, CanvasSpec } from "./spec";
 
 // 自由創作: the AI may propose up to two new sections, each built by trusted code from a starter
@@ -58,3 +59,96 @@ export function acceptProposal(draft: CanvasSpec, built: BuiltProposal): CanvasS
     metadata: { ...draft.metadata, height: fresh.height, aiContent: { ...(draft.metadata.aiContent ?? {}), ...ai } },
   };
 }
+
+// ---- Kept proposals (2026-11-29): stored with the project, checked again every time they show ----
+
+export type SavedProposal = NonNullable<CanvasSpec["metadata"]["proposals"]>[number];
+
+const squash = (s: string) => s.toLowerCase().replace(/[\s\p{P}\p{S}]/gu, "");
+const bigrams = (s: string) => { const t = squash(s), out = new Set<string>(); for (let i = 0; i < t.length - 1; i++) out.add(t.slice(i, i + 2)); if (t.length === 1) out.add(t); return out; };
+/** How alike two short texts are (0 to 1), by shared character pairs; works for Chinese and English. */
+export function similarity(a: string, b: string) {
+  const x = bigrams(a), y = bigrams(b);
+  if (!x.size || !y.size) return 0;
+  let both = 0; for (const g of x) if (y.has(g)) both++;
+  return (2 * both) / (x.size + y.size);
+}
+const headingOf = (nodes: CanvasNode[]) => nodes.find((n) => n.type === "heading")?.content ?? "";
+const bodyOf = (nodes: CanvasNode[]) => nodes.filter((n) => textual.has(n.type) && n.type !== "heading").flatMap((n) => (n.content ?? "").split("\n")).map((t) => t.trim()).filter((t) => t.length >= 4);
+const shapeOf = (nodes: CanvasNode[]) => nodes.map((n) => n.type).sort().join();
+
+/** Why these nodes would repeat what the draft already has, or "" when they would not. */
+export function duplicateReason(draft: CanvasSpec, nodes: CanvasNode[], ignore: ReadonlySet<string> = new Set()): string {
+  const own = draft.nodes.filter((n) => !ignore.has(n.id));
+  const groups = new Map<string, CanvasNode[]>();
+  for (const n of own) { const k = n.groupId ?? n.id; groups.set(k, [...(groups.get(k) ?? []), n]); }
+  const heading = headingOf(nodes);
+  for (const g of groups.values()) {
+    const h = headingOf(g);
+    if (heading && h && similarity(heading, h) >= 0.6) return `草稿已有類似的「${h.slice(0, 16)}」`;
+    if (shapeOf(g) === shapeOf(nodes) && heading && h && similarity(heading, h) >= 0.5) return `草稿已有相同的區塊「${h.slice(0, 16)}」`;
+  }
+  const body = bodyOf(nodes), existing = own.filter((n) => textual.has(n.type)).flatMap((n) => (n.content ?? "").split("\n"));
+  if (body.length && body.filter((t) => existing.some((e) => similarity(t, e) >= 0.7)).length * 2 >= body.length) return "內容和草稿重複";
+  return "";
+}
+
+/** Why a proposal is not worth showing, or "" when it is. */
+export function lowValueReason(p: BuiltProposal, instructions: string[]): string {
+  const slots = p.nodes.filter((n) => textual.has(n.type)).length;
+  if (slots && p.refused >= slots) return "沒有可用的文字";
+  if (!p.why.trim()) return "沒有說明為什麼要加";
+  const texts = p.nodes.filter((n) => textual.has(n.type)).map((n) => n.content ?? "");
+  if (instructions.some((i) => texts.some((t) => echoesInstruction(t, i)))) return "只是重複你的指示";
+  return "";
+}
+
+/**
+ * Adds a generation's proposals to the kept ones. A new one that repeats the draft, an earlier
+ * proposal (including one the author turned down), or another new one is left out, as is one with
+ * nothing useful in it. Returns the list to keep (newest first, at most 8) and what was left out.
+ */
+export function keepProposals(draft: CanvasSpec, before: SavedProposal[], built: BuiltProposal[], instructions: string[], basis: string, now = new Date().toISOString()) {
+  const kept = [...before];
+  const skipped: { label: string; reason: string }[] = [];
+  const fresh: SavedProposal[] = [];
+  for (const p of built) {
+    const reason = lowValueReason(p, instructions) || duplicateReason(draft, p.nodes)
+      || ([...kept, ...fresh].some((k) => k.template === p.template && similarity(headingOf(k.nodes), headingOf(p.nodes)) >= 0.5) ? "和先前的提議重複" : "");
+    if (reason) { skipped.push({ label: p.label, reason }); continue; }
+    fresh.push({ id: crypto.randomUUID(), template: p.template, label: p.label, why: p.why.slice(0, 80), nodes: p.nodes, refused: p.refused, pending: p.pending, status: "pending", basis, createdAt: now });
+  }
+  return { proposals: [...fresh, ...kept].slice(0, 8), skipped };
+}
+
+/**
+ * The kept proposals as they stand against the draft now: an accepted one whose section was undone
+ * is offered again; a waiting one the draft has since made redundant is marked stale.
+ */
+export function reviewProposals(draft: CanvasSpec, saved: SavedProposal[]): SavedProposal[] {
+  const ids = new Set(draft.nodes.map((n) => n.id));
+  return saved.map((p) => {
+    if (p.status === "accepted" && !p.nodes.some((n) => ids.has(n.id))) return { ...p, status: "pending" as const, decidedAt: undefined };
+    if (p.status === "pending" || p.status === "stale") {
+      const why = p.nodes.some((n) => ids.has(n.id)) ? "已經在草稿裡" : duplicateReason(draft, p.nodes);
+      if (why) return p.status === "stale" && p.staleReason === why ? p : { ...p, status: "stale" as const, staleReason: why };
+      if (p.status === "stale") { const { staleReason: _s, ...rest } = p; return { ...rest, status: "pending" as const }; }
+    }
+    return p;
+  });
+}
+
+export const asBuilt = (p: SavedProposal): BuiltProposal => ({ key: p.id, template: p.template, label: p.label, why: p.why, nodes: p.nodes, refused: p.refused, pending: p.pending });
+
+/** Accepts one kept proposal, once: refused when it is not waiting or would repeat the draft. */
+export function acceptSaved(draft: CanvasSpec, saved: SavedProposal[], id: string, now = new Date().toISOString()): { draft: CanvasSpec; proposals: SavedProposal[] } | { error: string } {
+  const current = reviewProposals(draft, saved).find((p) => p.id === id);
+  if (!current) return { error: "找不到這個提議" };
+  if (current.status === "accepted") return { error: "這個提議已經加入了" };
+  if (current.status === "stale") return { error: current.staleReason ?? "這個提議已經不適用" };
+  const next = acceptProposal(draft, asBuilt(current));
+  if (!next) return { error: "草稿放不下這個區塊，先刪掉一些元件再試" };
+  return { draft: next, proposals: saved.map((p) => (p.id === id ? { ...p, status: "accepted" as const, decidedAt: now } : p)) };
+}
+export const decideProposal = (saved: SavedProposal[], id: string, status: "rejected" | "pending", now = new Date().toISOString()) =>
+  saved.map((p) => (p.id === id ? (status === "rejected" ? { ...p, status, decidedAt: now } : (({ decidedAt: _d, ...rest }) => ({ ...rest, status }))(p)) : p));

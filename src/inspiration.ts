@@ -278,3 +278,33 @@ export const InspirationAnalyseRequestSchema = z.object({
   // Up to four cases, each as the desktop picture and (optionally) the phone picture.
   images: z.array(z.object({ n: z.number().int().min(1).max(8), view: z.enum(["desktop", "phone"]).default("desktop"), jpeg: z.string().regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).max(450_000) }).strict()).min(1).max(8),
 }).strict();
+
+// ---- The board kept with the project (2026-11-29) ----
+const httpsUrl = z.string().max(300).url().refine((u) => /^https:\/\//.test(u));
+const studyRef = z.string().regex(/^\/study\/[0-9a-f]{64}\.jpg$/);
+const clip = (n: number) => z.string().transform((v) => v.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n));
+export const FoundCaseSchema = z.object({
+  url: httpsUrl, title: clip(120), why: clip(80), host: z.string().max(253),
+  evidence: z.enum(evidenceTypes).optional(), workUrl: httpsUrl.optional(), angle: z.enum(["same-industry", "cross-industry"]).optional(), sourceId: z.string().max(40).optional(),
+  // How the case was found: which stage reached it (discovery page, original site, screenshot, analysis).
+  stages: z.object({ discovered: z.boolean(), original: z.boolean(), captured: z.boolean(), analysed: z.boolean() }).strict().optional(),
+}).strict();
+export const BoardShotSchema = z.object({
+  url: httpsUrl, shot: studyRef.optional(), phone: studyRef.optional(),
+  skipped: z.enum(["robots", "unreachable", "blank", "unsafe", "timeout", "not-configured", "limit"]).optional(),
+  evidence: z.enum(evidenceTypes).optional(), capturedUrl: httpsUrl.optional(),
+}).strict();
+export const CaseChoiceSchema = z.object({ like: z.boolean().optional(), exclude: z.boolean().optional(), dims: z.array(z.enum(inspirationDimensions)).max(10).optional() }).strict();
+export const InspirationBoardSchema = z.object({
+  id: z.string().uuid(),
+  keywords: z.array(clip(60)).max(10),
+  cases: z.array(FoundCaseSchema).max(8),
+  shots: z.array(BoardShotSchema).max(8),
+  analyses: z.array(CaseAnalysisSchema).max(8),
+  choices: z.record(z.string().regex(/^[1-8]$/), CaseChoiceSchema),
+  createdAt: z.string().max(40),
+  updatedAt: z.string().max(40),
+}).strict();
+export type InspirationBoard = z.infer<typeof InspirationBoardSchema>;
+/** Choices keyed by case number, as the board stores them. */
+export const choicesOf = (b: InspirationBoard): Record<number, CaseChoice> => Object.fromEntries(Object.entries(b.choices).map(([k, v]) => [Number(k), v]));

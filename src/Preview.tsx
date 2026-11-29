@@ -600,7 +600,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     const image = await pageSnapshot(root);
     if (!image) { setCheck({ ...check, ai: { state: "error", message: "這個瀏覽器擷取不了畫面，AI 看不到這一版" } }); return; }
     try {
-      const r = await aiPost<{ overall: string; critic: AiCriticResult }>("/api/generation/critic", { requestId: crypto.randomUUID(), image, page: current.current.history.present });
+      const r = await aiPost<{ overall: string; critic: AiCriticResult }>("/api/generation/critic", { requestId: crypto.randomUUID(), image, page: current.current.history.present, ...(brief?.aesthetic?.inspiration ? { references: brief.aesthetic.inspiration } : {}), ...(brief?.aesthetic ? { aesthetic: brief.aesthetic } : {}) });
       // The AI's findings replace the local ones; its fixes still go through the same one-step apply.
       setCheck({ ...check, critic: r.critic, applied: false, ai: { state: "done", overall: r.overall } });
     } catch (e) {

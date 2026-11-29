@@ -14,7 +14,7 @@ import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
 // Nothing changes until the user presses 套用 on the summary.
 
 /** What 描述網站 says about the site, so a rewrite fits who it is for. */
-export type NoteBrief = { audience?: string; purpose?: string; mood?: string };
+export type NoteBrief = { audience?: string; purpose?: string; mood?: string; aesthetic?: import("./taste").Taste };
 const short = (v?: string) => (v && v.trim() ? v.trim().slice(0, 20) : undefined);
 // selection: words for what else is selected with nodeId (a group), sent to the AI only.
 // scope: ids of every element selected with it; the server keeps the edit inside them.
@@ -61,7 +61,7 @@ export async function requestSectionRewrite(
       credentials: "same-origin",
       signal,
       headers: { "Content-Type": "application/json", "X-Sketch-CSRF": config.csrfToken! },
-      body: JSON.stringify({ requestId, page, notes, audience: short(brief?.audience), purpose: short(brief?.purpose), mood: short(brief?.mood) }),
+      body: JSON.stringify({ requestId, page, notes, audience: short(brief?.audience), purpose: short(brief?.purpose), mood: short(brief?.mood), ...(brief?.aesthetic ? { aesthetic: brief.aesthetic } : {}) }),
     });
   } catch {
     throw new GenerationError("UNAVAILABLE");

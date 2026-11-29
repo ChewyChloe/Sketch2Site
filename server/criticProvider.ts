@@ -18,14 +18,14 @@ Judge design quality, not only technical problems. Score each dimension 1 (poor)
 - imagery: are photos, colours and materials consistent AND is each photo's own texture and appetite appeal kept? A filter that unifies colour but flattens or damages the photographs is a defect, not consistency. Formal consistency alone is not quality.
 - rhythm: white space and the rhythm across sections.
 - genericAI: 5 means nothing reads as a generic AI-made site (same-size boxed cards, centred everything, default gradients, interchangeable stock look).
-- referenceFidelity: how faithfully the page reflects the references' principles (without copying them); 3 when no references are given.
+- referenceFidelity: how faithfully the page reflects the references' principles and the owner's reference pictures (aesthetic.style: type, space, contrast, imagery; only the dimensions in aesthetic.purposes when given), without copying them; 3 when neither is given. Prefer fixes that move the page toward them.
 Then list at most 6 concrete findings that the listed fixes can address: issue from the list, targetId exactly one id from the parts list, fix from the list (none when no listed fix helps), why: one short Traditional Chinese sentence (at most 40 characters).
 Then list at most 6 designFixes: design changes from the fixed vocabulary, each tied to the issue it solves, so they can be applied and checked. kind and value: photo (natural, warm, mono, duotone: keep photos natural when a treatment harms their texture), crop (portrait, landscape, square, panorama), scale (quiet, editorial, poster), mobile (image-first, poster, column, overlay), ornament (hairline, index, numbers, none), rhythm (alternate, band, quiet), mark (footer-wordmark, none), typeSystem (editorial-serif, grotesk, mono-accent, quiet-sans), hero (focus, headline, column, split-left, stack-center), gallery (lead, strip, mosaic, grid), features (cards, rows, stagger), section-space and inner-space (tighter, looser; targetId is the section, or the element whose inner gap is wrong). targetId: the part concerned, or the first section for page-wide kinds. Prefer a designFix over advice whenever the vocabulary can express it.
 Then list at most 6 pieces of advice for changes neither the fixes nor the designFixes can express (photo treatment, type system, composition, colour palette, brand mark, phone layout, content): kind from the list and change: one concrete Traditional Chinese instruction (at most 60 characters).
 overall: two short Traditional Chinese sentences: the strongest point and the most important weakness.
 Be honest and specific; do not praise by default; do not invent problems. Never transcribe people or logos. Answer ONLY with the JSON schema.`;
 
-export type CriticInput = { image: string; mobile?: string; references?: unknown };
+export type CriticInput = { image: string; mobile?: string; references?: unknown; aesthetic?: unknown };
 
 export function buildCriticRequest(input: CriticInput, page: PageSpec) {
   const images = [{ label: "desktop", url: input.image }, ...(input.mobile ? [{ label: "phone", url: input.mobile }] : [])];
@@ -36,7 +36,7 @@ export function buildCriticRequest(input: CriticInput, page: PageSpec) {
     input: [
       { role: "developer" as const, content: criticRules },
       { role: "user" as const, content: [
-        { type: "input_text" as const, text: JSON.stringify({ parts: criticOutline(page), artDirection: page.artDirection ?? null, references: input.references ?? null }) },
+        { type: "input_text" as const, text: JSON.stringify({ parts: criticOutline(page), artDirection: page.artDirection ?? null, references: input.references ?? null, aesthetic: input.aesthetic ?? null }) },
         // High detail: type, texture and spacing cannot be judged from a thumbnail.
         ...images.flatMap((i) => [{ type: "input_text" as const, text: i.label }, { type: "input_image" as const, image_url: i.url, detail: "high" as const }]),
       ] },

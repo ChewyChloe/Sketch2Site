@@ -82,4 +82,17 @@ test("web inspiration: search, screenshots, board with evidence, principles and 
   // The screenshots never reach the layout request (only the drawing of the author's own draft does).
   const b64 = readFileSync("public/assets/samples/course-slide.jpg").toString("base64"), shot = b64.slice(b64.length / 2, b64.length / 2 + 80);
   expect(body).not.toContain(shot);
+  // The board is kept with the project: after a reload it is back with its screenshots and choices,
+  // and nothing is searched or captured again.
+  const before = searches.length;
+  await page.reload();
+  await expect(page.getByRole("status").first()).toContainText(/草稿|網站/);
+  await page.getByRole("button", { name: "草稿", exact: true }).click().catch(() => {});
+  await page.getByRole("button", { name: "描述網站" }).click();
+  const again = page.getByRole("dialog", { name: "描述你的網站" }).getByRole("list", { name: "靈感板" });
+  await expect(again.locator(":scope > li")).toHaveCount(2);
+  await expect(again.getByRole("img", { name: "Cafe One 的桌面畫面" })).toBeVisible();
+  await expect(again.locator(":scope > li").first()).toHaveClass(/liked/);
+  await expect(again.getByRole("group", { name: "只參考 Roaster Two 的" }).getByRole("button", { name: "字體" })).toHaveAttribute("aria-pressed", "true");
+  expect(searches.length).toBe(before);
 });

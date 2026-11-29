@@ -112,7 +112,10 @@ export function BriefPanel({
   savedSite,
   onReferences,
   onReferenceAnalysis,
+  onInspirationBoard,
 }: {
+  /** Keeps the inspiration board with the project. */
+  onInspirationBoard?: (board: CanvasSpec["metadata"]["inspirationBoard"]) => void;
   /** Keeps the reference pictures with the project (written at once, survives a reload). */
   onReferences?: (saved: SavedReference[]) => void;
   /** Keeps the AI's reading of the enabled pictures, so it is not paid for twice. */
@@ -383,7 +386,7 @@ export function BriefPanel({
             const read = (await Promise.all(files.map((f) => prepareReference(f)))).filter((x): x is NonNullable<typeof x> => !!x);
             // Each picture is stored with the project as soon as it is read.
             const kept = (await Promise.all(read.map(async (reference) => {
-              try { const saved = await saveReference(reference, ["overall"]); return { ...reference, id: saved.id, asset: saved.asset, purposes: ["overall"] as ReferencePurpose[], enabled: true }; } catch { return null; }
+              try { const saved = await saveReference(reference, ["overall"], new Set(savedRefs.map((r) => r.asset))); return { ...reference, id: saved.id, asset: saved.asset, purposes: ["overall"] as ReferencePurpose[], enabled: true }; } catch { return null; }
             }))).filter((x): x is NonNullable<typeof x> => !!x);
             setRefBusy("");
             const failed = files.length - kept.length;
@@ -470,6 +473,8 @@ export function BriefPanel({
           ...(describeTaste().length ? { taste: describeTaste().slice(0, 4).map((t) => t.slice(0, 40)) } : {}),
         }}
         aiReady={aiReady}
+        saved={draft.metadata.inspirationBoard}
+        onBoard={onInspirationBoard}
         hints={brief.inspiration}
         onHints={(inspiration) => setBrief((b) => ({ ...b, inspiration }))}
       />

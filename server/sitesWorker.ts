@@ -10,6 +10,8 @@ import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../sr
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
 import { captureAll, captureWithBrowserRendering } from './inspirationCapture';
 import { fetchPicture, PictureError, PictureQuerySchema, searchPictures } from './openverse';
+import { finishRewrite, prepareRewrite, type RewriteJob } from './rewriteCore';
+import { ReferenceRequestSchema, styleFromAnswer } from '../src/referenceStyle';
 import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
 import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
@@ -81,7 +83,7 @@ function config(env: SitesEnv, now: number, pages: boolean) {
 }
 /** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
 const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
-const extraPaths = new Set(['/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
+const extraPaths = new Set(['/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/capture', '/api/generation/inspiration/analyse', '/api/generation/region']);
 async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const matches = await Promise.all([day, day - 1].map(async d => {
@@ -199,7 +201,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       if (!c.ready || !c.apiKey) return fail('NOT_CONFIGURED', 503);
       if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
       let body: unknown;
-      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : url.pathname === '/api/generation/region' ? 300000 : 32768); }
+      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : url.pathname === '/api/generation/reference' ? 1250000 : url.pathname === '/api/generation/region' || url.pathname === '/api/generation/rewrite' ? 300000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
       if (url.pathname === '/api/generation/inspiration/capture') {
         const parsed = InspirationCaptureRequestSchema.safeParse(body);
@@ -209,16 +211,36 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         return json({ shots });
       }
       const provider = providerFactory(c.apiKey, LUNA_MODEL);
+      let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000);
       let requestId: string, reserved: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown;
       // Reserve the worst case at the pinned cache-write input rate plus the full output cap.
       const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * LUNA_RATES.cacheWrite30m + outputTokens * LUNA_RATES.output) + feeMicros;
-      if (url.pathname === '/api/generation/critic') {
+      if (url.pathname === '/api/generation/rewrite') {
+        // AI edits: the same request and answer checks as the local server (rewriteCore.ts).
+        let job: RewriteJob;
+        try { job = prepareRewrite(body); } catch { return fail('INVALID_INPUT', 400); }
+        if (!provider.rewriteSections) return fail('NOT_CONFIGURED', 503);
+        requestId = job.input.requestId; maxOutput = 8000; waitMs = Math.max(timeoutMs * 3, 90000);
+        reserved = reserve(Math.ceil(new TextEncoder().encode(JSON.stringify(job.ask)).length / 2) + 4000, 8000);
+        run = (signal) => provider.rewriteSections!(job.ask, signal);
+        answer = (r) => { try { const out = finishRewrite(job, r.answer); return { sections: out.sections, notes: out.notes, requirements: out.requirements, refused: out.refused }; } catch { return null; } };
+      } else if (url.pathname === '/api/generation/reference') {
+        // Reading reference pictures (low detail, up to five; the pictures are not stored).
+        const parsed = ReferenceRequestSchema.safeParse(body);
+        if (!parsed.success || !parsed.data.images.every((i) => isJpeg(i))) return fail('INVALID_INPUT', 400);
+        if (!provider.describeReference) return fail('NOT_CONFIGURED', 503);
+        const input = parsed.data;
+        requestId = input.requestId; maxOutput = 1024;
+        reserved = reserve(3000 + 1000 * input.images.length, 1024);
+        run = (signal) => provider.describeReference!(input, signal);
+        answer = (r) => { const style = styleFromAnswer(r.answer); return style ? { style } : null; };
+      } else if (url.pathname === '/api/generation/critic') {
         const parsed = CriticRequestSchema.safeParse(body), page = parsed.success ? PageSchema.safeParse(parsed.data.page) : null;
         if (parsed.success && (!isJpeg(parsed.data.image) || (parsed.data.mobile && !isJpeg(parsed.data.mobile)))) return fail('INVALID_INPUT', 400);
         if (!parsed.success || !page?.success || !provider.critique) return fail(parsed.success && page?.success ? 'NOT_CONFIGURED' : 'INVALID_INPUT', parsed.success && page?.success ? 503 : 400);
         const input = parsed.data, pg = page.data;
         requestId = input.requestId; reserved = reserve(9000, 2000);
-        run = (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references }, pg, signal);
+        run = (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references, aesthetic: input.aesthetic }, pg, signal);
         answer = (r) => { const a = CriticAnswerSchema.safeParse(r.answer); return a.success ? { overall: a.data.overall, critic: criticResultFrom(pg, a.data) } : null; };
       } else if (url.pathname === '/api/generation/inspiration/search') {
         const parsed = InspirationSearchRequestSchema.safeParse(body);
@@ -272,8 +294,8 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       let timer: ReturnType<typeof setTimeout> | undefined, outcome = 'UNAVAILABLE';
       const started = Date.now();
       try {
-        const result = await Promise.race([run(controller.signal), new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, Math.max(timeoutMs, 60000)); })]);
-        if (!validUsage(result) || result.outputTokens > 2000) throw new GenerationError('INVALID_OUTPUT');
+        const result = await Promise.race([run(controller.signal), new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, waitMs); })]);
+        if (!validUsage(result) || result.outputTokens > maxOutput) throw new GenerationError('INVALID_OUTPUT');
         const out = answer(result);
         if (!out) throw new GenerationError('INVALID_OUTPUT');
         const estimatedCostUsd = lunaUsageUsd(result) + (typeof result.searchCalls === 'number' ? result.searchCalls * 0.01 : 0);

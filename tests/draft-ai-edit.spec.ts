@@ -17,7 +17,7 @@ const draft = {
 };
 type N = { id: string; type: string; content?: string; children?: N[] };
 
-async function open(page: Page) {
+async function open(page: Page, seed: Record<string, unknown> = draft) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: true, csrfToken: "a".repeat(64) }) }));
@@ -31,7 +31,7 @@ async function open(page: Page) {
   });
   await page.goto("/?draft");
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
-  await page.evaluate((d) => new Promise<void>((res) => { const r = indexedDB.open("sketch2site", 3); r.onsuccess = () => { const tx = r.result.transaction("drafts", "readwrite"); tx.objectStore("drafts").put(d, "current"); tx.oncomplete = () => { r.result.close(); res(); }; }; }), draft);
+  await page.evaluate((d) => new Promise<void>((res) => { const r = indexedDB.open("sketch2site", 3); r.onsuccess = () => { const tx = r.result.transaction("drafts", "readwrite"); tx.objectStore("drafts").put(d, "current"); tx.oncomplete = () => { r.result.close(); res(); }; }; }), seed);
   await page.reload();
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
 }
@@ -68,4 +68,23 @@ test("AI 修改 works on a picture too, and a locked layout is honoured", async 
   await open(page);
   await page.locator('[data-testid="canvas-node"].image').first().click();
   await expect(page.getByRole("toolbar", { name: "元件工具" }).getByRole("button", { name: "AI 修改" })).toBeVisible();
+});
+
+test("AI 修改 keeps to the owner's references as already read; no picture and no new reading is sent", async ({ page }) => {
+  test.setTimeout(60_000);
+  const style = { mood: "premium", colorMode: "mono", temperature: "neutral", lightness: "light", contrast: "strong", typeFamily: "serif", typeScale: "huge", space: "airy", imagery: "full-bleed", motion: "still", principles: ["big-type", "negative-space"], direction: "mono" };
+  const bodies: string[] = [];
+  let readings = 0;
+  page.on("request", (r) => { if (r.url().endsWith("/api/generation/rewrite")) bodies.push(r.postData() ?? ""); if (r.url().endsWith("/api/generation/reference")) readings++; });
+  await open(page, { ...draft, metadata: { ...draft.metadata, brief: { audience: "", purpose: "", mood: "", focus: "", note: "", style } } });
+  await page.locator('[data-testid="canvas-node"].heading').first().click();
+  await page.getByRole("button", { name: "AI 修改" }).click();
+  const panel = page.getByRole("dialog", { name: "AI 修改" });
+  await panel.getByLabel("想怎麼改").fill("標題更有山上咖啡館的溫度");
+  await panel.getByRole("button", { name: "送出" }).click();
+  await expect(panel.getByLabel("修改結果")).toContainText("文字");
+  const sent = JSON.parse(bodies[0]);
+  expect(sent.aesthetic.style).toMatchObject({ typeFamily: "serif", space: "airy" });
+  expect(bodies[0]).not.toContain("data:image");
+  expect(readings).toBe(0);
 });
