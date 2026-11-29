@@ -668,6 +668,9 @@ const PageObject = z
     composition: z.enum(["editorial"]).optional(),
     // The chosen candidate's geometry (compositionPlan.ts): hero arrangement, picture scale, reading axis.
     plan: z.enum(planIds).optional(),
+    // How far generation may move the draft's layout (layoutIntent.ts); "keep" and "exact" mean
+    // candidates are style variants of one composition, never other geometries.
+    layoutFreedom: z.enum(["exact", "keep", "recompose"]).optional(),
     // Composition per area (opening, gallery, features), chosen per candidate; wins over plan.
     compose: ComposeSchema.optional(),
     // The candidate's art direction (artDirection.ts): type, space, pictures, signature, motion.

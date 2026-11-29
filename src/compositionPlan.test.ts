@@ -16,8 +16,9 @@ describe("independent composition for each candidate", () => {
     expect(assignPlans([undefined, undefined, undefined], 0)).toEqual(["headline", "column", "focus"]);
     expect(assignPlans(["column", "column", undefined], 2)).toEqual(["column", "focus", "headline"]);
   });
-  it("every starter's three candidates get three different geometries, and the page keeps the chosen one", () => {
-    for (const draft of starterDrafts()) {
+  it("重新構圖: every starter's three candidates get three different geometries, and the page keeps the chosen one", () => {
+    for (const keep of starterDrafts()) {
+      const draft = { ...keep, metadata: { ...keep.metadata, layoutMode: "reflow" as const } };
       const page = createSiteCandidate(draft).page;
       const ds = directionsFor(page);
       expect(ds).toHaveLength(3);
@@ -26,6 +27,22 @@ describe("independent composition for each candidate", () => {
       expect(chosen.plan).toBe(ds[1].plan);
       expect(PageSchema.safeParse(chosen).success).toBe(true);
       expect(localDirections(page).map((d) => d.plan).every(Boolean)).toBe(true);
+    }
+  });
+  it("保留構圖: the three candidates are one composition in three colourings (no plan, no concept)", () => {
+    for (const draft of starterDrafts()) {
+      expect(draft.metadata.layoutMode).toBe("keep");
+      const page = createSiteCandidate(draft).page;
+      expect(page.layoutFreedom).toBe("keep");
+      const ds = directionsFor(page);
+      expect(ds).toHaveLength(3);
+      expect(ds.every((d) => !d.plan && d.concept === "none" && d.composition === "tidy")).toBe(true);
+      expect(new Set(ds.map((d) => d.theme)).size).toBe(3);
+      // No high-contrast black-and-white or night theme forced in to make the three differ.
+      expect(ds.slice(1).some((d) => d.theme === "mono" || d.theme === "midnight")).toBe(false);
+      const chosen = applyDirection(page, ds[2], undefined);
+      expect(chosen.plan).toBeUndefined();
+      expect(chosen.sections.map((x) => JSON.stringify(x))).toEqual(page.sections.map((x) => JSON.stringify(x)));
     }
   });
   it("AI directions without plans, or with a repeated plan, still end up with three different ones", () => {

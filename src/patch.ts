@@ -18,7 +18,7 @@ import {
   GalleryCategorySchema,
   type PageNode,
 } from "./pageSpec";
-import { SectionLayoutSchema, sectionLayoutIssue } from "./sectionLayout";
+import { normalizeDraftLayouts, SectionLayoutSchema, sectionLayoutIssue } from "./sectionLayout";
 import { lockViolation, SectionLockSchema } from "./sectionLock";
 import { applyDesign, DesignPayloadSchema, SpaceSchema } from "./designPatch";
 import { ArtPlanSchema } from "./artPlan";
@@ -404,7 +404,15 @@ export function validateScope(
   };
   const moved = new Set(patches.filter((p) => p.operation === "move-node").map((p) => p.targetId));
   if (moved.size) return sameNodesMoved(before, after, moved) && patches.every((p) => p.operation === "move-node");
-  const diff = diffPages(hollow(before), hollow(after));
+  // An arrangement kept automatically from the draft follows the author's edit inside it
+  // (normalizeDraftLayouts): that follow-up is not a change of its own.
+  const auto = new Set(allSections(before).filter((x) => x.sectionLayout?.source === "draft").map((x) => x.id));
+  const unpin = (page: PageSpec): PageSpec => {
+    if (!auto.size) return page;
+    const strip = (n: PageNode): PageNode => (auto.has(n.id) ? (({ sectionLayout: _l, ...rest }) => (void _l, rest))(n) : n);
+    return { ...page, sections: page.sections.map(strip), ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(strip) })) } : {}) };
+  };
+  const diff = diffPages(unpin(hollow(before)), unpin(hollow(after)));
   return (
     !diff.structureChanged &&
     !diff.pageChanged &&
@@ -662,7 +670,8 @@ export function applyPatchBatch(
       // A rewrite may not touch what the author locked, nor change the lock itself. An explicit
       // arrangement stays unless a note asked for a new one (never removed, never on a locked layout).
       const layoutChanged = JSON.stringify(target.sectionLayout) !== JSON.stringify(p.payload.section.sectionLayout);
-      if (layoutChanged && (target.lock?.layout || !p.payload.section.sectionLayout?.arrangement)) return fail("LOCKED");
+      // An arrangement kept automatically from the draft does not stop an edit the author asked for.
+      if (layoutChanged && (target.lock?.layout || (!p.payload.section.sectionLayout?.arrangement && target.sectionLayout?.source !== "draft"))) return fail("LOCKED");
       if (JSON.stringify(target.lock ?? {}) !== JSON.stringify(p.payload.section.lock ?? {}) || lockViolation(target, p.payload.section)) return fail("LOCKED");
       const swap = (n: PageNode) => (n.id === p.targetId ? p.payload.section : n);
       candidate = { ...candidate, sections: candidate.sections.map(swap), ...(candidate.subpages ? { subpages: candidate.subpages.map((x) => ({ ...x, sections: x.sections.map(swap) })) } : {}) };
@@ -714,8 +723,8 @@ export function applyPatchBatch(
     };
     candidate = {
       ...candidate,
-      sections: candidate.sections.map(replace),
-      ...(candidate.subpages ? { subpages: candidate.subpages.map((p) => ({ ...p, sections: p.sections.map(replace) })) } : {}),
+      sections: candidate.sections.map(replace).map(normalizeDraftLayouts),
+      ...(candidate.subpages ? { subpages: candidate.subpages.map((p) => ({ ...p, sections: p.sections.map(replace).map(normalizeDraftLayouts) })) } : {}),
     };
     if (!PageSchema.safeParse(candidate).success) return fail("INVALID_PAGE");
   }

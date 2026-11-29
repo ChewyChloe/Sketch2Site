@@ -25,7 +25,7 @@ test("lists problems in plain words and jumps to the element", async ({ page }) 
   await load(page, false);
   await pageAction(page, "上線前檢查");
   const panel = page.getByRole("dialog", { name: "上線前檢查" });
-  await expect(panel.getByRole("status")).toContainText("個要修正");
+  await expect(panel.getByRole("status")).toContainText("項需修正");
   for (const t of ["網站名稱還沒取", "圖片沒有說明文字", "按鈕連到範例網址", "還有範本文字沒改"]) await expect(panel).toContainText(t);
   await panel.screenshot({ path: "test-results/site-check.png" });
   await panel.getByRole("button", { name: "前往：按鈕連到範例網址" }).click();

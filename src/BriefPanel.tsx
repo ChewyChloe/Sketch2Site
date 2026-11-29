@@ -17,7 +17,7 @@ import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WebInspiration } from "./WebInspiration";
-import { FillModeChooser } from "./FillModeChooser";
+import { FillModeChooser, LayoutModeChooser } from "./FillModeChooser";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
 import { requestReferenceStyle } from "./referenceRequest";
 import { useEscapeToClose } from "./useEscape";
@@ -216,6 +216,7 @@ export function BriefPanel({
       {review ? <>
         <FillModeChooser mode={brief.mode ?? "faithful"}
           onChange={(m) => setBrief((b) => { const { mode: _m, ...rest } = b; return m === "faithful" ? rest : { ...rest, mode: m }; })} />
+        <LayoutModeChooser mode={draft.metadata.layoutMode ?? "preserve"} onChange={(m) => onDraftChange?.({ ...draft, metadata: { ...draft.metadata, layoutMode: m } })} />
         <GenerationReview draft={withGenerationBrief(draft, brief)} aiReady={aiReady} savedSite={savedSite} onDraftChange={onDraftChange}
           pendingReferenceAnalysis={aiReady && references.length > 0} />
         {refBusy === "asking" && <p role="status">AI 正在看參考圖…</p>}

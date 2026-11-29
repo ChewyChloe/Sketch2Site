@@ -8,6 +8,7 @@ import { ArtDetailSchema, ArtDirectionSchema } from "./artDirectionSchema";
 import type { CanvasSpec } from "./spec";
 import { conceptIds, pickableThemes, sectionRoles } from "./pageSpec";
 import { LayoutV2Schema, type LayoutV2 } from "./generation";
+import { freedomOf, responsiveLayout } from "./layoutIntent";
 import { smartLayout } from "./smartLayout";
 import { blanksOf } from "./smartFill";
 import { proposalSlots } from "./proposals";
@@ -111,7 +112,7 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
     name: preview(canvas.metadata.name, 40),
     ...(brief ? { brief: { ...Object.fromEntries(Object.entries(brief).filter(([k, v]) => v !== "" && k !== "mode")), style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
     ...(canvas.constraints.length ? { constraints: canvas.constraints } : {}),
-    reflow: canvas.metadata.layoutMode === "reflow",
+    reflow: freedomOf(canvas) === "recompose",
     designEvidence: retrieveDesignCases({
       purpose: brief?.purpose,
       prefer: Object.keys(brief?.caseFeedback ?? {}).filter(id => brief?.caseFeedback?.[id] === "prefer"),
@@ -122,7 +123,7 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
     sections: plan.sections.map((s, i) => {
       const ids = [...s.intro, ...s.items, ...s.outro, ...s.aside].map(item => item.sourceId);
       const all = ids.map(id => byId.get(id)).filter(Boolean) as CanvasSpec["nodes"];
-      const userLayout = canvas.metadata.layoutMode === "reflow" ? requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids) : undefined;
+      const userLayout = responsiveLayout(canvas) ? requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids) : undefined;
       const counts: Record<string, number> = {};
       for (const n of all) counts[n.type] = (counts[n.type] ?? 0) + 1;
       const heading = all.find((n) => n.type === "heading");
@@ -162,6 +163,8 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
     if (r.role !== "hero" && s.role !== "hero" && !["footer", "menu"].includes(s.role) && !["footer", "menu"].includes(r.role)) s.role = r.role;
     s.tone = s.role === "hero" ? s.tone : r.tone;
     const ids = [...s.intro, ...s.items, ...s.outro, ...s.aside].map(item => item.sourceId);
+    // 保留構圖 / 保留位置: the model may name and colour sections, never rearrange them.
+    if (canvas && freedomOf(canvas) !== "recompose") continue;
     if (canvas?.metadata.layoutMode === "reflow" && requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids)?.arrangement) continue;
     if (r.artPlan) s.artPlan = r.artPlan;
     // A grid needs repeated items; FAQs and contact forms always read as a list (paid test finding).
@@ -177,7 +180,9 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
   // local planner already applied). The model's order is not used (paid test finding).
   const ordered = sections;
   const directions = cleanDirections(refine.directions);
-  const next = { ...plan, theme: refine.theme, nav: refine.nav, sections: ordered, ...(refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions ? { directions } : {}) };
+  // A design concept brings its own arrangement: only when the author lets the AI recompose.
+  const recompose = !canvas || freedomOf(canvas) === "recompose";
+  const next = { ...plan, theme: refine.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions && recompose ? { directions } : {}) };
   const parsed = LayoutV2Schema.safeParse(next);
   return parsed.success ? (parsed.data as LayoutV2) : plan;
 }

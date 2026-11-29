@@ -40,6 +40,8 @@ test("describe-site panel: fill-in blanks, Tab suggestions, details, and generat
   await panel.getByRole("button", { name: "返回修改" }).click();
   await expect(panel.getByLabel("詳細說明（選填）")).toHaveValue("我們是攝影社，想讓新生知道社課很輕鬆。");
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
+  // Moving a section up for the brief's focus is a recomposition: chosen in the plan.
+  await panel.getByRole("radiogroup", { name: "版面" }).getByRole("radio", { name: /重新構圖/ }).check();
   await panel.getByRole("button", { name: "確認生成" }).click();
   const site = page.locator(".preview-frame .rendered-page:visible").first();
   await expect(site).toHaveAttribute("data-theme", "midnight");

@@ -59,7 +59,9 @@ export default function CandidatePreview({
   const [chosen, setChosen] = useState<Direction | null>(null);
   // Diverge, then converge: three directions side by side, then three variants of the chosen one.
   const directions = useMemo(() => {
-    const ds = candidate.directions ?? directionsFor(candidate.page, brief);
+    // Keeping the author's layout: style variants only, whatever the AI suggested.
+    const kept = candidate.page.layoutFreedom === "keep" || candidate.page.layoutFreedom === "exact";
+    const ds = !kept && candidate.directions ? candidate.directions : directionsFor(candidate.page, brief);
     // Learned taste (this device only) puts the most chosen geometry on the first direction;
     // the three stay different. Without any taste the AI's or the material's order stands.
     const learned = describeTaste().length > 0;
@@ -68,7 +70,7 @@ export default function CandidatePreview({
     const order = preferredPlans(plans);
     return ds.map((d, i) => ({ ...d, plan: order[i] }));
   }, [candidate, brief]);
-  useEffect(() => { if (!candidate.page.plan && !hasImplicitLayoutLock(candidate.page)) setPlan(directions[0]?.plan ?? undefined); }, [directions, candidate.page]);
+  useEffect(() => { if (!candidate.page.plan && !hasImplicitLayoutLock(candidate.page) && candidate.page.layoutFreedom !== "keep" && candidate.page.layoutFreedom !== "exact") setPlan(directions[0]?.plan ?? undefined); }, [directions, candidate.page]);
   const [variant, setVariant] = useState(0);
   const [compareOpen, setCompareOpen] = useState(true);
   // 我的風格: saved looks offered again, never applied on their own.

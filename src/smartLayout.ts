@@ -1,3 +1,4 @@
+import { freedomOf, responsiveLayout } from "./layoutIntent";
 import { referenceHints } from "./referenceStyle";
 import { withSectionOrder } from "./sectionLayout";
 import type { CanvasNode, CanvasSpec } from "./spec";
@@ -243,8 +244,10 @@ export function smartLayout(canvas: CanvasSpec): LayoutV2 {
   const scoped = brief?.referencePurposes && !brief.referencePurposes.includes("overall");
   const hints = scoped ? referenceHints(brief.style, brief.referencePurposes) : undefined;
   const referenceGap = hints?.space === "airy" ? "large" : hints?.space === "dense" ? "small" : undefined;
-  sections = withFocusFirst(sections, brief?.focus);
-  if (canvas.metadata.layoutMode === "reflow")
+  // Moving sections by the brief's focus is a recomposition: never when the author keeps the layout.
+  if (freedomOf(canvas) === "recompose") sections = withFocusFirst(sections, brief?.focus);
+  // The order the author set on the site is theirs in every responsive mode.
+  if (responsiveLayout(canvas))
     sections = withSectionOrder(sections, canvas.metadata.sectionOrder, plannedSourceIds);
   const forceStack = canvas.constraints.includes("layout:stack");
   const forceGrid = canvas.constraints.includes("layout:grid");

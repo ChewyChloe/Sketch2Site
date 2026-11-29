@@ -14,6 +14,9 @@ export const SectionLayoutSchema = z.object({
     z.object({ mode: z.literal("masonry"), columns, gap, mobile }).strict(),
   ]).nullable(),
   fullBleed: z.boolean(),
+  // "draft": written by generation to keep the draft's composition (保留構圖), not chosen by the
+  // author. It yields to the author's later edits (normalizeDraftLayouts) instead of blocking them.
+  source: z.literal("draft").optional(),
 }).strict();
 export type SectionLayout = z.infer<typeof SectionLayoutSchema>;
 export type SectionArrangement = NonNullable<SectionLayout["arrangement"]>;
@@ -70,4 +73,21 @@ export function withSectionOrder<T>(sections: T[], order: readonly string[] | un
   const ranks = new Map(order.map((id, index) => [id, index]));
   const rank = (section: T) => Math.min(order.length, ...Array.from(sources(section), id => ranks.get(id) ?? order.length));
   return [...sections].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * Layouts kept from the draft follow the author's later edits: a column count changed on the
+ * arranged grid becomes the arrangement's, and an edit the arrangement cannot carry (a motion
+ * it conflicts with, too few items) drops the kept arrangement rather than refusing the edit.
+ * Layouts the author chose themselves are left alone (they are checked as before).
+ */
+export function normalizeDraftLayouts<T extends PageNode>(section: T): T {
+  const layout = section.sectionLayout;
+  if (layout?.source !== "draft" || !layout.arrangement) return section;
+  const host = layoutHost(section), a = layout.arrangement;
+  let next: SectionLayout = layout;
+  if ((a.mode === "grid" || a.mode === "cards" || a.mode === "masonry") && (host.columns === 2 || host.columns === 3) && host.columns !== a.columns)
+    next = { ...layout, arrangement: { ...a, columns: host.columns } };
+  if (sectionLayoutIssue(section, next)) { const { sectionLayout: _l, ...rest } = section; void _l; return rest as T; }
+  return next === layout ? section : { ...section, sectionLayout: next };
 }

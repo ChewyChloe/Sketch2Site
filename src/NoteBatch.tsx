@@ -178,6 +178,9 @@ export function NoteMarkers({ notes, stage, page }: { notes: StagedNote[]; stage
 }
 
 /** The list of staged notes, sending, and the summary to apply or cancel. */
+/** Where each note stands before applying: ready, partly possible, needs an answer, or not possible. */
+const stateOf = (o: NoteOutcome) => o.by === "ask" ? "ask" : o.patches.length || o.shared ? (o.summary.includes("但排列沒改") ? "partial" : "ok") : "none";
+const stateText = { ok: "可套用", partial: "部分完成", ask: "要先確認", none: "無法完成" } as const;
 export function NoteTray({
   page,
   notes,
@@ -263,6 +266,7 @@ export function NoteTray({
                 </span>
               )}
             </span>
+            {phase === "review" && <small className={"note-state is-" + stateOf(o)}>{stateText[stateOf(o)]}</small>}
             {phase === "list" && <button type="button" className="note-remove" aria-label={`刪除第 ${o.n} 則註解`} onClick={() => onRemove(o.note.key)}><svg className="x-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
           </li>
         ))}

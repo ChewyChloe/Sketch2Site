@@ -27,7 +27,7 @@ describe("pre-launch check on page data", () => {
     for (const want of ["網站名稱還沒取", "沒有主標題", "還有範本文字沒改", "圖片沒有說明文字", "按鈕連到範例網址", "段落太長"]) expect(t).toContain(want);
     const errors = checkSite(bad).filter((i) => i.level === "error");
     expect(errors.every((i) => i.advice.length > 6)).toBe(true);
-    expect(issueSummary(checkSite(bad))).toMatch(/個要修正/);
+    expect(issueSummary(checkSite(bad))).toMatch(/項需修正/);
     // Element issues point at the element.
     expect(checkSite(bad).find((i) => i.title === "圖片沒有說明文字")!.targetId).toBe(bad.sections[0].children![1].id);
   });

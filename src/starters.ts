@@ -53,7 +53,7 @@ const starters: Starter[] = [
 export function starterDrafts(): CanvasSpec[] {
   return starters.map((starter) => {
     const base = blank();
-    let spec: CanvasSpec = { ...base, metadata: { ...base.metadata, name: starter.name, layoutMode: "reflow" } };
+    let spec: CanvasSpec = { ...base, metadata: { ...base.metadata, name: starter.name, layoutMode: "keep" } };
     starter.blocks.forEach((id, i) => {
       const block = createBlock(spec, id);
       if (!block) return;

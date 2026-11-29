@@ -159,7 +159,25 @@ export function firstTwo(page: PageSpec): PageSpec {
 const lightOf = (theme: ThemeId, concept?: string): Lightness =>
   theme === "midnight" || concept === "darkroom" ? "dark" : concept === "poster" || concept === "generative-grid" ? "bold" : concept === "archive" || theme === "forest" ? "editorial" : "light";
 /** The page as built becomes the first direction; two clearly different ones join it. */
+// Style variants use the calm themes only: no gradient washes, arch crops or night/high-contrast
+// palettes forced in to make the three look different. The page's own theme stays first.
+const calmThemes = ["classic", "forest", "ocean"] as const;
+/**
+ * 保留構圖 / 保留位置: three versions of the same composition. Only colour, type and finish
+ * change; no concept or composition plan (those rearrange the page), and the author's brand
+ * still wins in applyDirection.
+ */
+export function styleDirections(page: PageSpec): Direction[] {
+  const base = (page.theme && (pickableThemes as readonly string[]).includes(page.theme) ? page.theme : "classic") as (typeof pickableThemes)[number];
+  const themes = [base, ...calmThemes.filter((t) => t !== base)].slice(0, 3);
+  return themes.map((theme, i) => ({
+    name: i === 0 ? "原本的樣子" : themeLabels[theme].replace(/色$/, "") + "配色",
+    why: i === 0 ? "照你的版面，配色不變" : "同一個版面，換成" + themeLabels[theme] + "的顏色",
+    concept: "none" as const, theme, composition: "tidy" as const, plan: null, compose: null,
+  }));
+}
 export function directionsFor(page: PageSpec, brief?: { mood?: string; ask?: Ask } | null): Direction[] {
+  if (page.layoutFreedom === "keep" || page.layoutFreedom === "exact") return styleDirections(page);
   const current: Direction = {
     name: page.concept ? conceptText[page.concept].name : themeLabels[page.theme ?? "classic"] + (page.composition === "editorial" ? "編排" : "整齊"),
     why: page.concept ? conceptText[page.concept].idea : "照你的描述選的色調，每一段" + (page.composition === "editorial" ? "排法不同" : "整齊排好"),

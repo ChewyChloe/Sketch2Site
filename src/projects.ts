@@ -64,7 +64,7 @@ async function withStores<T>(mode: IDBTransactionMode, work: (s: Stores) => Prom
 const now = () => new Date().toISOString();
 const freshDraft = (name: string): CanvasSpec => {
   const d = blank();
-  return { ...d, metadata: { ...d.metadata, name, layoutMode: "reflow" } };
+  return { ...d, metadata: { ...d.metadata, name, layoutMode: "keep" } };
 };
 
 // First use: the existing single draft becomes the first project.

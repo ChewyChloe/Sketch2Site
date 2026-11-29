@@ -1,6 +1,8 @@
 import { ArtPlanSchema } from "./artPlan";
 import { referenceHints } from "./referenceStyle";
-import { requestedSectionLayout, sectionSourceIds, sectionLayoutIssue, withSectionOrder } from "./sectionLayout";
+import { requestedSectionLayout, sectionSourceIds, sectionLayoutIssue, withSectionOrder, type SectionLayout } from "./sectionLayout";
+import { columnsOf, freedomOf, pictureSide, responsiveLayout, splitRatio } from "./layoutIntent";
+import { layoutIssues } from "./layoutCheck";
 import { DirectionSchema } from "./directions";
 import {structuredGroupMotions} from "./motion";
 import { moodThemes, withFocusFirst } from "./brief";
@@ -291,7 +293,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
         },
         effects: node.effects,
       };
-      const presentation=canvas.metadata.layoutMode!=="reflow"&&node.type==="text"?"paragraph":item.presentation;
+      const presentation=!responsiveLayout(canvas)&&node.type==="text"?"paragraph":item.presentation;
       // The user's own text styling travels with the element (never chosen by the model).
       const text = node.textStyle ? { text: node.textStyle } : {};
       switch (presentation) {
@@ -327,7 +329,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
           return make("card", {
             ...common,
             ...text,
-            children: (node.effects.some(e=>structuredGroupMotions.includes(e.presetId as typeof structuredGroupMotions[number])) ? node.content.split("\n").map(content=>make("card",{children:[make("paragraph",{content})]})) : (node.effects.some(e=>["stagger-reveal","focus-transfer","disclosure-panel","card-deck-fan","layered-parallax","grid-diagonal-turn"].includes(e.presetId)&&e.presetVersion===1)||(layout.version===2&&canvas.metadata.layoutMode==="reflow") ? node.content.split("\n") : [node.content]).map(content=>make("paragraph", { content }))),
+            children: (node.effects.some(e=>structuredGroupMotions.includes(e.presetId as typeof structuredGroupMotions[number])) ? node.content.split("\n").map(content=>make("card",{children:[make("paragraph",{content})]})) : (node.effects.some(e=>["stagger-reveal","focus-transfer","disclosure-panel","card-deck-fan","layered-parallax","grid-diagonal-turn"].includes(e.presetId)&&e.presetVersion===1)||(layout.version===2&&responsiveLayout(canvas)) ? node.content.split("\n") : [node.content]).map(content=>make("paragraph", { content }))),
           });
       }
       throw new GenerationError("INVALID_OUTPUT");
@@ -354,7 +356,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
           children: [make("container", { children: [group] })],
         });
       })
-    : withFocusFirst(layout.sections, canvas.metadata.brief?.focus).map((section) => {
+    : (freedomOf(canvas) === "recompose" ? withFocusFirst(layout.sections, canvas.metadata.brief?.focus) : layout.sections).map((section) => {
         // One text alignment per section: headings, paragraphs and buttons follow the heading.
         const textual = (i: LayoutItem) => ["heading", "paragraph", "button"].includes(i.presentation);
         const all = [...section.intro, ...section.items, ...section.outro];
@@ -379,6 +381,29 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
           : main;
         const ids = [...all, ...section.aside].map(item => item.sourceId);
         const specified = requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids);
+        // 保留構圖: the draft's own arrangement, made explicit so no theme or concept rearranges it.
+        if (freedomOf(canvas) === "keep" && !specified) {
+          const boxOf = (list: LayoutItem[]) => list.map((i) => byId.get(i.sourceId)!).filter(Boolean);
+          const text = boxOf([...section.intro, ...section.outro]);
+          const pictures = boxOf(section.aside);
+          const side = pictures.length && text.length ? pictureSide(pictures[0], text) : "end";
+          // Items keep the draft's row width (2×2 stays two across, three in a row stay three).
+          const cols = columnsOf(boxOf(section.items));
+          if (group && section.layout === "grid") group.columns = cols;
+          let children: PageNode[], layout: SectionLayout | undefined;
+          if (aside.length && (side === "start" || side === "end")) {
+            const pics = make("stack", { style: stackStyle("medium"), children: aside }), words = make("stack", { style: stackStyle("large"), children: main });
+            children = [make("grid", { columns: 2, style: stackStyle("large"), children: side === "start" ? [pics, words] : [words, pics] })];
+            layout = { arrangement: { mode: "split", ratio: splitRatio(pictures[0], text, side), gap: "large" }, fullBleed: false, source: "draft" };
+          } else {
+            // A picture above or below the text stays there, in the same column.
+            children = aside.length ? (side === "above" ? [...aside, ...main] : [...main, ...aside]) : main;
+            if (group && section.layout === "grid" && items.length >= 2 && cols >= 2)
+              layout = { arrangement: { mode: "grid", columns: cols as 2 | 3, gap: section.gap, mobile: "stack" }, fullBleed: false, source: "draft" };
+          }
+          const built = make("section", { role: section.role, style: { ...defaultStyle, padding: "large", gap: section.gap, tone: section.tone }, children: [make("container", { style: stackStyle("large"), children })] });
+          return layout && !sectionLayoutIssue(built, layout) ? { ...built, sectionLayout: layout } : built;
+        }
         const art = canvas.metadata.layoutMode === "reflow"
           && !specified && !ids.some(id => byId.get(id)?.locked)
           && !canvas.constraints.some(value => value.startsWith("layout:"))
@@ -408,7 +433,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
   )
     throw new GenerationError("INVALID_OUTPUT");
   const layoutOverrides = canvas.metadata.siteOverrides?.items;
-  const finalSections = canvas.metadata.layoutMode === "reflow" && layoutOverrides ? sections.map(section => {
+  const finalSections = responsiveLayout(canvas) && layoutOverrides ? sections.map(section => {
     const anchors = [...sectionSourceIds(section, seen)].filter(id => layoutOverrides["layout:" + id]?.sectionLayout);
     if (anchors.length > 1) throw new GenerationError("INVALID_OUTPUT", "SECTION_LAYOUT");
     const requested = requestedSectionLayout(layoutOverrides, anchors);
@@ -434,8 +459,9 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
     schemaVersion: 2,
     metadata: { title: canvas.metadata.name, language: "zh-Hant" },
     ...(usedCredits.length ? { credits: Object.fromEntries(usedCredits) } : {}),
-    ...(canvas.metadata.layoutMode!=='reflow'?{draftLayout:{width:1440,height:canvas.metadata.height,items:canvas.nodes.map(({id,x,y,width,height,zIndex})=>({id,x,y,width,height,zIndex}))}}:{}),
-    sections: canvas.metadata.layoutMode === "reflow"
+    layoutFreedom: freedomOf(canvas),
+    ...(!responsiveLayout(canvas)?{draftLayout:{width:1440,height:canvas.metadata.height,items:canvas.nodes.map(({id,x,y,width,height,zIndex})=>({id,x,y,width,height,zIndex}))}}:{}),
+    sections: responsiveLayout(canvas)
       ? withSectionOrder(finalSections, canvas.metadata.sectionOrder, section => sectionSourceIds(section, seen))
       : finalSections,
     typography,
@@ -545,6 +571,8 @@ export function verifyPreservation(canvas: CanvasSpec, page: PageSpec) {
   // The model never supplies prose. No extra visible strings can be introduced by layout generation.
   if (JSON.stringify(content.sort()) !== JSON.stringify(expectedContent.sort()))
     throw new GenerationError("INVALID_OUTPUT");
+  // Keeping the author's layout: every element once and sections in the draft's order.
+  if (layoutIssues(canvas, page).length) throw new GenerationError("INVALID_OUTPUT", "SECTION_LAYOUT");
 }
 export const UsageSchema = z
   .object({

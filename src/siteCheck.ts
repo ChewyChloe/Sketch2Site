@@ -144,7 +144,7 @@ export function checkRendered(root: HTMLElement): SiteIssue[] {
 
 export const issueSummary = (issues: readonly SiteIssue[]) => {
   const errors = issues.filter((i) => i.level === "error").length, warns = issues.length - errors;
-  return !issues.length ? "沒有發現問題，可以上線" : [errors ? `${errors} 個要修正` : "", warns ? `${warns} 個建議` : ""].filter(Boolean).join("、");
+  return !issues.length ? "沒有發現問題，可以上線" : [errors ? `${errors} 項需修正` : "", warns ? `${warns} 項建議` : ""].filter(Boolean).join("・");
 };
 
 /** True when the picture's four corners are solid and nearly white (a background was left in). */

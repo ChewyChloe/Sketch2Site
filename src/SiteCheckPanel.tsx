@@ -53,19 +53,42 @@ export function SiteCheckPanel({
     return () => window.removeEventListener("keydown", key, true);
   }, [onClose]);
   const errors = issues.filter((i) => i.level === "error"), warns = issues.filter((i) => i.level === "warn");
+  // One row per kind of problem: several of the same (e.g. three facts still to confirm) fold
+  // into one row that opens to the individual places, each with its own 前往.
+  const kinds = (list: readonly SiteIssue[]) => {
+    const out = new Map<string, SiteIssue[]>();
+    for (const i of list) out.set(i.title, [...(out.get(i.title) ?? []), i]);
+    return [...out.values()];
+  };
+  const go = (i: SiteIssue, label = i.title) => i.targetId && <button type="button" className="check-go" onClick={() => onGo(i)} aria-label={"前往：" + label}>前往</button>;
   const group = (label: string, list: readonly SiteIssue[], level: string) =>
     list.length > 0 && (
       <section className={"check-group " + level} aria-label={label}>
         <h3>{label}<span>{list.length}</span></h3>
         <ul>
-          {list.map((i) => (
-            <li key={i.id}>
+          {kinds(list).map((same) => same.length === 1 ? (
+            <li key={same[0].id}>
+              <span className="check-dot" aria-hidden="true" />
               <div>
-                <strong>{i.title}</strong>
-                {i.quote && <q>{i.quote}</q>}
-                <p>{i.advice}</p>
+                <strong>{same[0].title}</strong>
+                {same[0].quote && <q>{same[0].quote}</q>}
+                <p>{same[0].advice}</p>
               </div>
-              {i.targetId && <button type="button" onClick={() => onGo(i)} aria-label={"前往：" + i.title}>前往</button>}
+              {go(same[0])}
+            </li>
+          ) : (
+            <li key={same[0].id} className="check-many">
+              <span className="check-dot" aria-hidden="true" />
+              <details>
+                <summary><strong>{same[0].title}</strong><small>{same.length} 處</small></summary>
+                {/* Advice shown once only when it is the same for every place (it often names one item). */}
+                {same.every((i) => i.advice === same[0].advice) && <p>{same[0].advice}</p>}
+                <ol>
+                  {same.map((i, n) => (
+                    <li key={i.id}><span>{i.quote ?? `第 ${n + 1} 處`}</span>{go(i, i.title + (i.quote ? "：" + i.quote : ` 第 ${n + 1} 處`))}</li>
+                  ))}
+                </ol>
+              </details>
             </li>
           ))}
         </ul>
@@ -79,7 +102,7 @@ export function SiteCheckPanel({
           <button ref={close} type="button" className="check-close" aria-label="關閉" onClick={onClose}>×</button>
         </header>
         <p className={"check-summary" + (errors.length ? " has-errors" : "")} role="status">{issueSummary(issues)}{critic?.findings.length ? `；畫面上有 ${critic.findings.length} 個地方可以更好看` : ""}</p>
-        {group("要修正", errors, "error")}
+        {group("需修正", errors, "error")}
         {group("建議", warns, "warn")}
         {critic && critic.findings.length > 0 && (
           <section className="check-group critic" aria-label="畫面建議">
@@ -87,6 +110,7 @@ export function SiteCheckPanel({
             <ul>
               {critic.findings.map((f) => (
                 <li key={f.id}>
+                  <span className="check-dot" aria-hidden="true" />
                   {f.fixed && !criticApplied && (
                     <input type="checkbox" className="critic-pick" checked={chosen.has(f.id)} onChange={() => toggle(f.id)} aria-label={"套用這項修正：" + f.title} />
                   )}
@@ -101,7 +125,7 @@ export function SiteCheckPanel({
                     )}
                     {criticApplied && f.fixed && !criticResults?.[f.id] && chosen.has(f.id) && <small className="critic-auto">已套用</small>}
                   </div>
-                  {f.targetId && <button type="button" onClick={() => onGo({ id: f.id, level: "warn", title: f.title, advice: f.why, targetId: f.targetId })} aria-label={"前往：" + f.title}>前往</button>}
+                  {f.targetId && <button type="button" className="check-go" onClick={() => onGo({ id: f.id, level: "warn", title: f.title, advice: f.why, targetId: f.targetId })} aria-label={"前往：" + f.title}>前往</button>}
                 </li>
               ))}
             </ul>

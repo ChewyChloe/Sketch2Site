@@ -98,11 +98,12 @@ const startInDraft = (() => {
 })();
 // Example drafts offered on the home page (the product fixture is reserved for generation checks).
 const homeDemos = demoFixtures.filter((_, index) => index !== 2);
-// New drafts start in smart layout; stored drafts keep whatever mode they had.
+// New drafts keep the author's composition; stored drafts keep whatever mode they had.
 const freshDraft = (): CanvasSpec => {
   const draft = blank();
-  return { ...draft, metadata: { ...draft.metadata, layoutMode: "reflow" } };
+  return { ...draft, metadata: { ...draft.metadata, layoutMode: "keep" } };
 };
+const layoutModeNames = { keep: "保留構圖", preserve: "保留位置", reflow: "重新構圖" } as const;
 // Menu shortcut hints in this computer's own keys (⌘ on Mac, Ctrl elsewhere).
 const phoneQuery = () => (typeof matchMedia === "function" ? matchMedia("(max-width: 760px)") : null);
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -763,7 +764,7 @@ export default function App() {
   };
   function loadDemo(fixture: CanvasSpec) {
     if (dirty && !window.confirm("載入範例會取代目前的草稿（可以按還原回來），要繼續嗎？")) return false;
-    if (!change(fixture.metadata.layoutMode ? fixture : { ...fixture, metadata: { ...fixture.metadata, layoutMode: "reflow" } })) return false;
+    if (!change(fixture.metadata.layoutMode ? fixture : { ...fixture, metadata: { ...fixture.metadata, layoutMode: "keep" } })) return false;
     setSelected(null);
     setPending(null);
     setMoving(null);
@@ -1770,8 +1771,8 @@ node ? (
           <div className="secondary-actions">
           {mode === "draft" && (
             <div className="layout-choice">
-              <WorkbenchMenu label={(spec.metadata.layoutMode ?? "preserve") === "reflow" ? "智慧排版" : "保留草稿位置"}>
-                {([["reflow", "智慧排版", "自動排成首屏、特色、價目表"], ["preserve", "保留草稿位置", "照你擺的位置排"]] as const).map(([value, name, hint]) => (
+              <WorkbenchMenu label={layoutModeNames[spec.metadata.layoutMode ?? "preserve"]}>
+                {([["keep", layoutModeNames.keep, "照你的排法，只修對齊、留白和字級"], ["preserve", layoutModeNames.preserve, "每個元件留在原本的位置"], ["reflow", layoutModeNames.reflow, "讓 AI 重新安排區塊和圖文"]] as const).map(([value, name, hint]) => (
                   <button key={value} type="button" className="layout-option" aria-pressed={(spec.metadata.layoutMode ?? "preserve") === value} disabled={generating} onClick={(e) => { change({ ...spec, metadata: { ...spec.metadata, layoutMode: value } }); e.currentTarget.closest("details")?.removeAttribute("open"); }}>
                     <strong>{name}</strong><small>{hint}</small>
                   </button>

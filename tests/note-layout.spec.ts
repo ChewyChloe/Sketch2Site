@@ -39,6 +39,8 @@ async function askThreeSideBySide(page: Page, frame: import("@playwright/test").
   await bubble.getByRole("button", { name: "改", exact: true }).click();
   const tray = page.getByRole("region", { name: "待送出的修改" });
   await expect(tray.getByText("可以改 1 / 1 則")).toBeVisible();
+  await expect(tray.locator(".note-state")).toHaveText("可套用");
+  await tray.screenshot({ path: "test-results/note-results-tray.png" });
   await tray.getByRole("button", { name: "套用 1 則" }).click();
 }
 

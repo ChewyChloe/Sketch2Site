@@ -954,6 +954,7 @@ export function PageRuntime({
           data-ad-type={page.artDirection?.detail ? page.artDirection.typeSystem : undefined}
           {...(adDetail && { "data-ad-scale": adDetail.scale, "data-ad-crop": adDetail.crop, "data-ad-photo": adDetail.photo, "data-ad-mobile": adDetail.mobile, "data-ad-ornament": adDetail.ornament, "data-ad-rhythm": adDetail.rhythm, "data-ad-mark": adDetail.mark })}
           data-concept={page.concept}
+          data-layout-freedom={page.layoutFreedom}
           data-layout-theme={page.designControl?.layoutTheme === undefined ? page.theme : page.designControl.layoutTheme ?? undefined}
           data-layout-concept={page.designControl?.composition ? undefined : page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept ?? undefined}
           data-explicit-composition={page.designControl?.composition ? "" : undefined}

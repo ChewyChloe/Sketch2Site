@@ -29,6 +29,8 @@ test("three directions side by side, then a variant; the choice is kept", async 
   await club(page);
   const panel = await answer(page);
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
+  // Directions that change the layout (concepts, compositions) belong to 重新構圖.
+  await panel.getByRole("radiogroup", { name: "版面" }).getByRole("radio", { name: /重新構圖/ }).check();
   await panel.getByRole("button", { name: "確認生成" }).click();
   const cards = page.getByRole("radiogroup", { name: "三個方向" }).getByRole("radio");
   await expect(cards).toHaveCount(3);

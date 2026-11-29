@@ -54,7 +54,7 @@ export function GenerationReview({ draft, aiReady, savedSite, onDraftChange, pen
         <dt>目標受眾</dt><dd>{brief?.audience || automatic}</dd>
         <dt>重點與首屏</dt><dd>{[brief?.focus, brief?.ask?.hero && heroLabels[brief.ask.hero]].filter(Boolean).join("，") || automatic}</dd>
         <dt>視覺風格</dt><dd>{style ? "已指定：" + style : automatic}{pendingReferenceAnalysis && "。確認後依指定用途分析參考圖。"}</dd>
-        <dt>布局偏好</dt><dd>{draft.metadata.layoutMode === "reflow" ? "已指定：智慧排版" : "保留草稿位置"}{draft.metadata.layoutMode === "reflow" && "；未指定的區塊" + automatic}</dd>
+        <dt>版面</dt><dd>{draft.metadata.layoutMode === "reflow" ? "重新構圖" : draft.metadata.layoutMode === "keep" ? "保留構圖，優化細節" : "保留位置"}{draft.metadata.layoutMode === "reflow" && "；未指定的區塊" + automatic}</dd>
         <dt>動畫偏好</dt><dd>{animated ? `保留 ${animated} 個元件的既有動畫` : "沒有動畫"}</dd>
         <dt>避用項目</dt><dd>{brief?.ask?.avoid?.map(id => avoidLabels[id]).join("、") || "未指定"}</dd>
         {(brief?.note || brief?.details || brief?.ask?.refs) && <><dt>其他要求</dt><dd>{[brief.note, brief.details, brief.ask?.refs].filter(Boolean).join("；")}</dd></>}
@@ -92,7 +92,7 @@ function SectionPlan({ view, draft, savedSite, automatic, onDraftChange, section
     node.children?.forEach(retainMotion);
   };
   if (savedSite) allSections(savedSite).forEach(retainMotion);
-  const positionMode = draft.metadata.layoutMode !== "reflow";
+  const positionMode = !draft.metadata.layoutMode || draft.metadata.layoutMode === "preserve";
   let rendered = sections;
   try {
     if (!rendered && view.draft.nodes.length) rendered = materialize(view.draft, plan).sections;
@@ -118,7 +118,7 @@ function SectionPlan({ view, draft, savedSite, automatic, onDraftChange, section
   };
   return <section aria-label={view.name} className="generation-section-plan">
     <h3>{view.name}的區塊順序</h3>
-    {positionMode && <p>目前保留草稿位置。切換到智慧排版後可調整這裡的區塊順序和布局。</p>}
+    {positionMode && <p>目前保留每個元件的位置。改成「保留構圖」或「重新構圖」後，可以調整這裡的區塊順序和排列。</p>}
     {!rendered && view.draft.nodes.length > 0 && <p>目前無法預覽區塊布局，請確認草稿內容、連結及既有布局設定。</p>}
     <ol>{outline.sections.map((section, index) => {
       const planned = plan.sections[index];

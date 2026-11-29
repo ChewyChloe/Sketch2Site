@@ -68,7 +68,8 @@ export const CanvasSchema = z
     metadata: z
       .object({
         name: z.string().min(1).max(80),
-        layoutMode:z.enum(["preserve","reflow"]).optional(),
+        // preserve: exact positions; keep: same composition, refined (default for new drafts); reflow: the AI may recompose.
+        layoutMode:z.enum(["preserve","keep","reflow"]).optional(),
         sectionOrder: z.array(z.string().uuid()).max(100).refine(ids => new Set(ids).size === ids.length).optional(),
         // The user's short description for generation (fill-in blanks + an optional note).
         brief: z.object({

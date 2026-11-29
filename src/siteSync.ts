@@ -1,5 +1,5 @@
 import { allSections, PageSchema, type PageNode, type PageSpec } from "./pageSpec";
-import { sectionSourceIds } from "./sectionLayout";
+import { normalizeDraftLayouts, sectionSourceIds } from "./sectionLayout";
 import { diffPages, indexNodes } from "./patch";
 import type { MotionInstance } from "./motion";
 import { CanvasSchema, type CanvasSpec } from "./spec";
@@ -131,8 +131,9 @@ export function applySiteOverrides(page: PageSpec, draft: CanvasSpec): PageSpec 
   const candidate: PageSpec = {
     ...page,
     ...(o.theme ? { theme: o.theme } : {}),
-    sections: page.sections.map(visit),
-    ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(visit) })) } : {}),
+    // The author's own edits come back first; arrangements kept from the draft then follow them.
+    sections: page.sections.map(visit).map(normalizeDraftLayouts),
+    ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(visit).map(normalizeDraftLayouts) })) } : {}),
   };
   const parsed = PageSchema.safeParse(candidate);
   if (parsed.success) return parsed.data;

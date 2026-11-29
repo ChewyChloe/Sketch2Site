@@ -43,7 +43,7 @@ export default function SectionLayoutPicker({ section, onChange, positionMode }:
     <details className="section-layout-picker">
       <summary>區塊布局</summary>
       {positionMode || section.lock?.layout ? <p role="status">{positionMode
-        ? "這一頁正使用保留草稿位置。先用智慧排版生成網站，再調整區塊布局。"
+        ? "這一頁保留每個元件的位置。改成「保留構圖」或「重新構圖」後，可以調整區塊排列。"
         : "這一區的版面已鎖定，解除版面鎖定後可改排列。"}</p> : <>
         <div className="section-layout-options" role="group" aria-label="排列方式">
           {presets.map(({ mode, name, hint }) => (
