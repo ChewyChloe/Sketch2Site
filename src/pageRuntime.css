@@ -544,7 +544,8 @@
 
 /* Forms: real fields posted to the page's configured https endpoint. */
 .page-form form { display: grid; gap: 16px; width: 100%; }
-.page-form-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
+/* The label takes the section's text colour (on a dark section it was dark on dark, 2026-12-01). */
+.page-form-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: inherit; }
 .page-form-field input, .page-form-field textarea { font: inherit; font-weight: 400; color: var(--ink); background: var(--panel, #fff); border: 1px solid var(--line); border-radius: min(var(--radius), 12px); padding: 12px 14px; min-height: 44px; width: 100%; box-sizing: border-box; }
 .page-form-field textarea { resize: vertical; min-height: 120px; }
 .page-form-field input:focus-visible, .page-form-field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
@@ -1154,6 +1155,8 @@
 .rendered-page[data-layout-theme][data-layout-concept="exhibition"] .role-cta .page-button { padding: 12px 28px; }
 .rendered-page[data-theme][data-concept="exhibition"] .role-hero .page-button:hover,
 .rendered-page[data-theme][data-concept="exhibition"] .role-cta .page-button:hover { background: #ffffff !important; color: #111111 !important; filter: none; }
+/* Form labels on the dark sections read like the heading and button there (they were #111 on black). */
+.rendered-page[data-theme][data-concept="exhibition"] :is(.role-cta, .role-hero) .page-form-field { color: #ffffff; }
 .rendered-page[data-theme][data-concept="exhibition"] .role-hero .page-image::after { content: none; }
 /* Rooms: white, wide spacing, a wall label (rule + number + small title) above each. */
 .rendered-page[data-theme][data-concept="exhibition"] .page-main > .page-section:not(.role-hero):not(.role-cta) { background: #ffffff; background-image: none; }
@@ -1175,7 +1178,7 @@
 .rendered-page[data-layout-theme][data-layout-concept="exhibition"] .role-gallery .page-image { width: min(100%, 760px); margin-inline: auto; }
 .rendered-page[data-theme][data-concept="exhibition"] .role-gallery .page-image :is(img, .page-image-placeholder) { border-radius: 0; }
 .rendered-page[data-layout-theme][data-layout-concept="exhibition"] .role-gallery .page-image :is(img, .page-image-placeholder) { aspect-ratio: 3 / 2 !important; height: auto !important; object-fit: cover; }
-.rendered-page[data-theme][data-concept="exhibition"] .page-image[data-caption]:not(.role-hero *)::after { content: "No. " counter(pg-work, decimal-leading-zero) "      " attr(data-caption); white-space: pre; font-family: var(--pg-label); font-size: 12px; font-weight: 600; letter-spacing: .2em; color: #111111; }
+.rendered-page[data-theme][data-concept="exhibition"] .page-image[data-caption]:not(.role-hero *)::after { content: "No. " counter(pg-work, decimal-leading-zero) "      " attr(data-caption); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--pg-label); font-size: 12px; font-weight: 600; letter-spacing: .2em; color: #111111; }
 .rendered-page[data-layout-theme][data-layout-concept="exhibition"] .page-image[data-caption]:not(.role-hero *)::after { display: block; margin-top: 14px; }
 /* Lists and cards: open, hairline, small. */
 .rendered-page[data-theme][data-concept="exhibition"] .page-card { border-top-color: #111111; }

@@ -79,3 +79,19 @@ it("shows the built-in sample image as a labelled frame on themed pages", () => 
   expect(sample.className).toBe("page-image-placeholder");
   expect(sample.getAttribute("aria-label")).toBeTruthy();
 });
+// 2026-12-01 acceptance: 林小晴作品集 keeps the draft's composition and has two pages, and its
+// second page had no way in (no navigation).
+it("a multi-page site that keeps the draft's composition still links its pages", async () => {
+  const { PageSchema } = await import("./pageSpec");
+  const page = structuredClone(demoPage);
+  const ids: string[] = [];
+  (function walk(n: PageNode) { if (!n.children?.length) ids.push(n.id); n.children?.forEach(walk); })(page.sections[0]);
+  const items = ids.slice(0, 3).map((id, i) => ({ id, x: 80, y: 80 + i * 200, width: 600, height: 160, zIndex: i }));
+  const heading = { id: crypto.randomUUID(), type: "heading", level: 2, content: "作品細節", style: { gap: "medium", padding: "none", align: "start", tone: "plain", width: "full" }, effects: [] };
+  const sub = { id: crypto.randomUUID(), title: "作品細節", sections: [{ id: crypto.randomUUID(), type: "section", style: { gap: "medium", padding: "medium", align: "start", tone: "plain", width: "full" }, effects: [], children: [heading] }] };
+  const draft = PageSchema.safeParse({ ...page, draftLayout: { width: 1440, height: 1200, items }, home: { id: crypto.randomUUID(), title: "首頁" }, subpages: [sub] });
+  if (!draft.success) return expect.unreachable(JSON.stringify(draft.error.issues.slice(0, 2)));
+  render(<PageRenderer input={draft.data} />);
+  const nav = screen.getByRole("navigation", { name: "網站頁面" });
+  expect(nav.textContent).toContain("作品細節");
+});

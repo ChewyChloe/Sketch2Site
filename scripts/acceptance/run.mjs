@@ -459,7 +459,8 @@ const S = {
       await open("預覽");
       await page.waitForTimeout(1500);
       const links = page.getByTestId("preview-frame").getByRole("navigation", { name: "網站頁面" }).getByRole("link");
-      const n = Math.max(1, await links.count().catch(() => 0));
+      // Count every page link, also when the phone keeps them behind 選單.
+      const n = Math.max(1, await page.getByTestId("preview-frame").locator('nav[aria-label="網站頁面"] a').count().catch(() => 0));
       for (let i = 0; i < n; i++) {
         if (i > 0) { const nav = page.getByTestId("preview-frame").getByRole("navigation", { name: "網站頁面" }); if (!(await nav.isVisible())) { await page.getByTestId("preview-frame").getByRole("button", { name: /選單/ }).first().click().catch(() => {}); } await nav.getByRole("link").nth(i).click(); await page.waitForTimeout(1200); }
         // Scroll through first so scroll-triggered reveals have run, as they would for a visitor.

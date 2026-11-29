@@ -1051,8 +1051,10 @@ export function PageRuntime({
           {page.concept === "generative-grid" && <GenerativeGrid seed={page.metadata.title} />}
           {(() => {
             const navStyle = page.chrome?.navStyle;
-            // Saved draft positions keep their own look: a nav appears only when one was chosen.
-            const showNav = current.draftLayout ? !!(page.chrome?.nav && navStyle && navStyle !== "none") : !!(page.chrome?.nav || page.subpages?.length);
+            // Saved draft positions keep their own look: a nav appears only when one was chosen, or
+            // when the site has more than one page (else visitors cannot reach the others; 2026-12-01:
+            // 林小晴作品集's 作品細節 page had no way in). An explicit 「無」 is the owner's choice.
+            const showNav = current.draftLayout ? !!(page.chrome?.nav && navStyle && navStyle !== "none") || (!!page.subpages?.length && navStyle !== "none") : !!(page.chrome?.nav || page.subpages?.length);
             const placed = current.draftLayout ? [...current.draftLayout.items].sort((a, b) => a.y - b.y || a.x - b.x).map((p) => sources.get(p.id)!).filter(Boolean) : undefined;
             const nav = showNav ? <PageNav page={page} view={sub?.id ?? null} sections={current.sections} placed={placed} /> : null;
             const body = <>{current.draftLayout?<div className="draft-layout" style={{aspectRatio:`1440 / ${current.draftLayout.height}`}}>{[...current.draftLayout.items].sort((a,b)=>a.y-b.y||a.x-b.x).map(p=><div className="draft-placement" key={p.id} style={{aspectRatio:`${p.width} / ${p.height}`,'--draft-left':`${p.x/14.4}%`,'--draft-top':`${p.y/current.draftLayout!.height*100}%`,'--draft-width':`${p.width/14.4}%`,'--draft-height':`${p.height/current.draftLayout!.height*100}%`,zIndex:p.zIndex} as CSSProperties}><RenderNode node={sources.get(p.id)!}/></div>)}</div>:<><main className="page-main">{current.sections.map(section=><RenderNode key={section.id} node={section}/>)}</main>{page.chrome?.footer&&!current.sections.some(s=>s.role==="footer")&&<footer className="page-footer"><span className="page-footer-brand">{page.brand?.logoAlt && <BrandLogo src={page.brand.logoAlt}/>}{page.metadata.title}</span><a href={"#page-"+current.sections[0].id}>回到頂端 ↑</a></footer>}</>}</>;
