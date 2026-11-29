@@ -324,6 +324,7 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
             src: node.assetId!,
             alt: node.content,
             ...(node.look ? { look: node.look } : {}),
+            frame: { w: Math.max(8, Math.round(node.width)), h: Math.max(8, Math.round(node.height)) },
           });
         case "card":
           return make("card", {

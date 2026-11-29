@@ -14,3 +14,9 @@ it("keeps screenshots whole and lets photos be cropped", () => {
   const noise = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) % 23);
   expect(pictureKind(thumb((x, y) => [20 + noise() + x, 18 + noise() + y, 30 + noise()]))).toBe("photo");
 });
+
+it("calls a picture with see-through parts a graphic (logos and cut-outs are shown whole)", () => {
+  const data = new Uint8ClampedArray(32 * 32 * 4);
+  for (let i = 0; i < 32 * 32; i++) { const inside = (i % 32) > 8 && (i % 32) < 24; data.set([200, 40, 40, inside ? 255 : 0], i * 4); }
+  expect(pictureKind(data)).toBe("graphic");
+});

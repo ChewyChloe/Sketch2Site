@@ -288,6 +288,8 @@ export function fromCompact(page: PageSpec, sectionId: string, input: CompactNod
       node.src = c.image ? pic(c.image) : same?.src ?? fail("image needs a picture");
       node.alt = c.alt ?? same?.alt ?? "照片";
       if (c.look ?? same?.look) node.look = c.look ?? same?.look;
+      // The drawn frame stays with the element (the AI never sets it).
+      if (same?.frame) node.frame = same.frame;
     }
     if (c.type === "form") {
       // A form keeps its fields and receiving address; it can only be moved.

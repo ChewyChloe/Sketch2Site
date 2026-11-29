@@ -476,6 +476,7 @@ export type PageNode = {
   alt?: string;
   galleryCategory?: string;
   look?: ImageLook;
+  frame?: { w: number; h: number };
   media?: Media;
   text?: TextStyle;
   columns?: 1 | 2 | 3;
@@ -609,6 +610,9 @@ export const PageNodeSchema: z.ZodType<PageNode> = z.lazy(() =>
         alt: z.string().min(1).max(200),
         galleryCategory: GalleryCategorySchema.optional(),
         look: ImageLookSchema.optional(),
+        // The frame the owner drew on the draft (px). With the layout kept, the site shows the
+        // picture at this ratio; the picture's own shape never replaces it.
+        frame: z.object({ w: z.number().int().min(8).max(4000), h: z.number().int().min(8).max(4000) }).strict().optional(),
       })
       .strict(),
   ])),

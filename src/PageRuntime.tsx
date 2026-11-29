@@ -165,6 +165,14 @@ function SiteForm({ node }: { node: PageNode }) {
  * A photo inside a frame shape, with crop (focus + zoom), flip and adjustments.
  * Shared by the editor canvas, the site and exported projects.
  */
+// One row of pictures the owner drew at different widths (one large, two small): the row keeps
+// those proportions instead of equal columns. Equal frames keep the ordinary grid.
+function drawnRow(grid: PageNode) {
+  const kids = grid.children ?? [];
+  if (kids.length < 2 || kids.length > (grid.columns ?? kids.length) || !kids.every((k) => k.type === "image" && k.frame)) return false;
+  const widths = kids.map((k) => k.frame!.w);
+  return Math.max(...widths) / Math.min(...widths) > 1.15;
+}
 // A heading's closing punctuation stays with the character before it: with keep-all and
 // overflow-wrap, Chrome can otherwise leave a lone 「。」 on the last line (2026-11-29 acceptance).
 function gluePunctuation(text?: string) {
@@ -368,6 +376,10 @@ function LoadedImage({ node }: { node: PageNode }) {
  *  Measured on the samples: photos 0.17–0.44, screenshots 0.66–0.85. Editorial layouts crop photos
  *  boldly but keep a screenshot whole. data is a 32×32 RGBA thumbnail. */
 export function pictureKind(data: ArrayLike<number>, width = 32) {
+  // A picture with see-through parts (a logo, a cut-out) is a graphic: shown whole, never cropped.
+  let clear = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 240) clear++;
+  if (clear / (data.length / 4) > 0.08) return "graphic";
   let same = 0, pairs = 0;
   for (let i = 4; i < data.length; i += 4) {
     if ((i / 4) % width === 0) continue;
@@ -554,6 +566,9 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
     // Longest phrase of a heading (in CJK characters), so the art direction can size display type
     // to keep phrases whole instead of leaving one or two characters on the last line.
     ...(node.type === "heading" && node.content && { "--phrase": phraseLength(node.content) }),
+    // The frame the owner drew; used when the draft's layout is kept (pageRuntime.css).
+    ...(node.type === "image" && node.frame && { "--drawn-ratio": `${node.frame.w} / ${node.frame.h}`, "--drawn-w": node.frame.w }),
+    ...(node.type === "grid" && drawnRow(node) && { "--drawn-cols": node.children!.map((k) => `${k.frame!.w}fr`).join(" ") }),
     ...(node.space?.padBlock !== undefined && { "--space-pad": node.space.padBlock + "px" }),
     ...(node.space?.gap !== undefined && { "--space-gap": node.space.gap + "px" }),
     ...textCss(node.text),
@@ -583,6 +598,8 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       tabIndex={(lift||glow)&&node.type!=="button"?0:undefined}
       data-effects={node.effects.map((e) => e.presetId).join(" ")}
       data-caption={node.type === "image" ? node.alt : undefined}
+      data-drawn={node.type === "image" && node.frame ? "" : undefined}
+      data-drawn-row={node.type === "grid" && drawnRow(node) ? "" : undefined}
       data-stat={node.type === "card" && /^[\d,.]+[+%萬千]?\+?$/.test(firstLine(node)) ? "" : undefined}
       data-line={node.type === "paragraph" ? cardLineKind(node.content) : undefined}
       className={[

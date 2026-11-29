@@ -787,11 +787,11 @@
 .rendered-page[data-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) h2.page-heading { font-size: clamp(26px, 2.6cqi, 38px); }
 .rendered-page[data-theme="forest"] .role-pricing .page-card > .page-paragraph:nth-child(2) { font-size: clamp(26px, 2.6cqi, 38px); }
 .rendered-page[data-theme] .role-pricing .page-card > .page-paragraph:nth-child(2) { white-space: nowrap; }
-/* Keeping the draft's composition: a grid of pictures shows them at one shared crop, as the draft's equal
-   frames do, instead of each picture's own shape (screenshots and photos side by side made ragged rows). */
-/* Screenshots keep "contain" (never cut off) inside the same box, on a faint backdrop. */
-.rendered-page.rendered-page[data-layout-freedom="keep"] .page-grid:has(> .page-image + .page-image):not(:has(> :not(.page-image))) > .page-image :is(img, .page-image-placeholder) { aspect-ratio: 4 / 3 !important; height: auto !important; object-fit: cover; }
-.rendered-page.rendered-page[data-layout-freedom="keep"] .page-grid:has(> .page-image + .page-image):not(:has(> :not(.page-image))) > .page-image[data-kind="screen"] img { background: color-mix(in srgb, currentColor 6%, transparent); }
+/* Keeping the draft's composition: every picture keeps the frame the owner drew (its w:h), whatever
+   the picture's own shape or the theme's crop. Photos fill the frame around their focus point;
+   screenshots and graphics are shown whole inside it, on a faint backdrop. */
+.rendered-page.rendered-page.rendered-page.rendered-page.rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-image[data-drawn] :is(img, .page-image-placeholder) { aspect-ratio: var(--drawn-ratio) !important; width: 100% !important; height: auto !important; max-height: none !important; }
+.rendered-page.rendered-page.rendered-page.rendered-page.rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-image[data-drawn]:is([data-kind="screen"], [data-kind="graphic"]) img { object-fit: contain !important; background: color-mix(in srgb, currentColor 6%, transparent); }
 /* Gallery of three: one large picture beside two smaller ones. Not when the draft's row is kept: three in a row stay equal. */
 .rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
 .rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child { grid-row: span 2; align-self: stretch; }
@@ -1632,6 +1632,8 @@
 
 /* A screenshot (chart, dashboard, slide) is shown whole in every composition: cropping cuts off its edges. */
 .rendered-page .page-image[data-kind="screen"]:not([data-frame]) img { object-fit: contain !important; height: auto !important; aspect-ratio: auto !important; }
+/* A logo or cut-out (see-through parts) is never cropped or stretched. */
+.rendered-page .page-image[data-kind="graphic"]:not([data-frame]) img { object-fit: contain !important; }
 /* ---- Charts and tables (media elements) ---- */
 .media-chart { margin: 0; width: 100%; }
 .media-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -2183,3 +2185,12 @@
 .rendered-page .page-main > .page-section > .page-container.width-narrow { max-width: var(--page-narrow); margin-inline: auto; }
 .rendered-page .page-main > .page-section > .page-container.width-content { max-width: var(--page-content); margin-inline: auto; }
 .rendered-page[data-layout-theme] .page-main > .page-section > .page-container.width-narrow { max-width: var(--page-narrow); }
+
+/* A row of pictures drawn at different widths (one large, two small) keeps those proportions on
+   screens wide enough for a row; equal frames keep the ordinary equal columns. Same layer as the
+   section's own arrangement, so it can refine it. */
+@layer section-layout {
+  @container (min-width: 701px) {
+    .rendered-page:is([data-layout-freedom="keep"], [data-layout-freedom="exact"]) .page-grid[data-drawn-row] { display: grid !important; grid-template-columns: var(--drawn-cols) !important; }
+  }
+}
