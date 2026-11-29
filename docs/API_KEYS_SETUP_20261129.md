@@ -1,4 +1,26 @@
-# 圖片來源與網頁靈感：需要的金鑰與設定（2026-11-29）
+# 圖片來源與網頁靈感：需要的金鑰與設定（2026-11-29，2026-12-01 更新）
+
+## 2026-12-01 現況
+
+| 服務 | 狀態 |
+|---|---|
+| Unsplash | 已從產品移除（不申請）。舊專案裡已放的 Unsplash 照片照常顯示並保留標示。 |
+| Logo.dev | Production 已設定 `LOGO_DEV_PUBLISHABLE_KEY`、`LOGO_DEV_SECRET_KEY`。真實測試 8 步 PASS。Preview 尚未設定。 |
+| Openverse | 使用匿名存取（官方註冊目前無法使用）。有快取與頻率限制；遇到 429 會停止，不再送出。 |
+| OpenAI（文字、視覺、網路搜尋、生圖） | 沿用現有 key。gpt-6-luna、gpt-image-2 實測可用。 |
+| Browser Run | 未設定。現有 Cloudflare token 沒有 Browser Run 權限（回 401）。設定步驟見下方。 |
+| 其他免費圖庫（Pixabay、Pexels、Wikimedia） | 這個環境讀不到官方條款，暫不建議，也沒有新增。 |
+
+### 讓 Preview 也能截圖（Browser Run）
+
+1. 打開 https://dash.cloudflare.com/profile/api-tokens → Create Token → Create Custom Token。
+2. Permissions 選 Account → Browser Run → Edit。Account Resources 只選你的帳號。不要加其他權限。
+3. 建立後複製 token（只顯示一次）。
+4. Cloudflare 後台 → Workers & Pages → sketch2site → Settings → Variables and Secrets → 選 **Preview**。
+5. 新增 `CF_ACCOUNT_ID`（Text）：值是帳號 ID，在 Workers & Pages 首頁右側。
+6. 新增 `CF_BROWSER_TOKEN`（Secret）：值是第 3 步的 token。
+7. 重新部署 Preview（推一個 commit，或在 Deployments 按 Retry deployment）。
+8. 截圖會花 Cloudflare 免費額度（每天 10 分鐘），不會花 OpenAI 費用。
 
 不設定任何新金鑰也能用的部分：
 - Openverse 匿名搜尋。
@@ -21,7 +43,6 @@
 
 | 用途 | 變數名稱 | 種類 | 申請網址 | 免費額度 | 安全要求 |
 |---|---|---|---|---|---|
-| Unsplash 照片（使用者按「搜尋」時才呼叫） | `UNSPLASH_ACCESS_KEY` | Secret | https://unsplash.com/oauth/applications → New Application | Demo 每小時 50 次；送審 Production 後每小時 1000 次 | Access Key 也要保密，只放伺服器。Secret Key 本功能用不到，不要設定。 |
 | Logo.dev 品牌標誌（顯示） | `LOGO_DEV_PUBLISHABLE_KEY`（`pk_` 開頭） | Text | https://www.logo.dev/ 註冊後在 Dashboard → API Keys | 每月 50 萬次圖片請求 | 依官方設計放在圖片網址裡。請在 Logo.dev 後台限制只允許你的網域（sketch2site.pages.dev 與 Preview 網域）。商業用途需要網站上的「Logos provided by Logo.dev」連結（已自動加上）。 |
 | 正式環境網頁截圖（Browser Run，REST 方式） | `CF_ACCOUNT_ID`、`CF_BROWSER_TOKEN` | Text、Secret | https://dash.cloudflare.com/profile/api-tokens → Create Token → Custom → 權限選 Account／Browser Run／Edit | 免費方案每天 10 分鐘瀏覽器時間、每 10 秒 1 次 | 另建一把只有 Browser Run 權限的 token，不要沿用部署用的 `CLOUDFLARE_API_TOKEN`。 |
 

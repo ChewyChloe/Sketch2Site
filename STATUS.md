@@ -1,3 +1,34 @@
+## 第二輪真實 AI 驗收（2026-11-29～12-01，付費 43 次，US$0.04712）
+
+狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。測試：PASS／FAIL／NOT TESTED。詳見 docs/ACCEPTANCE_AI_20261201.md。
+
+- DONE：預算控制。
+  - 本機與 Preview 合計 60 次文字、4 張圖、US$0.50 上限；實際用 41 次、2 張、US$0.04712。
+  - 帳本：scripts/acceptance/r2-ledger.mjs；逐筆：docs/acceptance-ai-20261201/ledger-rows.tsv。
+  - 每次都先預留費用；全部 PASS，沒有失敗或逾時。
+- DONE：三個網站 7 頁真實生成。桌面、平板、手機截圖，沒有橫向捲動；React 匯出都能 build。真實 PASS。
+- DONE：結構化複合指令（三張圖等寬並排、放大、增加留白、依序淡入、其他不動）。
+  - 第 4 次真實呼叫逐項通過，前三次的原因都已修正。真實 PASS。
+- DONE：其他真實 AI 修改。
+  - 草稿物件、多選、區域（網站）、圈選（草稿）、不清楚的註解反問（本機，免費）。
+  - 參考圖；網路搜尋（web_search，引用 5 個真實案例）；截圖分析；Critic 與修正驗證；版本與還原；依草稿更新網站。真實 PASS。
+- DONE：圖片。
+  - Logo.dev 真實 8 步 PASS；Openverse 自動補圖真實 PASS；OpenAI 生圖 2 張真實 PASS。
+  - 補圖的相關性、多樣性、上傳照片判斷已修正：單元測試 PASS；相關性也用真實搜尋確認。
+- DONE：Unsplash 移除，舊專案相容保留。
+- DONE：驗收中找到 20 個問題，都已修正並加上測試（清單在報告第 8 節）。
+- DONE：UI 檢查。版本、更新列、比較、提案面板改成扁平樣式；表單標籤、圖說換行已修正。
+- PARTIAL：保留構圖的網站，排列、大小、留白要在草稿上改。網站端會明確說明，不會假裝完成。
+- PARTIAL：保留構圖時，三個候選方向主要差在配色與字體。
+- BLOCKED：以下需要環境或你提供設定：
+  - Awwwards 連線被拒；
+  - 多數案例網站不在這個環境允許的網路範圍；
+  - Preview 的 Browser Run 缺 token（步驟見 API_KEYS_SETUP）；
+  - Preview 沒有 AI 與 D1 設定；
+  - 免費圖庫條款頁讀不到。
+- NOT STARTED：Production 部署（依指示暫緩）。
+- 測試：單元與伺服器 970 項 PASS。E2E 全套：見下方回歸結果。
+
 ## 六項核心修正的後續（2026-11-29 第十七段，付費 AI 呼叫 0）
 
 狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。測試：PASS／FAIL／NOT TESTED。
