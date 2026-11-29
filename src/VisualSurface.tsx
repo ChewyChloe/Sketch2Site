@@ -28,6 +28,7 @@ export function VisualSurface({
   onAnnotation,
   sessionId,
   revision,
+  onEmptyBox,
 }: {
   children: ReactNode;
   mode: VisualMode;
@@ -40,6 +41,8 @@ export function VisualSurface({
   onAnnotation(a: Annotation): void;
   sessionId: string;
   revision: number;
+  /** A box drawn over empty room: the section under its centre, where it sits in that section (0–1) and on screen. */
+  onEmptyBox?(sectionId: string, at: { share: number; left: number; top: number }): void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef<{
@@ -154,6 +157,16 @@ export function VisualSurface({
         )
           ids.push(n.dataset.pageId!);
       });
+      if (!ids.length && onEmptyBox) {
+        const sx = r.x + ((box.x + box.width / 2) * r.width) / el.offsetWidth, sy = r.y + ((box.y + box.height / 2) * r.height) / el.offsetHeight;
+        const hit = [...el.querySelectorAll<HTMLElement>('[data-page-type="section"]')].find((n) => { const nr = n.getBoundingClientRect(); return sx >= nr.left && sx <= nr.right && sy >= nr.top && sy <= nr.bottom; });
+        if (hit) {
+          const hr = hit.getBoundingClientRect();
+          onSelect([]);
+          onEmptyBox(hit.dataset.pageId!, { share: Math.min(1, Math.max(0, (sy - hr.top) / hr.height)), left: sx, top: r.y + ((box.y + box.height) * r.height) / el.offsetHeight });
+          return;
+        }
+      }
       onSelect(ids);
     } else onSelect(g.id ? [g.id] : []);
   }

@@ -952,15 +952,15 @@ body{background:var(--neo-cream)}
 .note-bubble .note-target { background: #0d0e11; color: var(--neo-green, #10e560); padding: 3px 10px; }
 .note-bubble .note-close { min-width: 30px; min-height: 30px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
 .note-bubble .note-close:hover { background: #f1f1ec; }
-:is(.note-bubble, .draft-ai) form.note-pill { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px 5px 5px 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #f7f6f2; }
-:is(.note-bubble, .draft-ai) form.note-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neo-green, #10e560) 45%, transparent); }
-:is(.note-bubble, .draft-ai) .note-pill input { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 15px; }
-:is(.note-bubble, .draft-ai) .note-pill input:focus-visible { outline: none; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) form.note-pill { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px 5px 5px 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #f7f6f2; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) form.note-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neo-green, #10e560) 45%, transparent); }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) .note-pill input { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 15px; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) .note-pill input:focus-visible { outline: none; }
 .note-bubble .note-pill .note-stage { min-height: 32px; padding: 0 12px; border: 0; background: transparent; font-size: 13px; font-weight: 800; color: #0d0e11; }
 .note-bubble .note-pill .note-stage:hover:not(:disabled) { background: #e9e8e2; }
-:is(.note-bubble, .draft-ai) .note-send { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #0d0e11; color: var(--neo-green, #10e560); display: inline-grid; place-items: center; cursor: pointer; }
-:is(.note-bubble, .draft-ai) .note-send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-:is(.note-bubble, .draft-ai) .note-send:disabled { background: #c9c8c1; color: #fff; cursor: default; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) .note-send { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #0d0e11; color: var(--neo-green, #10e560); display: inline-grid; place-items: center; cursor: pointer; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) .note-send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(.note-bubble, .draft-ai, .region-ask, .batch-ai) .note-send:disabled { background: #c9c8c1; color: #fff; cursor: default; }
 .note-bubble .note-chips { margin-top: 10px; }
 /* ---- Section lock: switches in the site panel, a quiet mark on locked sections in the preview ---- */
 .section-lock { display: grid; gap: 8px; margin: 4px 0 14px; padding: 12px; border: 1.5px solid #2c3031; border-radius: 14px; }
@@ -1348,3 +1348,15 @@ body{background:var(--neo-cream)}
 .site-tb-add { position: relative; }
 .site-tb-add-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; display: grid; min-width: 96px; padding: 4px; border: 1.5px solid #0d0e11; border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 #0d0e11; }
 .site-tb-add-menu button { justify-content: flex-start; text-align: left; }
+/* The rounded field also when the form itself is the region ask or the batch field. */
+form.note-pill:is(.region-ask, .batch-ai) { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px 5px 5px 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #f7f6f2; }
+form.note-pill:is(.region-ask, .batch-ai) input { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 15px; }
+form.note-pill:is(.region-ask, .batch-ai) input:focus-visible { outline: none; }
+form.note-pill:is(.region-ask, .batch-ai):focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neo-green, #10e560) 45%, transparent); }
+form.region-ask { z-index: 40; width: 360px; background: #fff; box-shadow: 3px 3px 0 #0d0e11; }
+form.batch-ai { margin: 12px 0 8px; }
+/* Selected elements: a flat list, a hairline between rows. */
+.selection-summary { margin: 0; border-top: 1px solid #e2e1d9; }
+.selection-summary li { border-bottom: 1px solid #e2e1d9; }
+.selection-summary button { display: block; width: 100%; margin: 0; padding: 10px 4px; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 14px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.selection-summary button:hover, .selection-summary button:focus-visible { background: #f4f3ee; }

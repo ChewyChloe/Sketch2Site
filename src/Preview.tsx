@@ -151,6 +151,10 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
   const device = deviceProp ?? deviceState;
   const setDevice = (d: "desktop" | "mobile") => (onDeviceChange ? onDeviceChange(d) : setDeviceState(d));
   const [selectedIds, publishSelection] = useState<string[]>([]);
+  // A box drawn over empty room on the site: ask what goes there, then a note on that section.
+  const [regionAsk, setRegionAsk] = useState<{ sectionId: string; share: number; left: number; top: number } | null>(null);
+  const [regionText, setRegionText] = useState("");
+  const [batchText, setBatchText] = useState("");
   selectionHead.current = selectedIds;
   function setSelectedIds(ids: string[]) {
     if (
@@ -1144,6 +1148,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                   }}
                   sessionId={session.sessionId}
                   revision={session.revision}
+                  onEmptyBox={(sectionId, at) => { setRegionText(""); setRegionAsk({ sectionId, ...at }); }}
                   annotations={annotations.present}
                   onAnnotation={(a) => {
                     if (annotations.present.length >= 80) {
@@ -1197,6 +1202,24 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               />
             )}
             {notes.length > 0 && <NoteMarkers notes={notes} stage={stageRef} page={page} />}
+            {regionAsk && mode === "select" && (() => {
+              const where = regionAsk.share < 0.34 ? "上方" : regionAsk.share > 0.66 ? "下方" : "中間";
+              const send = () => {
+                const words = regionText.trim().slice(0, 240);
+                if (!words) return;
+                setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: regionAsk.sectionId, text: `在這一區的${where}加上：${words}` }]);
+                if (aiReady) setSendNotes((t) => t + 1);
+                setRegionAsk(null);
+                setNotice(aiReady ? "已交給 AI，完成後會先讓你確認" : "已加入註記，之後可以一起送出");
+              };
+              return (
+                <form className="note-pill region-ask" role="dialog" aria-label="這裡要放什麼" style={{ position: "fixed", left: Math.max(12, Math.min(window.innerWidth - 372, regionAsk.left - 180)), top: Math.min(window.innerHeight - 64, regionAsk.top + 8) }}
+                  onSubmit={(e) => { e.preventDefault(); send(); }}>
+                  <input autoFocus value={regionText} maxLength={240} aria-label="這裡要放什麼" placeholder={`這一區${where}要放什麼？例如：三張客人照片`} onChange={(e) => setRegionText(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setRegionAsk(null); }} />
+                  <button type="submit" className="note-send" aria-label="送出" disabled={!regionText.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+                </form>
+              );
+            })()}
           </div>
         </div>
         {ready && !loadError && (
@@ -1334,7 +1357,20 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                     <h2>已選取 {selectedIds.length} 個元件</h2>
                     <button onClick={() => setSelectedIds([])}>取消選取</button>
                   </div>
-                  <p className="note">請單選一個元件以編輯屬性</p>
+                  <form className="note-pill batch-ai" aria-label="AI 一起修改" onSubmit={(e) => {
+                    e.preventDefault();
+                    const words = batchText.trim().slice(0, 240);
+                    if (!words) return;
+                    // One note per element, same words; NoteBatch sends them in one request.
+                    setNotes((list) => [...list, ...selectedIds.map((id) => ({ key: crypto.randomUUID(), nodeId: id, text: words }))]);
+                    if (aiReady) setSendNotes((t) => t + 1);
+                    setBatchText("");
+                    setNotice(aiReady ? `已把 ${selectedIds.length} 個元件交給 AI，完成後會先讓你確認` : "已加入註記，之後可以一起送出");
+                  }}>
+                    <input value={batchText} maxLength={240} aria-label="這些元件要怎麼改" placeholder="例如：語氣更熱情" onChange={(e) => setBatchText(e.target.value)} />
+                    <button type="submit" className="note-send" aria-label="送出" disabled={!batchText.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+                  </form>
+                  <p className="note">點一個元件可以單獨編輯</p>
                   <ul className="selection-summary">
                     {selectedIds.map((id) => (
                       <li key={id}>
