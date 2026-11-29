@@ -11,7 +11,7 @@ import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/desi
 
 export type Capture =
   | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string }
-  | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" };
+  | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" | "timeout" };
 
 async function allowed(url: URL, fetchImpl: typeof fetch) {
   try {
@@ -152,4 +152,28 @@ export async function captureWithBrowserRendering(raw: string, env: { CF_ACCOUNT
   if (!desktop) return { url: raw, skipped: "unreachable" };
   const phone = await shot(390, 1688, true);
   return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop, ...(phone ? { phone } : {}) };
+}
+
+/**
+ * Captures several pages, two at a time, each within its own time limit and all within a total
+ * one. A page that is slow or fails is reported as skipped; the others still come back, so one
+ * site that never answers cannot keep the whole inspiration board from appearing.
+ */
+export async function captureAll(urls: string[], capture: (url: string) => Promise<Capture>, limits: { perUrlMs?: number; totalMs?: number; concurrency?: number } = {}): Promise<Capture[]> {
+  const perUrl = limits.perUrlMs ?? 60_000, deadline = Date.now() + (limits.totalMs ?? 110_000);
+  const out: Capture[] = new Array(urls.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++, url = urls[i];
+      const left = deadline - Date.now();
+      if (left <= 0) { out[i] = { url, skipped: "timeout" }; continue; }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<Capture>((res) => { timer = setTimeout(() => res({ url, skipped: "timeout" }), Math.min(perUrl, left)); });
+      out[i] = await Promise.race([capture(url).catch((): Capture => ({ url, skipped: "unreachable" })), timeout]);
+      clearTimeout(timer);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limits.concurrency ?? 2, urls.length) }, worker));
+  return out;
 }

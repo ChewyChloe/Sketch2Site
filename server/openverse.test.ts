@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { downloadUrl, fetchPicture, maxPictureBytes, PictureError, searchPictures } from "./openverse";
+import { beforeEach, describe, expect, it } from "vitest";
+import { downloadUrl, fetchPicture, maxPictureBytes, PictureError, resetPictureSearch, retryAfterMs, searchPictures } from "./openverse";
+
+beforeEach(() => resetPictureSearch());
 
 // Openverse with a stand-in fetch (no network): which results are kept, in what order, and how
 // downloads are guarded. The real anonymous search is checked separately (scripts/openverse-live.ts).
@@ -40,6 +42,27 @@ describe("searchPictures", () => {
   });
   it("throttling is reported as such", async () => {
     await expect(searchPictures(q, jsonFetch({ detail: "Request was throttled." }, 429))).rejects.toMatchObject({ code: "THROTTLED" });
+  });
+  it("while throttled, nothing more is sent until the asked-for wait has passed", async () => {
+    let calls = 0;
+    const throttled = (async () => { calls++; return new Response("{}", { status: 429, headers: { "content-type": "application/json", "retry-after": "120" } }); }) as unknown as typeof fetch;
+    await expect(searchPictures(q, throttled)).rejects.toMatchObject({ code: "THROTTLED" });
+    await expect(searchPictures({ ...q, query: "another subject" }, throttled)).rejects.toMatchObject({ code: "THROTTLED" });
+    expect(calls).toBe(1);
+    expect(retryAfterMs("30")).toBe(30_000);
+    expect(retryAfterMs(null)).toBe(60_000);
+    expect(retryAfterMs("99999")).toBe(3_600_000);
+  });
+  it("one search serves 重新推薦 and the same brief again (no new request)", async () => {
+    let calls = 0;
+    const results = [1, 2, 3, 4, 5, 6].map((n) => result(n));
+    const counting = (async () => { calls++; return new Response(JSON.stringify({ results }), { status: 200, headers: { "content-type": "application/json" } }); }) as unknown as typeof fetch;
+    const first = await searchPictures(q, counting);
+    const next = await searchPictures({ ...q, skip: 3 }, counting);
+    const again = await searchPictures({ ...q, query: "Pour over coffee warm" }, counting);
+    expect(calls).toBe(1);
+    expect(first.pictures.map((p) => p.id)).toEqual(again.pictures.map((p) => p.id));
+    expect(next.pictures.map((p) => p.id)).not.toContain(first.pictures[0].id);
   });
   it("search words are checked (no markup or symbols)", async () => {
     await expect(searchPictures({ ...q, query: "<script>" }, jsonFetch({ results: [] }))).rejects.toThrow();

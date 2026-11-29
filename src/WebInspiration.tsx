@@ -30,7 +30,7 @@ const failText = (e: unknown) => {
   const code = e instanceof GenerationError ? e.code : "UNAVAILABLE";
   return code === "NOT_CONFIGURED" ? "AI 尚未開啟，請先用擁有者帳號登入" : code === "LIMIT" ? "本輪 AI 次數或預算已用完" : code === "BUSY" ? "AI 正在處理別的要求，請稍候" : "這次沒找到，請稍後再試";
 };
-const skipText: Record<string, string> = { robots: "網站不允許 AI 擷取", unreachable: "打不開", blank: "畫面空白", unsafe: "網址不安全" };
+const skipText: Record<string, string> = { robots: "網站不允許 AI 擷取", unreachable: "打不開", blank: "畫面空白", unsafe: "網址不安全", timeout: "太久沒回應" };
 
 /** Words for what the board teaches, for the author to read before generating. */
 export function describeHints(h: InspirationHints) {

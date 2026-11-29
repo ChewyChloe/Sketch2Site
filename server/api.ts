@@ -14,7 +14,7 @@ import { compactSite, fromCompact, RewriteError, RewriteOutputSchema, RewriteReq
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema, type InspirationQuery } from "../src/inspiration";
-import type { Capture } from "./inspirationCapture";
+import { captureAll, type Capture } from "./inspirationCapture";
 import { snapshotLimits, SnapshotSchemaPattern } from "../src/draftSnapshotRules";
 import { ReferenceRequestSchema, styleFromAnswer, type ReferenceRequest } from "../src/referenceStyle";
 import {
@@ -297,8 +297,7 @@ export function createGenerationServer(options: Options = {}) {
       if (active >= 1) return failure(res, 429, "BUSY");
       active++;
       try {
-        const shots = [];
-        for (const url of urls) shots.push(await options.capture(url).catch(() => ({ url, skipped: "unreachable" as const })));
+        const shots = await captureAll(urls, options.capture);
         return json(res, 200, { shots });
       } finally { active--; }
     }

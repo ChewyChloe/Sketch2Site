@@ -280,6 +280,20 @@ export async function importImage(file: File) {
         if (blob.size <= 700 * 1024) break;
         blob = await encode("image/jpeg", quality);
       }
+    // A cut-out (a PNG that uses transparency) stays a PNG: it gets smaller, never a white box.
+    if (blob.size > assetLimits.bytes && mime === "image/png" && hasTransparency(context, canvas.width, canvas.height)) {
+      for (const edge of [1200, 900, 700]) {
+        const scale = edge / Math.max(bitmap.width, bitmap.height);
+        if (scale >= ratio) continue;
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        blob = await encode("image/png");
+        if (blob.size <= assetLimits.bytes) break;
+      }
+      if (blob.size > assetLimits.bytes) throw new AssetError("這張去背圖太大，存成 PNG 仍超過 2 MB，請先縮小再匯入");
+      return await storeAsset(blob, canvas.width, canvas.height);
+    }
     if (blob.size > assetLimits.bytes) {
       context.globalCompositeOperation = "destination-over";
       context.fillStyle = "#fff";
@@ -296,4 +310,12 @@ export async function importImage(file: File) {
   } finally {
     bitmap.close();
   }
+}
+
+/** True when any pixel is see-through (checked on a sample grid; cut-outs have large clear areas). */
+export function hasTransparency(context: CanvasRenderingContext2D, width: number, height: number): boolean {
+  const data = context.getImageData(0, 0, width, height).data;
+  const step = Math.max(1, Math.floor(Math.sqrt((width * height) / 40000))) * 4;
+  for (let i = 3; i < data.length; i += step) if (data[i] < 250) return true;
+  return false;
 }

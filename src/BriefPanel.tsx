@@ -1,10 +1,12 @@
+import { localAssets } from "./pageSpec";
 import { designCases } from "./designCases";
 import { describeTaste } from "./preferences";
 /** Learned taste (this device) goes into the generation summary, not only the candidate order. */
 /** The draft in a few counted words for the search (no page text leaves the browser here). */
 const draftContent = (draft: CanvasSpec) => {
   const n = (t: string) => draft.nodes.filter((x) => x.type === t).length;
-  const photos = draft.nodes.filter((x) => x.type === "image" && x.assetId).length, empty = n("image") - photos;
+  // The built-in sample stands for an empty frame, not a photo.
+  const photos = draft.nodes.filter((x) => x.type === "image" && x.assetId && x.assetId !== localAssets[0]).length, empty = n("image") - photos;
   return `${n("heading")} 個標題、${n("text")} 段文字、${photos} 張照片${empty ? `、${empty} 個空圖片框` : ""}、${n("button")} 個按鈕`.slice(0, 120);
 };
 const withTaste = <T extends object>(b: T): T => { const taste = describeTaste().slice(0, 4); return taste.length ? { ...b, taste } : b; };

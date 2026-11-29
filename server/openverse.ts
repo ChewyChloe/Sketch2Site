@@ -94,7 +94,7 @@ const toPicture = (r: Result, score: number): Picture => ({
 
 async function openverseJson(path: string, fetcher: typeof fetch, signal?: AbortSignal) {
   const res = await fetcher(OPENVERSE + path, { headers: { Accept: "application/json", "User-Agent": userAgent }, redirect: "error", signal });
-  if (res.status === 429) throw new PictureError("THROTTLED");
+  if (res.status === 429) { throttledUntil = Date.now() + retryAfterMs(res.headers.get("retry-after")); throw new PictureError("THROTTLED"); }
   if (res.status === 404) throw new PictureError("NOT_FOUND");
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) throw new PictureError("UNAVAILABLE");
   const text = await res.text();
@@ -102,9 +102,38 @@ async function openverseJson(path: string, fetcher: typeof fetch, signal?: Abort
   return JSON.parse(text) as unknown;
 }
 
+// Anonymous Openverse use is rate limited. Two free measures keep a site's searches within it:
+// - results are kept for a while, so 重新推薦 (skip) and repeated briefs reuse one search;
+// - after a 429 nothing is sent until the wait it asked for has passed (asking again while
+//   throttled only extends the limit). Both live in this process (a Worker isolate or the
+//   local server), never in shared storage.
+const cacheMs = 6 * 60 * 60 * 1000, cacheMax = 200;
+const searches = new Map<string, { at: number; ranked: Picture[]; rejected: Record<string, number> }>();
+let throttledUntil = 0;
+/** Seconds to wait from a Retry-After header (seconds or a date); 60 s when missing. */
+export function retryAfterMs(header: string | null, now = Date.now()) {
+  const n = Number(header);
+  if (header && Number.isFinite(n) && n >= 0) return Math.min(3600, n) * 1000;
+  const at = header ? Date.parse(header) : NaN;
+  return Number.isFinite(at) ? Math.min(3600_000, Math.max(0, at - now)) : 60_000;
+}
+/** For tests: forget kept searches and any wait. */
+export function resetPictureSearch() { searches.clear(); throttledUntil = 0; }
+
 /** Up to three pictures that fit the brief, best first; [] when nothing is good enough. */
 export async function searchPictures(input: PictureQuery, fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<{ pictures: Picture[]; rejected: Record<string, number> }> {
   const q = PictureQuerySchema.parse(input);
+  const key = JSON.stringify([q.query.toLowerCase(), q.ratio, q.style, [...q.look].map((l) => l.toLowerCase()).sort()]);
+  const kept = searches.get(key);
+  if (kept && Date.now() - kept.at < cacheMs) return { pictures: kept.ranked.slice(q.skip, q.skip + 3), rejected: kept.rejected };
+  if (Date.now() < throttledUntil) throw new PictureError("THROTTLED");
+  const all = await rankedSearch(q, fetcher, signal);
+  if (searches.size >= cacheMax) searches.delete(searches.keys().next().value!);
+  searches.set(key, { at: Date.now(), ...all });
+  return { pictures: all.ranked.slice(q.skip, q.skip + 3), rejected: all.rejected };
+}
+
+async function rankedSearch(q: PictureQuery, fetcher: typeof fetch, signal?: AbortSignal): Promise<{ ranked: Picture[]; rejected: Record<string, number> }> {
   const params = new URLSearchParams({ q: q.query, license: "cc0,pdm", mature: "false", page_size: "20", category: q.style === "photo" ? "photograph" : "illustration,digitized_artwork" });
   const body = z.object({ results: z.array(z.unknown()).max(60) }).passthrough().safeParse(await openverseJson("/images/?" + params, fetcher, signal));
   if (!body.success) throw new PictureError("UNAVAILABLE");
@@ -118,7 +147,7 @@ export async function searchPictures(input: PictureQuery, fetcher: typeof fetch 
     ok.push(toPicture(r.data, scoreOf(r.data, q)));
   }
   ok.sort((a, b) => b.score - a.score);
-  return { pictures: ok.slice(q.skip, q.skip + 3), rejected };
+  return { ranked: ok, rejected };
 }
 
 /** A download address no larger than needed: Wikimedia serves a 1600 px version of big files. */

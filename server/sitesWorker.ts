@@ -8,7 +8,7 @@ import { buildRegionRequest, openAIProvider, validUsage, type LayoutProvider, ty
 import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
-import { captureWithBrowserRendering } from './inspirationCapture';
+import { captureAll, captureWithBrowserRendering } from './inspirationCapture';
 import { fetchPicture, PictureError, PictureQuerySchema, searchPictures } from './openverse';
 import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
 import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
@@ -205,8 +205,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         const parsed = InspirationCaptureRequestSchema.safeParse(body);
         if (!parsed.success) return fail('INVALID_INPUT', 400);
         if (!env.CF_ACCOUNT_ID || !env.CF_BROWSER_TOKEN) return fail('NOT_CONFIGURED', 503);
-        const shots = [];
-        for (const u of parsed.data.urls) shots.push(await captureWithBrowserRendering(u, { CF_ACCOUNT_ID: String(env.CF_ACCOUNT_ID), CF_BROWSER_TOKEN: String(env.CF_BROWSER_TOKEN) }).catch(() => ({ url: u, skipped: 'unreachable' as const })));
+        const shots = await captureAll(parsed.data.urls, (u) => captureWithBrowserRendering(u, { CF_ACCOUNT_ID: String(env.CF_ACCOUNT_ID), CF_BROWSER_TOKEN: String(env.CF_BROWSER_TOKEN) }));
         return json({ shots });
       }
       const provider = providerFactory(c.apiKey, LUNA_MODEL);

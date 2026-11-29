@@ -66,8 +66,11 @@ export function checkSite(page: PageSpec): SiteIssue[] {
       const pending = [...text.matchAll(/［待確認：([^］]{1,20})］/g)].map((m) => m[1]);
       if (pending.length) add({ level: "error", title: "還有待確認的資訊", advice: `AI 沒有亂寫，先標成待確認：${pending.join("、")}。換成真的資料，或刪掉這句`, targetId: n.id, quote: short(text) });
       const brief = page.aiContent?.[n.id]?.brief;
-      if (n.type === "image" && brief && (!n.src || n.src === localAssets[0]))
-        add({ level: "warn", title: brief.mustBeReal ? "這裡要放你自己的照片" : "還缺一張圖片", advice: `需要：${brief.subject}（${brief.ratio}）${brief.mustBeReal ? "。這是真實的商品、店面或人，不能用 AI 圖代替" : ""}`, targetId: n.id });
+      // An empty frame (or the built-in placeholder) is never a finished picture.
+      if (n.type === "image" && (!n.src || n.src === localAssets[0]))
+        add(brief
+          ? { level: "warn", title: brief.mustBeReal ? "這裡要放你自己的照片" : "還缺一張圖片", advice: `需要：${brief.subject}（${brief.ratio}）${brief.mustBeReal ? "。這是真實的商品、店面或人，不能用 AI 圖代替" : ""}`, targetId: n.id }
+          : { level: "warn", title: "還缺一張圖片", advice: "這個相框還是空的，放上你的照片，或把它刪掉", targetId: n.id });
       if (n.type === "paragraph" && text.length > 320) add({ level: "warn", title: "段落太長", advice: "超過 320 字很難在手機上讀完，拆成兩三段或加小標題", targetId: n.id, quote: short(text) });
       if (n.type === "heading" && text.length > 60) add({ level: "warn", title: "標題太長", advice: "標題超過 60 字，縮短成一句重點，細節放到內文", targetId: n.id, quote: short(text) });
       if (n.effects.length > 2) add({ level: "warn", title: "同一個元件動畫太多", advice: "一個元件留一到兩個動畫，看起來比較穩", targetId: n.id, quote: short(text) });
@@ -127,6 +130,13 @@ export function checkRendered(root: HTMLElement): SiteIssue[] {
       if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) add({ level: "error", title: "圖片讀不到", advice: "這張圖片載入失敗，重新上傳或換一張", targetId: id });
     }
   }
+  // A logo meant to sit on the header colour but carrying its own white box was not cut out.
+  for (const logo of root.querySelectorAll<HTMLImageElement>(".page-brand-logo")) {
+    const box = opaqueLightCorners(logo), bg = backgroundOf(logo.parentElement);
+    const rgb = bg?.match(/[\d.]+/g)?.map(Number);
+    if (box && rgb && Math.min(rgb[0], rgb[1], rgb[2]) < 235)
+      add({ level: "warn", title: "標誌有白色底框", advice: "標誌的背景沒有去掉，放在有顏色的頁首會看到白框。換一張透明背景的 PNG 標誌", targetId: undefined });
+  }
   const page = root.querySelector<HTMLElement>(".rendered-page") ?? root;
   if (page.scrollWidth > page.clientWidth + 4) add({ level: "warn", title: "有內容超出頁面寬度", advice: "有東西比頁面還寬，手機上會需要左右滑，檢查太寬的圖片或表格", targetId: undefined });
   return issues;
@@ -136,3 +146,19 @@ export const issueSummary = (issues: readonly SiteIssue[]) => {
   const errors = issues.filter((i) => i.level === "error").length, warns = issues.length - errors;
   return !issues.length ? "沒有發現問題，可以上線" : [errors ? `${errors} 個要修正` : "", warns ? `${warns} 個建議` : ""].filter(Boolean).join("、");
 };
+
+/** True when the picture's four corners are solid and nearly white (a background was left in). */
+export function opaqueLightCorners(img: HTMLImageElement): boolean {
+  if (!img.complete || !img.naturalWidth) return false;
+  try {
+    const c = document.createElement("canvas");
+    c.width = Math.min(64, img.naturalWidth); c.height = Math.min(64, img.naturalHeight);
+    const ctx = c.getContext("2d");
+    if (!ctx) return false;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const at = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data;
+    return [at(0, 0), at(c.width - 1, 0), at(0, c.height - 1), at(c.width - 1, c.height - 1)].every((p) => p[3] > 245 && Math.min(p[0], p[1], p[2]) > 235);
+  } catch {
+    return false; // a picture from another site cannot be read: say nothing rather than guess
+  }
+}

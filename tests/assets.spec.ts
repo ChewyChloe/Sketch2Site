@@ -272,3 +272,36 @@ test("an import completing after a draft edit cannot overwrite the new draft", a
   await expect(page.getByTestId("canvas-node")).toHaveCount(1);
   await expect(page.getByTestId("canvas-node").locator("img")).toHaveCount(0);
 });
+
+// A cut-out PNG too large to keep as is gets smaller and stays a PNG with its transparency
+// (it used to become a JPEG on a white box).
+test("a large transparent PNG stays transparent (no white box)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1150; c.height = 1150;
+    const x = c.getContext("2d")!;
+    const img = x.createImageData(c.width, c.height);
+    // Noisy pixels (hard to compress) in a circle; everything outside is fully transparent.
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) {
+      const k = (y * c.width + i) * 4, inside = (i - 575) ** 2 + (y - 575) ** 2 < 540 ** 2;
+      img.data[k] = (Math.random() * 255) | 0; img.data[k + 1] = (Math.random() * 255) | 0; img.data[k + 2] = (Math.random() * 255) | 0; img.data[k + 3] = inside ? 255 : 0;
+    }
+    x.putImageData(img, 0, 0);
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  const size = Buffer.from(png, "base64").length;
+  expect(size).toBeGreaterThan(2 * 1024 * 1024);
+  expect(size).toBeLessThan(5 * 1024 * 1024);
+  await page.getByLabel("匯入圖片檔案").setInputFiles({ name: "cutout.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  const image = page.getByTestId("canvas-node").locator("img");
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const corner = await image.evaluate((img: HTMLImageElement) => {
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext("2d")!; x.drawImage(img, 0, 0);
+    return [...x.getImageData(2, 2, 1, 1).data];
+  });
+  expect(corner[3]).toBe(0);
+});
