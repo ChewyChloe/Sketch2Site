@@ -50,10 +50,11 @@ export function finishRewrite(job: RewriteJob, answer: unknown, note: (why: stri
     const edit = EditAnswerSchema.safeParse(answer);
     if (!edit.success) { note("schema:" + edit.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | ")); throw new GenerationError("INVALID_OUTPUT"); }
     const scopes = input.notes.map((x) => ({ n: x.n, sectionId: sectionOf(page, x.nodeId)!.id, ...(x.scope?.length ? { nodeIds: [x.nodeId, ...x.scope] } : {}) }));
-    const out = applyEditOps(page, scopes, edit.data, Object.fromEntries(input.notes.map((x) => [x.n, x.note])));
+    const instructions = Object.fromEntries(input.notes.map((x) => [x.n, x.note]));
+    const out = applyEditOps(page, scopes, edit.data, instructions);
     sections.push(...out.sections);
     // A requirement the model listed but did nothing about is said, never silently dropped.
-    refused = [...out.refused, ...unmetRequirements(edit.data, out.applied).map((r) => ({ n: r.n, op: "requirement", reason: `沒有處理「${r.detail.slice(0, 30)}」` }))];
+    refused = [...out.refused, ...unmetRequirements(edit.data, out.applied, { instructions, idOf: (ref) => site.idOf(ref) }).map((r) => ({ n: r.n, op: "requirement", reason: `沒有處理「${r.detail.slice(0, 30)}」` }))];
     requirements = edit.data.requirements;
     answerNotes = edit.data.notes.map((x) => ({ n: x.n, summary: x.summary, ...(x.question && x.options.length >= 2 ? { question: x.question, options: x.options } : {}) }));
     for (const r of refused) dropped.push(`${r.op}: ${r.reason}`.slice(0, 60));

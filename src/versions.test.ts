@@ -20,4 +20,11 @@ describe("version labels and comparison scope", () => {
     expect(onlySections(page)).toBe(page);
     expect(onlySections(page, [id()])).toBe(page);
   });
+  it("shows the whole page when the changed section links to one that would be left out (2026-12-01)", () => {
+    const [first, second] = page.sections;
+    const linked = PageSchema.parse({ ...page, sections: [{ ...first, children: [...first.children!, { id: id(), type: "button", content: "看看報名方式", href: "#" + second.id, style: style(), effects: [] }] }, second] });
+    const shown = onlySections(linked, [linked.sections[0].id]);
+    expect(shown.sections).toHaveLength(2);
+    expect(PageSchema.safeParse(shown).success).toBe(true);
+  });
 });

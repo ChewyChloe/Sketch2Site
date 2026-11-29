@@ -855,6 +855,8 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
               for (const f of picked) recordTaste(/^(measure|ai:line-too-long)/.test(f.id) ? "measure" : /^(rhythm|ai:flat-rhythm)/.test(f.id) ? "rhythm" : "space", 1, "critic");
               const afterPage = current.current.history.present;
               setCheck({ ...check, applied: true, pages: beforePage !== afterPage ? { before: beforePage, after: afterPage } : undefined });
+              // A design check fix is a version too, so it can be found and undone later.
+              if (beforePage !== afterPage) void addVersion(`設計檢查修正 ${picked.length} 處`, "notes", afterPage).catch(() => undefined);
               // After the page is drawn again: did each fix address the problem it was for?
               requestAnimationFrame(() => requestAnimationFrame(() => {
                 const root = frameRef.current;

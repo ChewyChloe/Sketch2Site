@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PageRenderer } from "./PageRenderer";
-import type { PageSpec } from "./pageSpec";
+import { validatePage, type PageSpec } from "./pageSpec";
 
 /**
  * Before / after: the two versions are drawn on top of each other and a handle wipes between
  * them. When the change was limited to some sections, only those sections are shown, so the
  * difference is easy to see. Keyboard: the handle is a slider (arrow keys, Home, End).
  */
+// The trimmed page must still be a valid page: a button in a kept section can link to a section
+// that was left out (2026-12-01: the hero's 「看看我們在意的事」), and then the whole page is shown.
 export function onlySections(page: PageSpec, ids?: readonly string[]): PageSpec {
   if (!ids?.length) return page;
   const keep = page.sections.filter((s) => ids.includes(s.id));
-  return keep.length ? { ...page, sections: keep, subpages: undefined, home: undefined } : page;
+  if (!keep.length) return page;
+  const trimmed = { ...page, sections: keep, subpages: undefined, home: undefined };
+  return validatePage(trimmed).ok ? trimmed : page;
 }
 
 export function CompareView({

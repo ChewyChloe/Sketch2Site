@@ -347,12 +347,26 @@ const S = {
     const [match, words, name] = args;
     await open("網站");
     const frame = page.getByTestId("preview-frame");
-    const section = frame.locator(".page-section").filter({ hasText: match }).first();
+    // By the section's own heading: a button elsewhere can carry the same words (「看看我們在意的事」).
+    const byHeading = frame.locator(".page-section").filter({ has: page.locator("h1, h2, h3").filter({ hasText: match }) });
+    const section = (await byHeading.count()) ? byHeading.first() : frame.locator(".page-section").filter({ hasText: match }).first();
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${outDir}${name}-before.png` });
     await page.getByRole("button", { name: "選取", exact: true }).click();
-    const r = await section.boundingBox();
-    await page.mouse.move(r.x + r.width - 260, r.y + r.height - 40); await page.mouse.down(); await page.mouse.move(r.x + r.width - 30, r.y + r.height - 12, { steps: 6 }); await page.mouse.up();
+    // The section's end in view, and the box drawn above anything floating at the bottom of the window.
+    await section.evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await page.waitForTimeout(500);
+    const r = await section.boundingBox(), vh = page.viewportSize().height;
+    const bottom = Math.min(r.y + r.height - 12, vh - 150);
+    if (args[3] === "beside-heading") {
+      // The empty room to the right of the section's heading.
+      const h = section.locator("h1, h2, h3").first();
+      await h.scrollIntoViewIfNeeded();
+      const hb = await h.boundingBox(), sb = await section.boundingBox();
+      await page.mouse.move(Math.max(hb.x + hb.width + 60, sb.x + sb.width * 0.55), hb.y + 4); await page.mouse.down(); await page.mouse.move(sb.x + sb.width - 40, hb.y + hb.height - 4, { steps: 6 }); await page.mouse.up();
+    } else {
+      await page.mouse.move(r.x + r.width - 260, bottom - 30); await page.mouse.down(); await page.mouse.move(r.x + r.width - 30, bottom, { steps: 6 }); await page.mouse.up();
+    }
     const ask = page.getByRole("dialog", { name: "這裡要放什麼" });
     await ask.waitFor();
     await ask.getByRole("textbox").fill(words);

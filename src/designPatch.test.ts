@@ -96,3 +96,24 @@ describe("critic fixes on a kept layout (real answer, 2026-11-29)", () => {
     expect(byKind.photo.patches?.length).toBeGreaterThan(0);
   });
 });
+
+describe("the critic does not undo spacing the owner chose (real run, 2026-12-01)", () => {
+  it("a section whose space was set on purpose gets the finding but no automatic fix; an unset one is fixed", () => {
+    const page = cafe();
+    const [chosen, open] = page.sections.filter((s) => s.role !== "hero").slice(0, 2);
+    chosen.space = { padBlock: 140 };
+    const r = criticResultFrom(page, answer({
+      findings: [
+        { issue: "too-sparse", targetId: chosen.id, fix: "less-padding", why: "圖廊上下留白較多" },
+        { issue: "too-sparse", targetId: open.id, fix: "less-padding", why: "上下留白較多" },
+      ],
+      designFixes: [{ issue: "flat-rhythm", kind: "section-space", targetId: chosen.id, value: "tighter", why: "收緊圖廊上下空間" }],
+    }));
+    const byId = Object.fromEntries(r.findings.map((f) => [f.id, f]));
+    expect(byId[`ai:too-sparse:${chosen.id}`].fixed).toBe(false);
+    expect(byId[`ai:too-sparse:${chosen.id}`].why).toContain("指定過的");
+    expect(byId[`ai:too-sparse:${chosen.id}`].title).toBe("太鬆");
+    expect(byId["ai:flat-rhythm:section-space:tighter"].fixed).toBe(false);
+    expect(byId[`ai:too-sparse:${open.id}`].fixed).toBe(true);
+  });
+});

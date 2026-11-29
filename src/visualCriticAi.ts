@@ -86,7 +86,7 @@ const adviceLimit: Record<(typeof adviceKinds)[number], string> = {
 };
 
 export const issueTitle: Record<(typeof criticIssues)[number], string> = {
-  crowded: "太擠", "too-sparse": "太空", "line-too-long": "一行太長", "flat-rhythm": "段落節奏太平",
+  crowded: "太擠", "too-sparse": "太鬆", "line-too-long": "一行太長", "flat-rhythm": "段落節奏太平",
   "weak-contrast": "對比不夠", misaligned: "沒有對齊", "weak-focus": "第一眼沒有重點", "action-hidden": "行動按鈕不明顯",
   "weak-brand": "品牌個性不足", "generic-ai-look": "像制式 AI 網站", "photo-texture-lost": "照片質感被破壞", "type-quality": "中文排版不夠精緻", "reference-drift": "和選定的風格不一致",
 };
@@ -169,17 +169,25 @@ export function criticResultFrom(page: PageSpec, answer: CriticAnswer): AiCritic
     seen.add(id);
     findings.push({ id, title, why, ...(targetId ? { targetId } : {}), fixed: !!made, ...(made ? { patches: [made.patch], probe: made.probe } : {}) });
   };
+  // Spacing already set on purpose (the owner's 「增加上下留白」, the spacing slider or an earlier
+  // fix) is not changed again automatically: 2026-12-01 the critic tightened a gallery right after
+  // the owner asked for more room. It is still reported, with how to change it by hand.
+  const chosen = " （這裡的間距是指定過的，沒有自動改；要改請用「間距與寬度」）";
+  const spaceKey = (fix: string) => (/padding|section-space/.test(fix) ? "padBlock" : /gap|inner-space/.test(fix) ? "gap" : null);
+  const isChosen = (n: PageNode | undefined, fix: string) => { const k = spaceKey(fix); return !!n && !!k && n.space?.[k] !== undefined; };
   for (const f of answer.findings) {
     const n = nodes.get(f.targetId);
     if (!n) continue;
     // A fix is applied only when it can address the problem it is for, on that kind of part.
     const fits = f.fix !== "none" && (fixFits[f.issue]?.(f.fix, n) ?? false);
-    const made = !fits || locked(n.id) ? null : fixPatch[f.fix as Exclude<typeof f.fix, "none">](n);
-    push("ai:" + f.issue + ":" + n.id, issueTitle[f.issue], f.why + (f.fix !== "none" && !fits ? "（建議的修法對不上這個問題，沒有套用）" : ""), n.id, made);
+    const keep = fits && isChosen(n, f.fix);
+    const made = !fits || keep || locked(n.id) ? null : fixPatch[f.fix as Exclude<typeof f.fix, "none">](n);
+    push("ai:" + f.issue + ":" + n.id, issueTitle[f.issue], f.why + (f.fix !== "none" && !fits ? "（建議的修法對不上這個問題，沒有套用）" : keep ? chosen : ""), n.id, made);
   }
   for (const f of answer.designFixes ?? []) {
     const n = nodes.get(f.targetId);
     if (n && locked(n.id)) { push(`ai:${f.issue}:${f.kind}:${n.id}`, issueTitle[f.issue], f.why, n.id, null); continue; }
+    if (isChosen(n, f.kind)) { push(`ai:${f.issue}:${f.kind}:${f.value}`, issueTitle[f.issue], f.why + chosen, n?.id, null); continue; }
     push(`ai:${f.issue}:${f.kind}:${f.value}`, issueTitle[f.issue], f.why, n?.id, designFixPatch(page, f, n));
   }
   return {

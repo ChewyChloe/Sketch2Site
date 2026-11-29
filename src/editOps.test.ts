@@ -157,3 +157,59 @@ describe("text size follows the direction asked (real edit of 2026-12-01)", () =
     expect(sizeOf(run("放大文字", 32))).toBe(32);
   });
 });
+
+describe("a box selection is one request (real answer of 2026-12-01: two cards, note 2 reported as not done)", () => {
+  const same = "這兩張卡片的文字寫得更具體一點，並加上淡入動畫，其他卡片不要動";
+  const reqs = [1, 2].flatMap((n) => [
+    { n, kind: "text" as const, detail: "讓兩張卡片的文字更具體", targets: ["e26", "e29"], already: false },
+    { n, kind: "motion" as const, detail: "為兩張卡片的文字加上淡入動畫", targets: ["e26", "e29"], already: false },
+  ]);
+  const answer = EditAnswerSchema.parse({ requirements: reqs, ops: [], notes: [1, 2].map((n) => ({ n, summary: "更新兩張卡片", question: null, options: [] })) });
+  const applied = [{ n: 1, op: "set_text", id: "a" }, { n: 1, op: "set_text", id: "b" }, { n: 1, op: "set_motion", id: "a" }, { n: 1, op: "set_motion", id: "b" }];
+  const idOf = (ref: string) => ({ e26: "a", e29: "b" })[ref];
+  it("work done under note 1 counts for note 2 with the same words, or on the same targets", () => {
+    expect(unmetRequirements(answer, applied, { instructions: { 1: same, 2: same } })).toEqual([]);
+    expect(unmetRequirements(answer, applied, { instructions: { 1: same, 2: "別的話" }, idOf })).toEqual([]);
+  });
+  it("a different note with no work of its own on its own targets is still reported", () => {
+    expect(unmetRequirements(answer, applied, { instructions: { 1: same, 2: "別的話" } }).map((r) => r.n)).toEqual([2, 2]);
+  });
+});
+
+describe("copy the owner dictated is not an echo (real region request, 2026-12-01)", () => {
+  const ask = "這裡加一張卡片說明外帶：所有飲品都能外帶，自備杯子折五元";
+  it("keeps the owner's words after a colon or in quotes, still refuses the instruction itself", () => {
+    expect(echoesInstruction("所有飲品都能外帶，自備杯子折五元。", ask)).toBe(false);
+    expect(echoesInstruction("自備杯子折五元", ask)).toBe(false);
+    expect(echoesInstruction("這裡加一張卡片說明外帶", ask)).toBe(true);
+    expect(echoesInstruction("營業時間", "標題改成「營業時間」")).toBe(false);
+    expect(echoesInstruction("這裡放一段溫暖的介紹", "這裡放一段溫暖的介紹")).toBe(true);
+  });
+});
+
+describe("adding a card (real region request, 2026-12-01: 「加一張卡片說明外帶」)", () => {
+  const st = (tone: "plain" | "soft" = "plain", padding: "none" | "medium" = "none") => ({ gap: "medium", padding, align: "start", tone, width: "full" }) as const;
+  const pid = () => crypto.randomUUID();
+  const p = (content: string) => ({ id: pid(), type: "paragraph", content, style: st(), effects: [] });
+  const card = (a: string, b: string) => ({ id: pid(), type: "card", style: st("soft", "medium"), effects: [], children: [p(a), p(b)] });
+  const page = PageSchema.parse({ schemaVersion: 2, metadata: { title: "山腰咖啡", language: "zh-Hant" }, typography: "sans", styles: "neutral", responsive: { mobileColumns: 1, desktopColumns: 1 },
+    sections: [{ id: pid(), type: "section", style: st(), effects: [], children: [{ id: pid(), type: "container", style: st(), effects: [], children: [
+      { id: pid(), type: "heading", level: 2, content: "我們在意的事", style: st(), effects: [] },
+      { id: pid(), type: "grid", columns: 2, style: st(), effects: [], children: [card("自家烘豆", "每週烘一次。"), card("安靜的長桌", "有插座。")] },
+    ] }] }] });
+  const section = page.sections[0];
+  const site = compactSite(page);
+  const ask = "這裡加一張卡片說明外帶：所有飲品都能外帶，自備杯子折五元";
+  it("lands with the other cards, styled like them, title and line as written, the owner's words kept", () => {
+    const answer = EditAnswerSchema.parse({ requirements: [{ n: 1, kind: "add", detail: "新增外帶卡片", targets: [site.refOf(section.id)], already: false }], notes: [{ n: 1, summary: "新增外帶卡片", question: null, options: [] }],
+      ops: [{ op: "add", n: 1, parent: site.refOf(section.id), after: null, type: "card", content: "外帶\n所有飲品都能外帶，自備杯子折五元。", level: null, image: null, link: null }] });
+    const out = applyEditOps(page, [{ n: 1, sectionId: section.id }], answer, { 1: ask });
+    expect(out.refused).toEqual([]);
+    const grid = find(out.sections[0], (n) => n.type === "grid")!;
+    const added = grid.children![2];
+    expect(added.type).toBe("card");
+    expect(added.style).toEqual(grid.children![0].style);
+    expect(added.children!.map((c) => c.content)).toEqual(["外帶", "所有飲品都能外帶，自備杯子折五元。"]);
+    expect(PageSchema.safeParse({ ...page, sections: [out.sections[0]] }).success).toBe(true);
+  });
+});

@@ -27,7 +27,7 @@ export const EditOpSchema = z.union([
   z.object({ op: z.literal("set_image_size"), n: note, ref, size: z.enum(["larger", "smaller"]) }).strict(),
   z.object({ op: z.literal("set_style"), n: note, ref, gap: gap.nullable(), padding: gap.nullable(), align: z.enum(["start", "center", "end"]).nullable(), tone: z.enum(["plain", "soft", "accent"]).nullable(), width: z.enum(["full", "content", "narrow"]).nullable() }).strict(),
   z.object({ op: z.literal("set_motion"), n: note, ref, motion: z.enum(rewriteMotions).nullable(), order: z.enum(["together", "one_by_one"]) }).strict(),
-  z.object({ op: z.literal("add"), n: note, parent: ref, after: ref.nullable(), type: z.enum(["heading", "paragraph", "button", "image"]), content: words(200), level: z.number().int().min(1).max(3).nullable(), image: picture.nullable(), link: z.string().max(12).nullable() }).strict(),
+  z.object({ op: z.literal("add"), n: note, parent: ref, after: ref.nullable(), type: z.enum(["heading", "paragraph", "button", "image", "card"]), content: words(200), level: z.number().int().min(1).max(3).nullable(), image: picture.nullable(), link: z.string().max(12).nullable() }).strict(),
   z.object({ op: z.literal("remove"), n: note, ref }).strict(),
   z.object({ op: z.literal("move"), n: note, ref, parent: ref, after: ref.nullable() }).strict(),
 ]);
@@ -47,9 +47,18 @@ const opsFor: Record<(typeof requirementKinds)[number], string[]> = {
  */
 /** A request to change by an amount (more room, bigger, smaller) is never already done. */
 export const relativeAsk = /(增加|加大|加寬|更多|多一點|多一些|放大|大一點|大一些|更大|縮小|小一點|小一些|更小|減少|拉開|寬鬆|more|larger|bigger|smaller|increase|decrease)/i;
-export function unmetRequirements(answer: EditAnswer, applied: { n: number; op: string }[]): Requirement[] {
+// A requirement is handled by an operation of its kind for the same note, for a note with the same
+// words (a box selection sends one note per element; 2026-12-01 the model did both cards under note 1
+// and note 2 was wrongly reported), or on one of its own targets.
+export function unmetRequirements(answer: EditAnswer, applied: { n: number; op: string; id?: string }[], context: { instructions?: Record<number, string>; idOf?: (ref: string) => string | undefined } = {}): Requirement[] {
   const asked = new Set(answer.notes.filter((x) => x.question).map((x) => x.n));
-  return answer.requirements.filter((r) => !(r.already && !relativeAsk.test(r.detail)) && !asked.has(r.n) && r.kind !== "other" && !applied.some((a) => a.n === r.n && opsFor[r.kind].includes(a.op)));
+  const words = (n: number) => context.instructions?.[n]?.trim();
+  const sameNote = (a: number, b: number) => a === b || (!!words(a) && words(a) === words(b));
+  return answer.requirements.filter((r) => {
+    if ((r.already && !relativeAsk.test(r.detail)) || asked.has(r.n) || r.kind === "other") return false;
+    const targets = new Set(r.targets.map((t) => context.idOf?.(t)).filter(Boolean));
+    return !applied.some((a) => opsFor[r.kind].includes(a.op) && (sameNote(a.n, r.n) || (a.id !== undefined && targets.has(a.id))));
+  });
 }
 export type Requirement = z.infer<typeof RequirementSchema>;
 export const EditAnswerSchema = z.object({
@@ -67,9 +76,19 @@ type Scope = { n: number; sectionId: string; nodeIds?: string[] };
 const plain = (s: string) => !/<\s*\/?[a-z!]|https?:|www\.|javascript:|\bon[a-z]+\s*=|[\u0000-\u0008\u000b-\u001f\u007f]/i.test(s);
 const squash = (s: string) => s.replace(/[\s，。、！？「」『』：；,.!?:;"'()（）]/g, "");
 /** Text that only repeats the owner's instruction is not copy (「這裡放一句社員的心得」 is not a quote). */
+/** Words the owner dictated: after a colon, or in quotes (「…」, “…”, "…"). */
+export function dictated(instruction: string): string[] {
+  const quoted = [...instruction.matchAll(/[「『“"]([^」』”"]{2,200})[」』”"]/g)].map((m) => m[1]);
+  const afterColon = instruction.split(/[：:]/).slice(1).map((x) => x.replace(/[「『“"」』”"]/g, ""));
+  return [...quoted, ...afterColon].map((x) => x.trim()).filter((x) => x.length >= 2);
+}
 export function echoesInstruction(content: string, instruction: string) {
   const a = squash(content), b = squash(instruction);
   if (!a || !b) return false;
+  // Copy the owner dictated is the owner's copy, not an echo (2026-12-01: 「加一張卡片說明外帶：所有飲品都能
+  // 外帶，自備杯子折五元」 lost its body). Only the instruction around it can be echoed.
+  const own = dictated(instruction).map(squash).filter(Boolean);
+  if (own.some((d) => d.includes(a) || (a.includes(d) && d.length >= 4))) return false;
   if (a === b || b.includes(a) && a.length >= 6 || a.includes(b) && b.length >= 6) return true;
   return /^(這裡|此處|請|幫我|改成|加上|放一句|放一段)/.test(a) && [...b].filter((ch) => a.includes(ch)).length / b.length > 0.7;
 }
@@ -243,9 +262,18 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
         if (lock?.text && op.type !== "image") { refuse("這一區的文字已鎖定"); continue; }
         if (!plain(op.content)) { refuse("文字含有不允許的內容"); continue; }
         if (echoesInstruction(op.content, ask)) { refuse("內容只是重複你的指示，不是文案"); continue; }
-        const host = node.type === "section" ? node.children?.find((c) => c.type === "container") ?? node : node;
+        let host = node.type === "section" ? node.children?.find((c) => c.type === "container") ?? node : node;
+        // A new card goes where the other cards are, and looks like them (2026-12-01: 「加一張卡片」 could
+        // only become a bare paragraph squeezed into the card grid).
+        const cardRow = (n: PageNode): PageNode | undefined => n.children?.some((c) => c.type === "card") ? n : n.children?.map(cardRow).find(Boolean);
+        if (op.type === "card") host = cardRow(host) ?? cardRow(root) ?? host;
         const made: Record<string, unknown> = { id: newId(), type: op.type, style: { gap: "medium", padding: "none", align: "start", tone: "plain", width: "full" }, effects: [] };
-        if (op.type === "image") {
+        if (op.type === "card") {
+          const sibling = host.children?.find((c) => c.type === "card");
+          const [title, ...rest] = op.content.trim().split(/\n+/);
+          const line = (content: string): PageNode => ({ id: newId(), type: "paragraph", content: content.trim(), style: { gap: "medium", padding: "none", align: "start", tone: "plain", width: "full" }, effects: [] }) as PageNode;
+          Object.assign(made, { style: sibling ? { ...sibling.style } : { gap: "medium", padding: "medium", align: "start", tone: "soft", width: "full" }, children: [line(title), ...(rest.join(" ").trim() ? [line(rest.join(" "))] : [])] });
+        } else if (op.type === "image") {
           const src = op.image && site.pictureOf(op.image);
           if (!src) { refuse("新圖片需要網站上已有的圖片"); continue; }
           Object.assign(made, { src, alt: op.content });
