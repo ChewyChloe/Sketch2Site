@@ -1034,7 +1034,9 @@ body{background:var(--neo-cream)}
 .version-error,.version-empty{margin:8px 0;font-size:13px;color:#55534d}
 .version-list{display:grid;gap:10px;margin:10px 0 0;padding:0;list-style:none;border-left:3px solid #0d0e11;padding-left:16px}
 .version-list li{position:relative;display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;align-items:center;padding:10px;border:1.5px solid #0d0e11;border-radius:14px;background:#fff}
-.version-list li::before{content:"";position:absolute;left:-25px;top:50%;width:14px;height:14px;margin-top:-7px;border:3px solid #0d0e11;border-radius:50%;background:#10e560}
+/* The dot is centred on the timeline line: the list has a 3px left border and 16px padding, so
+   the line's centre is 17.5px left of the item; the 18px dot (border included) starts 9px further. */
+.version-list li::before{content:"";position:absolute;left:-26.5px;top:50%;box-sizing:border-box;width:18px;height:18px;margin-top:-9px;border:3px solid #0d0e11;border-radius:50%;background:#10e560}
 .version-open{padding:0;border:0;background:none;cursor:pointer}
 .version-thumb{position:relative;width:160px;height:100px;overflow:hidden;border:1.5px solid #0d0e11;border-radius:10px;background:#fff;pointer-events:none}
 .version-thumb-page{width:1000px;transform:scale(.16);transform-origin:top left}
