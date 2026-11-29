@@ -601,3 +601,11 @@
 - DONE：.github/workflows/deploy-pages.yml。沿用 Cloudflare Pages 專案 sketch2site，Direct Upload（wrangler-action，Wrangler 4.20.0）。推送開發分支：單元測試→正式建置→秘密掃描→預覽部署（分支網址，不動 Production）。Production：Actions 手動 Run workflow，target=production 並輸入 `deploy production`，部署到專案的 production 分支 main，之後檢查網站 200 與 /api/generation/status 回 OWNER_REQUIRED。只上傳 dist 與 functions，不讀寫 Cloudflare 上的 Secrets、D1、Browser Rendering 或登入設定。
 - PASS：run #3（1fc4cf8）測試、建置、秘密掃描、預覽 job 全部成功。
 - BLOCKED：部署步驟略過，因為 repo 尚未設定 CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID。設定後執行一次 production 即可上線。
+
+## 真實 AI 驗收（2026-11-29）
+
+- [x] 三個網站各自從草稿生成、修改、Critic、匯出，前後截圖比對（docs/ACCEPTANCE_AI_20261130.md）
+- [x] 修正驗收中找到的問題（構圖、品牌、AI 改寫格式、誠實回報、方向差異、Critic、智慧補全），各有測試
+- [ ] 自由創作提議：重新整理後仍能看到；避免提議和既有區塊重複
+- [ ] AI 三個方向的差異度：用付費呼叫再驗一次（需另行核准）
+- [ ] 非保留構圖網站上的 Critic 版面修正：手機裁切重測（需另行核准）

@@ -31,7 +31,8 @@ export function GenerationReview({ draft, aiReady, savedSite, onDraftChange, pen
   onDraftChange: (draft: CanvasSpec) => void;
 }) {
   const brief = draft.metadata.brief;
-  const automatic = aiReady && (draft.metadata.pages?.length ?? 0) < 2 ? "交由 AI 決定" : "由智慧排版決定";
+  // Every page goes to the AI when it is set up (multi-page sites page by page since 2026-11-28).
+  const automatic = aiReady ? "交由 AI 決定" : "由智慧排版決定";
   const referenceTheme = referenceHints(brief?.style, brief?.referencePurposes)?.direction;
   const pages = generationPages(draft);
   let multiPage: PageSpec | undefined;
@@ -137,7 +138,7 @@ function SectionPlan({ view, draft, savedSite, automatic, onDraftChange, section
         <p>{purposes[section.role]} · {details} · {ordered ? "順序已指定" : "目前建議順序"}</p>
         {section.cards?.length ? <p>{section.cards.join("、")}</p> : null}
         <SectionLayoutThumbnail mode={selected?.arrangement?.mode ?? (planned.layout === "grid" ? "grid" : planned.aside.length ? "split" : "stack")} />
-        <p>{locked ? "版面已鎖定" : selected ? "布局已指定" : automatic}{selected?.fullBleed ? " · 滿版" : ""}</p>
+        <p>{locked ? "版面已鎖定" : selected ? "布局已指定" : draft.metadata.layoutMode !== "reflow" ? "照草稿的排列" : automatic}{selected?.fullBleed ? " · 滿版" : ""}</p>
         <p>{section.effects.length ? "保留動畫：" + section.effects.map(id => effectLabels[id]).join("、") : "這區沒有既有動畫"}</p>
         {!positionMode && <>
           <button type="button" disabled={locked || index === 0 || isLocked(index - 1)} onClick={() => move(index, index - 1)}>上移</button>

@@ -1295,3 +1295,17 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 
 ## 生成設計切片（2026-11-28）
 - PARTIAL：本機包含 ArtPlan 到共用 Runtime 的最小流程與 32 案例檢索。待補候選差異、預覽驗證及 Visual Critic。接續順序與 Production 驗證狀態見 TASKS.md。
+
+## 真實 AI 驗收（2026-11-29，31／32 次，US$0.041874）
+
+報告：docs/ACCEPTANCE_AI_20261130.md；對照圖：docs/acceptance-ai-20261130/。
+
+- 生成（三站、三種模式）：DONE，A、C 三方向差異 PASS；B 的 AI 方向差異 PARTIAL。
+- 草稿 AI 修改（文字、樣式、排列、動畫、多元件）：DONE（B 的排列＋動畫以重放真實回答確認）。
+- 網站註解、框選、框空白處、反問：DONE（C 框空白處的版面錯誤已修，重放確認）。
+- 參考圖、偏好影響結果：DONE。
+- 智慧補全：DONE（修正作者標題被當成空白）。自由創作提議：PARTIAL（重新整理後消失、可能重複）。
+- Visual Critic 與自動修正：DONE（B 的錯誤修正已修；C 自動修正前後畫面確認）。
+- React 匯出三站：DONE。版本還原：DONE。
+- Openverse、靈感網站擷取：BLOCKED（環境限流／連線）。
+- 測試：單元 903 PASS、伺服器 145 PASS、build PASS、秘密掃描 PASS；E2E 完整回歸 445 PASS、8 skipped，3 項因本輪預期變更而失敗（卡片點擊位置、參考圖評分隱藏），修正測試後重跑相關 8 個 spec 18 項 PASS。

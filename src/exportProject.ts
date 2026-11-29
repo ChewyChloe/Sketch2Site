@@ -28,7 +28,7 @@ import { readAsset } from "./assets";
 import type { PageNode } from "./pageSpec";
 import { PageSchema, allSections, mediaAssetRefs } from "./pageSpec";
 import { zipProject, type ProjectFile } from "./archive";
-import { exportDisplayFonts, exportFontFiles, huninn, notoSansTC } from "./exportFonts";
+import { exportDisplayFonts, exportFontFiles, huninn, notoSansTC, notoSerifTC, usesSerif } from "./exportFonts";
 import notices from "../THIRD_PARTY_NOTICES.md?raw";
 import foldGeometrySource from "./foldGeometry.ts?raw";
 import physicsSource from "./physics.ts?raw";
@@ -153,7 +153,8 @@ export async function exportProjectFiles(
   // Chinese fonts: only the pieces this page's text needs. Noto Sans TC always; 粉圓 only when the page uses it.
   const pageText = JSON.stringify(page);
   const usesRounded = /"rounded"/.test(pageText) || (page as { concept?: string }).concept === "poster";
-  files.push(...(await exportFontFiles(pageText, undefined, usesRounded ? [notoSansTC, huninn] : [notoSansTC])));
+  // 明體 (brand serif, serif themes and art directions): Noto Serif TC, only when the page uses it.
+  files.push(...(await exportFontFiles(pageText, undefined, [notoSansTC, ...(usesRounded ? [huninn] : []), ...(usesSerif(page as never) ? [notoSerifTC] : [])])));
   // A design concept uses the Latin display fonts; they ride along in the same fonts.css.
   if ((page as { concept?: string }).concept) {
     const display = await exportDisplayFonts();

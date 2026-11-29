@@ -1,3 +1,4 @@
+import { aspectLabels, unmet, type Aspect } from "./noteChecks";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import { applyPatchBatch, createPageSession } from "./patch";
 import { createSiteCandidate } from "./siteGeneration";
@@ -150,15 +151,31 @@ function editable(draft: CanvasSpec): CanvasSpec {
     : n) };
 }
 
+const typeWords: Partial<Record<PageNode["type"], string>> = { heading: "標題", paragraph: "文字", image: "圖片", button: "按鈕", card: "卡片", form: "表單" };
+/** "標題「作品」、6 張圖片": what a multi-element selection holds, in words. */
+export function selectionWords(nodes: readonly (PageNode | undefined)[]) {
+  const counts = new Map<string, number>(), named: string[] = [];
+  for (const n of nodes) {
+    if (!n) continue;
+    const word = typeWords[n.type] ?? "元件";
+    if (n.type === "heading" && n.content) named.push(`標題「${n.content.slice(0, 12)}」`);
+    else counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return [...named, ...[...counts].map(([w, c]) => `${c} 個${w}`)].join("、");
+}
+
 /** Runs one AI edit on draft elements: local reader first, then the AI rewrite; nothing is applied here. */
 export async function runDraftAiEdit(draft: CanvasSpec, nodeIds: readonly string[], text: string, signal: AbortSignal, brief?: NoteBrief, ask: typeof requestSectionRewrite = requestSectionRewrite): Promise<DraftAiAnswer> {
   let page: PageSpec;
   try { page = createSiteCandidate(editable(draft)).page; } catch { return { kind: "none", message: "這些元件現在還不能交給 AI，請先檢查草稿內容" }; }
   // One note per section the selection touches (a group or a box selection can span several).
-  const bySection = new Map<string, string>();
-  for (const id of nodeIds) { const s = sectionOf(page, id); if (s && !bySection.has(s.id)) bySection.set(s.id, id); }
+  const bySection = new Map<string, string[]>();
+  for (const id of nodeIds) { const s = sectionOf(page, id); if (s) bySection.set(s.id, [...(bySection.get(s.id) ?? []), id]); }
   if (!bySection.size) return { kind: "none", message: "找不到選取的元件" };
-  const notes: StagedNote[] = [...bySection.values()].map((nodeId, i) => ({ key: "draft-" + i, nodeId, text }));
+  // A note is tied to one element; when several are selected, say which, or the AI reads the words
+  // as being about the first one only (a real group "作品 + 6 張圖" came back unchanged that way).
+  const byId = indexNodes(page);
+  const notes: StagedNote[] = [...bySection.values()].map((ids, i) => ({ key: "draft-" + i, nodeId: ids[0], text, ...(ids.length > 1 ? { selection: selectionWords(ids.map((id) => byId.get(id))) } : {}) }));
   const out = await processNotes(page, notes, ask, signal, brief);
   const question = out.outcomes.find((o) => o.by === "ask" && o.ask);
   if (question?.ask) return { kind: "ask", question: question.ask.question, options: question.ask.options };
@@ -170,6 +187,9 @@ export async function runDraftAiEdit(draft: CanvasSpec, nodeIds: readonly string
   const topSections = [...new Set(sections.map((id) => sectionOf(page, id)?.id ?? id))];
   const result = applySiteEditToDraft(draft, page, applied.after, topSections);
   if (!result.done.length) return { kind: "none", message: ["改完在草稿上看不出變化", ...result.skipped].join("；") };
-  const summary = usable.map((o) => o.summary).filter(Boolean).join("；");
+  // Asked for and not changed on the draft: listed as 無法完成, never claimed.
+  const changed = new Set<Aspect>([...(result.done.includes("文字樣式") ? ["style" as const] : []), ...(result.done.includes("動畫") ? ["motion" as const] : []), ...(result.done.some((d) => d.startsWith("排列") || d.startsWith("新增") || d.startsWith("刪除")) ? ["layout" as const] : [])]);
+  for (const a of unmet(text, changed)) result.skipped.push(`${aspectLabels[a]}沒有改到，可以再說一次，或直接用工具列調整`);
+  const summary = usable.map((o) => o.summary.replace(/；但[^；]*沒有改到$/, "")).filter(Boolean).join("；");
   return { kind: "ready", result, summary, before: page, after: applied.after, sections: topSections };
 }

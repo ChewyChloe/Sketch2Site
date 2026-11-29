@@ -142,7 +142,8 @@ export function SiteCheckPanel({
             {ai?.overall && <p className="critic-overall">{ai.overall}</p>}
             {critic?.scores && (
               <ul className="critic-scores" aria-label="AI 評分">
-                {criticDimensions.map((d) => (
+                {/* 「忠於參考」 only means something when references were sent with the request. */}
+                {criticDimensions.filter((d) => d !== "referenceFidelity" || (critic as { hadReferences?: boolean }).hadReferences).map((d) => (
                   <li key={d}><span>{criticDimensionLabels[d]}</span><strong aria-label={`${critic.scores![d].score} 分（滿分 5）`}>{critic.scores![d].score}/5</strong><small>{critic.scores![d].note}</small></li>
                 ))}
               </ul>

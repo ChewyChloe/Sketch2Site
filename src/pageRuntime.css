@@ -776,31 +776,37 @@
 .rendered-page[data-layout-theme="mono"] .role-hero .page-paragraph { max-width: 46ch; }
 .rendered-page[data-layout-theme="mono"] .role-hero .page-image img { aspect-ratio: 21 / 9; }
 /* forest: a book layout. The section title sits in a narrow left column, the content to its right. */
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); column-gap: clamp(32px, 5cqi, 88px); align-items: start; }
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > * { grid-column: 2; min-width: 0; }
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:first-child { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+/* Forest sets the section title in a side column: a new composition, so not when the author keeps theirs (保留構圖／保留位置). */
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr); column-gap: clamp(32px, 5cqi, 88px); align-items: start; }
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > * { grid-column: 2; min-width: 0; }
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:first-child { grid-column: 1; grid-row: 1; margin-bottom: 0; }
 /* No title column to fill (no heading stack, or the stack is all there is): use the full width. */
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container:not(:has(> .page-stack:first-child > .page-heading)) > *,
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:only-child { grid-column: 1 / -1; }
-.rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:only-child > .page-paragraph { max-width: 40em; }
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container:not(:has(> .page-stack:first-child > .page-heading)) > *,
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:only-child { grid-column: 1 / -1; }
+.rendered-page[data-layout-theme="forest"]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:only-child > .page-paragraph { max-width: 40em; }
 .rendered-page[data-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) h2.page-heading { font-size: clamp(26px, 2.6cqi, 38px); }
 .rendered-page[data-theme="forest"] .role-pricing .page-card > .page-paragraph:nth-child(2) { font-size: clamp(26px, 2.6cqi, 38px); }
 .rendered-page[data-theme] .role-pricing .page-card > .page-paragraph:nth-child(2) { white-space: nowrap; }
-/* Gallery of three: one large picture beside two smaller ones. */
-.rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
-.rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child { grid-row: span 2; align-self: stretch; }
+/* Keeping the draft's composition: a grid of pictures shows them at one shared crop, as the draft's equal
+   frames do, instead of each picture's own shape (screenshots and photos side by side made ragged rows). */
+/* Screenshots keep "contain" (never cut off) inside the same box, on a faint backdrop. */
+.rendered-page.rendered-page[data-layout-freedom="keep"] .page-grid:has(> .page-image + .page-image):not(:has(> :not(.page-image))) > .page-image :is(img, .page-image-placeholder) { aspect-ratio: 4 / 3 !important; height: auto !important; object-fit: cover; }
+.rendered-page.rendered-page[data-layout-freedom="keep"] .page-grid:has(> .page-image + .page-image):not(:has(> :not(.page-image))) > .page-image[data-kind="screen"] img { background: color-mix(in srgb, currentColor 6%, transparent); }
+/* Gallery of three: one large picture beside two smaller ones. Not when the draft's row is kept: three in a row stay equal. */
+.rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
+.rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child { grid-row: span 2; align-self: stretch; }
 /* An empty lead frame fills its two rows too (other rules align the grid to the end). */
-.rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child > .page-image-placeholder { height: 100%; min-height: 240px; }
-.rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child :is(img, .page-image-placeholder) { height: 100%; aspect-ratio: auto; object-fit: cover; }
-.rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) > :not(:first-child) :is(img, .page-image-placeholder) { aspect-ratio: 16 / 10; object-fit: cover; }
+.rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child > .page-image-placeholder { height: 100%; min-height: 240px; }
+.rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child :is(img, .page-image-placeholder) { height: 100%; aspect-ratio: auto; object-fit: cover; }
+.rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :not(:first-child) :is(img, .page-image-placeholder) { aspect-ratio: 16 / 10; object-fit: cover; }
 @container (max-width: 800px) {
   .rendered-page[data-layout-theme] .page-main > .page-section.pad-large { padding: 64px 22px; }
   .rendered-page[data-layout-theme] .page-main > .page-section.role-hero.pad-large { padding-block: 64px; }
   .rendered-page[data-layout-theme] .role-hero .page-grid,
   .rendered-page[data-layout-theme] .role-features .page-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .rendered-page[data-layout-theme] .role-hero .page-image img { aspect-ratio: 4 / 3; }
-  .rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); }
-  .rendered-page[data-layout-theme] .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child { grid-row: auto; }
+  .rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); }
+  .rendered-page[data-layout-theme]:not([data-layout-freedom="keep"]):not([data-layout-freedom="exact"]) .role-gallery .page-grid:has(> :nth-child(3):last-child) > :first-child { grid-row: auto; }
   .rendered-page[data-layout-theme] .page-main > .role-content .page-grid > * { order: 0 !important; }
   .rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container { display: flex; flex-direction: column; }
   .rendered-page[data-layout-theme="forest"] .page-main > .page-section:not(.role-hero):not(.role-cta) > .page-container > .page-stack:first-child { position: static; margin-bottom: 24px; }

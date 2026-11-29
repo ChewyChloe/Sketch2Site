@@ -28,9 +28,10 @@ export function isBlank(n: CanvasNode, canvas?: CanvasSpec) {
   const t = n.content.trim();
   if (t === "") return true;
   if (!templatePlaceholders.has(t)) return false;
-  // A short button word such as 立即報名 is also what authors really write: it is only a
-  // placeholder while every other text of its section is still the starter's text.
-  if (n.type === "button" && canvas)
+  // A short word such as 立即報名 or a title such as 常見問題 is also what authors really write: it
+  // is only a placeholder while every other text of its group is still the starter's text
+  // (2026-11-29: an author's 常見問題 above real questions was "filled" with 立即報名).
+  if (canvas)
     return canvas.nodes.filter((x) => x.id !== n.id && textual.has(x.type) && (n.groupId ? x.groupId === n.groupId : true)).every((x) => { const v = x.content.trim(); return v === "" || templatePlaceholders.has(v); });
   return true;
 }

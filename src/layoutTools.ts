@@ -143,11 +143,16 @@ export function fitHeights(canvas: CanvasSpec, heights: ReadonlyMap<string, numb
     const oldBottom = node.y + node.height, delta = h - node.height;
     node.height = h;
     if (delta <= 0) continue;
-    for (const other of nodes) {
-      if (other === node || heights.has(other.id) && other.y < node.y || !samePage(node, other)) continue;
-      const overlapsX = other.x < node.x + node.width && other.x + other.width > node.x;
-      if (overlapsX && other.y >= oldBottom - 4) other.y += delta;
+    // What sits below the grown box moves down with it; so does anything in the same row of the
+    // same group as an element that moves (three photos in a row, 2×2 cards), or the row would
+    // break apart. Ungrouped side columns stay where they are.
+    const below = nodes.filter((o) => o !== node && !(heights.has(o.id) && o.y < node.y) && samePage(node, o) && o.y >= oldBottom - 4);
+    const moving = new Set(below.filter((o) => o.x < node.x + node.width && o.x + o.width > node.x));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const o of below) if (!moving.has(o) && o.groupId && [...moving].some((m) => m.groupId === o.groupId && o.y < m.y + m.height && o.y + o.height > m.y)) { moving.add(o); grew = true; }
     }
+    for (const o of moving) o.y += delta;
   }
   const bottom = Math.max(...nodes.map((n) => n.y + n.height));
   let height = canvas.metadata.height;

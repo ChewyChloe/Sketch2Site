@@ -1,0 +1,924 @@
+{
+ "note": {
+  "n": 1,
+  "nodeId": "d5e2df1f-2ddb-4560-acab-d1955ce8d439",
+  "note": "在這一區的下方加上：這裡放一句社員的心得"
+ },
+ "page": {
+  "schemaVersion": 2,
+  "metadata": {
+   "title": "攝影社招生",
+   "language": "zh-Hant"
+  },
+  "sections": [
+   {
+    "id": "1d20f9ea-a8f9-4f41-8947-9663e09128b5",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "plain",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "hero",
+    "sectionLayout": {
+     "arrangement": {
+      "mode": "split",
+      "ratio": "equal",
+      "gap": "large"
+     },
+     "fullBleed": false,
+     "source": "draft"
+    },
+    "children": [
+     {
+      "id": "e51364ea-9ff9-4482-8874-e5ee4509e1ca",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "1b7d9fac-34c8-45f3-83ad-605a2b3790fc",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "grid",
+        "columns": 2,
+        "children": [
+         {
+          "id": "490d86c3-bf59-47dc-b9c5-f8ac39e75256",
+          "style": {
+           "gap": "large",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "stack",
+          "children": [
+           {
+            "id": "fa31f160-f749-4415-8281-bc2c5f56e256",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "4883f97b-8e2c-4945-87ee-ba3500e80ea2",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [
+               {
+                "presetId": "fade-in",
+                "presetVersion": 1,
+                "targetId": "4883f97b-8e2c-4945-87ee-ba3500e80ea2",
+                "validatedControls": {
+                 "durationMs": 450,
+                 "delayMs": 0,
+                 "easing": "smooth",
+                 "trigger": "in-view"
+                }
+               }
+              ],
+              "type": "heading",
+              "content": "攝影社 2027 春季招生",
+              "level": 1
+             },
+             {
+              "id": "86d626c9-38ee-47f6-85d4-68cdb7061c19",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "paragraph",
+              "content": "不用有相機，手機也能拍。每週三晚上社課。"
+             },
+             {
+              "id": "ffed4f42-d603-41c5-8daa-ead781f3776a",
+              "style": {
+               "gap": "small",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "stack",
+              "children": [
+               {
+                "id": "cf611e45-f72b-410e-a892-a694b148676a",
+                "style": {
+                 "gap": "medium",
+                 "padding": "small",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [
+                 {
+                  "presetId": "press-feedback",
+                  "presetVersion": 1,
+                  "targetId": "cf611e45-f72b-410e-a892-a694b148676a",
+                  "validatedControls": {
+                   "scale": 0.97,
+                   "durationMs": 140
+                  }
+                 }
+                ],
+                "type": "button",
+                "content": "我要報名",
+                "href": "#3af271d8-6efb-452d-9078-832b7d95c7d2"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "ce275380-cb7b-481f-b7f1-99f7b46fad07",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "stack",
+          "children": [
+           {
+            "id": "8a18fc27-1949-4eb7-9281-34ad53b469a0",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [
+             {
+              "presetId": "image-reveal",
+              "presetVersion": 1,
+              "targetId": "8a18fc27-1949-4eb7-9281-34ad53b469a0",
+              "validatedControls": {
+               "durationMs": 700,
+               "edge": "sharp",
+               "direction": "horizontal"
+              }
+             }
+            ],
+            "type": "image",
+            "src": "/assets/samples/club-camera.jpg",
+            "alt": "社課的相機"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "d5e2df1f-2ddb-4560-acab-d1955ce8d439",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "soft",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "gallery",
+    "sectionLayout": {
+     "arrangement": {
+      "mode": "grid",
+      "columns": 3,
+      "gap": "large",
+      "mobile": "stack"
+     },
+     "fullBleed": false,
+     "source": "draft"
+    },
+    "children": [
+     {
+      "id": "31c2a0a2-cf81-4827-93b9-0f992d5e3c21",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "fba2c4cb-6afe-4fee-9dfc-17273abde09a",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "fb4bbc83-ff04-49bb-a338-77faa18fc2bb",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "fade-in",
+            "presetVersion": 1,
+            "targetId": "fb4bbc83-ff04-49bb-a338-77faa18fc2bb",
+            "validatedControls": {
+             "durationMs": 450,
+             "delayMs": 0,
+             "easing": "smooth",
+             "trigger": "in-view"
+            }
+           }
+          ],
+          "type": "heading",
+          "content": "上學期的作品",
+          "level": 2
+         }
+        ]
+       },
+       {
+        "id": "251281b8-29a8-49fa-b9b9-191c43a763c0",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "grid",
+        "columns": 3,
+        "children": [
+         {
+          "id": "7e1a6d50-dc32-45e4-8dfa-799ef76b3498",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "7e1a6d50-dc32-45e4-8dfa-799ef76b3498",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/club-exhibit.jpg",
+          "alt": "期末攝影展",
+          "look": {
+           "frame": "rounded"
+          }
+         },
+         {
+          "id": "2ca21a46-f579-4c6f-8d6a-1d911cc202dc",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "2ca21a46-f579-4c6f-8d6a-1d911cc202dc",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/club-shadow.jpg",
+          "alt": "光與影",
+          "look": {
+           "frame": "rounded"
+          }
+         },
+         {
+          "id": "22363677-56d8-4ad2-88a4-b45d8e1048f1",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "22363677-56d8-4ad2-88a4-b45d8e1048f1",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/camera.jpg",
+          "alt": "相機",
+          "look": {
+           "frame": "rounded"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "2128a6bf-f8d2-4fe2-9ade-759030c51bbe",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "plain",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "faq",
+    "children": [
+     {
+      "id": "5cfc6e61-139f-4871-9b64-03dc8c940408",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "16a4d385-0377-4b8e-b1da-eaee866c9a00",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "16d46a2d-475f-455c-8f85-f14d03dd58fc",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "fade-in",
+            "presetVersion": 1,
+            "targetId": "16d46a2d-475f-455c-8f85-f14d03dd58fc",
+            "validatedControls": {
+             "durationMs": 450,
+             "delayMs": 0,
+             "easing": "smooth",
+             "trigger": "in-view"
+            }
+           }
+          ],
+          "type": "heading",
+          "content": "填寫報名表",
+          "level": 2
+         }
+        ]
+       },
+       {
+        "id": "6605746c-552c-4716-911b-a85cb5f6b876",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "d66746ff-e3af-447a-9a11-7f3048775ce7",
+          "style": {
+           "gap": "medium",
+           "padding": "medium",
+           "align": "start",
+           "tone": "soft",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "card",
+          "children": [
+           {
+            "id": "e7797b92-6035-491b-ac83-60a35b682f9a",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "paragraph",
+            "content": "要自備相機嗎？"
+           },
+           {
+            "id": "a8b99d9c-0b4e-44dc-a6c4-c1c4fa259055",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "paragraph",
+            "content": "不用，手機就可以。"
+           }
+          ]
+         },
+         {
+          "id": "777c0e46-afb8-4bf1-9060-359e35fdb257",
+          "style": {
+           "gap": "medium",
+           "padding": "medium",
+           "align": "start",
+           "tone": "soft",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "card",
+          "children": [
+           {
+            "id": "8bfb6ec5-a1ae-44e7-8001-e8e8c4ea08e6",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "paragraph",
+            "content": "社費多少？"
+           },
+           {
+            "id": "54724c19-3bf2-4bd4-9116-7ad000931b29",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "paragraph",
+            "content": "寫一件具體的事，例如時間、地點或價格。"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "home": {
+   "id": "f86dbd6c-910e-40b3-9a62-6f78196e9408",
+   "title": "首頁"
+  },
+  "subpages": [
+   {
+    "id": "1457d350-872f-4a88-ab92-f4b68875e07b",
+    "title": "報名",
+    "sections": [
+     {
+      "id": "6186c887-955b-4f62-a802-1b26d24dd802",
+      "style": {
+       "gap": "large",
+       "padding": "large",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "section",
+      "role": "hero",
+      "children": [
+       {
+        "id": "38aa8071-15b6-450a-92ec-d608913354da",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "container",
+        "children": [
+         {
+          "id": "006aee94-8ff1-4d87-b9f0-77ecb2f71501",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "stack",
+          "children": [
+           {
+            "id": "05e4e7c8-5bd1-4935-b79d-79fb9c9e9712",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [
+             {
+              "presetId": "fade-in",
+              "presetVersion": 1,
+              "targetId": "05e4e7c8-5bd1-4935-b79d-79fb9c9e9712",
+              "validatedControls": {
+               "durationMs": 450,
+               "delayMs": 0,
+               "easing": "smooth",
+               "trigger": "in-view"
+              }
+             }
+            ],
+            "type": "heading",
+            "content": "報名",
+            "level": 1
+           },
+           {
+            "id": "dd6b7c97-bb13-41f9-a2b0-c6f01f3a6f0b",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "paragraph",
+            "content": "填好下面的表單，社長會在一週內回覆你。"
+           },
+           {
+            "id": "3af271d8-6efb-452d-9078-832b7d95c7d2",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "form",
+            "content": "姓名\nEmail\n想拍什麼",
+            "href": "https://formspree.io/f/acceptance-test"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "typography": "sans",
+  "styles": "neutral",
+  "theme": "mono",
+  "layoutFreedom": "keep",
+  "artDirection": {
+   "thesis": "一張作品打開社團",
+   "typeSystem": "editorial-serif",
+   "space": "generous",
+   "imagery": "framed",
+   "signature": "offset-captions",
+   "accent": "monochrome",
+   "motion": {
+    "hero": "fade-in",
+    "headings": "fade-in",
+    "actions": "press-feedback",
+    "images": "image-reveal"
+   },
+   "detail": {
+    "scale": "editorial",
+    "crop": "landscape",
+    "photo": "mono",
+    "mobile": "image-first",
+    "ornament": "index",
+    "rhythm": "alternate",
+    "mark": "none"
+   }
+  },
+  "brand": {
+   "colors": [
+    "#e8743b",
+    "#fff4ec",
+    "#2b6cb0",
+    "#2b2b2b"
+   ],
+   "primary": "#e8743b",
+   "secondary": "#fff4ec",
+   "accent": "#2b6cb0",
+   "neutral": "#2b2b2b",
+   "headingFont": "rounded",
+   "bodyFont": "sans",
+   "headingFontLatin": "rounded",
+   "bodyFontLatin": "sans",
+   "radius": "large"
+  },
+  "chrome": {
+   "nav": true,
+   "footer": true
+  },
+  "responsive": {
+   "mobileColumns": 1,
+   "desktopColumns": 3
+  }
+ },
+ "answer": {
+  "requestId": "f5539c2f-9438-4f00-8de3-9a8e776494b0",
+  "sections": [
+   {
+    "id": "d5e2df1f-2ddb-4560-acab-d1955ce8d439",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "soft",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "gallery",
+    "sectionLayout": {
+     "arrangement": {
+      "mode": "grid",
+      "columns": 3,
+      "gap": "large",
+      "mobile": "stack"
+     },
+     "fullBleed": false,
+     "source": "draft"
+    },
+    "children": [
+     {
+      "id": "31c2a0a2-cf81-4827-93b9-0f992d5e3c21",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "fba2c4cb-6afe-4fee-9dfc-17273abde09a",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "fb4bbc83-ff04-49bb-a338-77faa18fc2bb",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "fade-in",
+            "presetVersion": 1,
+            "targetId": "fb4bbc83-ff04-49bb-a338-77faa18fc2bb",
+            "validatedControls": {
+             "durationMs": 450,
+             "delayMs": 0,
+             "easing": "smooth",
+             "trigger": "in-view"
+            }
+           }
+          ],
+          "type": "heading",
+          "content": "上學期的作品",
+          "level": 2
+         }
+        ]
+       },
+       {
+        "id": "251281b8-29a8-49fa-b9b9-191c43a763c0",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "grid",
+        "columns": 3,
+        "children": [
+         {
+          "id": "7e1a6d50-dc32-45e4-8dfa-799ef76b3498",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "7e1a6d50-dc32-45e4-8dfa-799ef76b3498",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/club-exhibit.jpg",
+          "alt": "期末攝影展",
+          "look": {
+           "frame": "rounded"
+          }
+         },
+         {
+          "id": "2ca21a46-f579-4c6f-8d6a-1d911cc202dc",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "2ca21a46-f579-4c6f-8d6a-1d911cc202dc",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/club-shadow.jpg",
+          "alt": "光與影",
+          "look": {
+           "frame": "rounded"
+          }
+         },
+         {
+          "id": "22363677-56d8-4ad2-88a4-b45d8e1048f1",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [
+           {
+            "presetId": "image-reveal",
+            "presetVersion": 1,
+            "targetId": "22363677-56d8-4ad2-88a4-b45d8e1048f1",
+            "validatedControls": {
+             "durationMs": 700,
+             "edge": "sharp",
+             "direction": "horizontal"
+            }
+           }
+          ],
+          "type": "image",
+          "src": "/assets/samples/camera.jpg",
+          "alt": "相機",
+          "look": {
+           "frame": "rounded"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "e28ba079-a242-4742-a73f-85959ae95d02",
+      "style": {
+       "gap": "medium",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "paragraph",
+      "content": "這裡放一句社員的心得"
+     }
+    ]
+   }
+  ],
+  "notes": [
+   {
+    "n": 1,
+    "summary": "在作品區下方新增社員心得文字。"
+   }
+  ],
+  "usage": {
+   "inputTokens": 2671,
+   "outputTokens": 522,
+   "cachedInputTokens": 0,
+   "reasoningTokens": 67,
+   "estimatedCostUsd": 0.0005281,
+   "latencyMs": 3833
+  }
+ }
+}

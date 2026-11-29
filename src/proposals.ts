@@ -39,7 +39,7 @@ export function buildProposals(draft: CanvasSpec, proposals: Proposal[]): BuiltP
       if (clean.replace(/\s/g, "").length > Math.ceil(budgetOf(n) * 1.2) + 1 || inventedFacts(clean).length) { refused++; return n; }
       return { ...n, content: clean };
     });
-    return [{ key: "p" + i, template: p.template, label: blockTemplateInfo(p.template).label, why: p.why, nodes, refused, pending: p.pending }];
+    return [{ key: "p-" + (block.nodes[0]?.id ?? i), template: p.template, label: blockTemplateInfo(p.template).label, why: p.why, nodes, refused, pending: p.pending }];
   });
 }
 

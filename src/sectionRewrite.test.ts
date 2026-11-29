@@ -212,3 +212,89 @@ it("preserves locked motion during a rewrite while allowing a text edit", () => 
   expect(result.children![1].children![0].effects).toEqual(section.children![1].children![0].effects);
   expect(lockViolation(section, result)).toBeNull();
 });
+
+describe("rewrite answers with text styling in the wrong place (real answer, 2026-11-29)", () => {
+  it("moves size and colour from style into text, drops empty section entries, then passes the strict schema", async () => {
+    const { normalizeRewriteAnswer, RewriteOutputSchema } = await import("./sectionRewrite");
+    const raw = {
+      sections: [
+        { ref: "e1", node: { type: "section", style: { padding: "large" }, children: [{ type: "container", children: [{ ref: "e3", type: "heading", content: "山腰上，慢慢喝一杯溫暖的手沖", style: { size: 64.4, color: "#2f5d50", align: "start", glow: true } }] }] } },
+        {},
+      ],
+      notes: [{ n: 1, summary: "標題更有溫度，字放大並改成品牌綠" }],
+    };
+    expect(RewriteOutputSchema.safeParse(raw).success).toBe(false);
+    const fixed = normalizeRewriteAnswer(raw) as typeof raw;
+    const parsed = RewriteOutputSchema.safeParse(fixed);
+    expect(parsed.success).toBe(true);
+    const heading = (fixed.sections[0].node!.children[0] as { children: Record<string, unknown>[] }).children[0];
+    expect(heading.text).toEqual({ size: 64, color: "#2f5d50" });
+    expect(heading.style).toEqual({ align: "start" });
+    expect(fixed.sections).toHaveLength(1);
+  });
+});
+
+  it("keeps a valid section when the model leaves out its summaries (real answer, 2026-11-29)", async () => {
+    const { normalizeRewriteAnswer, RewriteOutputSchema } = await import("./sectionRewrite");
+    const raw = { sections: [{ ref: "e1", node: { type: "section", children: [{ ref: "e3", type: "heading", content: "新的標題", text: { size: 60 } }] } }] };
+    expect(RewriteOutputSchema.safeParse(raw).success).toBe(false);
+    const parsed = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(raw));
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.notes).toEqual([]);
+  });
+
+it("lifts summaries the model put inside a section entry (real answer, 2026-11-29)", async () => {
+  const { normalizeRewriteAnswer, RewriteOutputSchema } = await import("./sectionRewrite");
+  const raw = { sections: [{ ref: "e1", node: { type: "section", children: [] }, notes: [{ n: 1, summary: "加上邀請句" }] }] };
+  expect(RewriteOutputSchema.safeParse(raw).success).toBe(false);
+  const parsed = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(raw));
+  expect(parsed.success).toBe(true);
+  if (parsed.success) expect(parsed.data.notes).toEqual([{ n: 1, summary: "加上邀請句" }]);
+});
+
+describe("one after another, on a section laid out from the draft", () => {
+  // The real request of 2026-11-29: "作品" + six pictures, laid out from the draft as a grid of three.
+  // Asked for "兩張一排，依序淡入", the AI's stagger on the grid used to make the whole answer refused.
+  it("keeps the new columns and turns the stagger into fade-ins with growing delays", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fixture = JSON.parse(readFileSync(new URL("../tests/fixtures/rewrite-draft-group-20261129.json", import.meta.url), "utf8"));
+    const page = PageSchema.parse(fixture.page);
+    const section = sectionOf(page, fixture.note.nodeId)!;
+    const site = compactSite(page);
+    const input = structuredClone(site.sections.find((c) => c.ref === site.refOf(section.id))!);
+    const walk = (n: CompactNode) => { if (n.type === "grid") { n.columns = 2; n.motions = ["stagger-reveal"]; } n.children?.forEach(walk); };
+    walk(input);
+    const out = fromCompact(page, section.id, input);
+    const grids: PageNode[] = [];
+    (function find(n: PageNode) { if (n.type === "grid") grids.push(n); n.children?.forEach(find); })(out);
+    expect(grids[0].columns).toBe(2);
+    expect(grids[0].effects.map((e) => e.presetId)).not.toContain("stagger-reveal");
+    const delays = grids[0].children!.map((c) => (c.effects.find((e) => e.presetId === "fade-in")?.validatedControls as { delayMs?: number } | undefined)?.delayMs);
+    expect(delays).toEqual([0, 100, 200, 300, 400, 500]);
+  });
+});
+
+it("lifts a summary the model wrote among a section's children (real answer, 2026-11-29)", async () => {
+  const { normalizeRewriteAnswer, RewriteOutputSchema } = await import("./sectionRewrite");
+  // The log said: sections.0.node.children.1 has keys n, summary and no type.
+  const raw = { sections: [{ ref: "e6", node: { type: "section", children: [{ ref: "e7", type: "container", children: [] }, { n: 1, summary: "改為兩欄，依序淡入" }] } }], notes: [] };
+  expect(RewriteOutputSchema.safeParse(raw).success).toBe(false);
+  const parsed = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(raw));
+  expect(parsed.success).toBe(true);
+  if (!parsed.success) return;
+  expect(parsed.data.notes).toEqual([{ n: 1, summary: "改為兩欄，依序淡入" }]);
+  expect(parsed.data.sections[0].node.children).toHaveLength(1);
+});
+
+describe("an element added beside the section's container (real answer, 2026-11-29)", () => {
+  it("goes inside the container, after the gallery, so the gallery keeps its width", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { intoContainer } = await import("./sectionRewrite");
+    const fixture = JSON.parse(readFileSync(new URL("../tests/fixtures/rewrite-region-20261129.json", import.meta.url), "utf8"));
+    const after = structuredClone(fixture.answer.sections[0]) as PageNode;
+    expect(after.children!.map((c) => c.type)).toEqual(["container", "paragraph"]);
+    intoContainer(after);
+    expect(after.children!.map((c) => c.type)).toEqual(["container"]);
+    expect(after.children![0].children!.map((c) => c.type)).toEqual(["stack", "grid", "paragraph"]);
+  });
+});

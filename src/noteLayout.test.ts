@@ -24,3 +24,11 @@ describe("notes that ask for an arrangement", () => {
     expect(pinLayout(gallery(), { columns: 5 })).toEqual({ issue: "一排最多放 3 個，沒辦法排成 5 個" });
   });
 });
+
+describe("the number next to the arrangement word (real note, 2026-11-29)", () => {
+  it("reads 「六張作品改成兩張一排」 as two in a row", () => {
+    expect(layoutAsk("六張作品改成兩張一排，圖放大，捲動時依序淡入")).toEqual({ columns: 2 });
+    expect(layoutAsk("作品一排三張")).toEqual({ columns: 3 });
+    expect(layoutAsk("三張並排")).toEqual({ columns: 3 });
+  });
+});

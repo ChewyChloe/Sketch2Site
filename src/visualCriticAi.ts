@@ -85,7 +85,7 @@ const adviceLimit: Record<(typeof adviceKinds)[number], string> = {
 export const issueTitle: Record<(typeof criticIssues)[number], string> = {
   crowded: "太擠", "too-sparse": "太空", "line-too-long": "一行太長", "flat-rhythm": "段落節奏太平",
   "weak-contrast": "對比不夠", misaligned: "沒有對齊", "weak-focus": "第一眼沒有重點", "action-hidden": "行動按鈕不明顯",
-  "weak-brand": "品牌個性不足", "generic-ai-look": "像制式 AI 網站", "photo-texture-lost": "照片質感被破壞", "type-quality": "中文排版不夠精緻", "reference-drift": "偏離選定的參考",
+  "weak-brand": "品牌個性不足", "generic-ai-look": "像制式 AI 網站", "photo-texture-lost": "照片質感被破壞", "type-quality": "中文排版不夠精緻", "reference-drift": "和選定的風格不一致",
 };
 
 // Spacing the critic may set, in pixels (desktop; the phone scales it).
@@ -133,6 +133,9 @@ function designFixPatch(page: PageSpec, f: NonNullable<CriticAnswer["designFixes
   }
   const allowed = pageKinds[f.kind] as readonly string[];
   if (!allowed.includes(f.value)) return null;
+  // The author asked to keep the draft's composition: arrangements of the hero, gallery or
+  // features are not the critic's to change (on a kept layout they also crop pictures on phones).
+  if ((page.layoutFreedom === "keep" || page.layoutFreedom === "exact") && (f.kind === "hero" || f.kind === "gallery" || f.kind === "features")) return null;
   const payload = paramPayload(f.kind, f.value);
   if ((payload.art || payload.detail) && !page.artDirection) return null;
   const probe: FixProbe = f.kind === "photo" ? { kind: "photo", treatment: f.value } : f.kind === "typeSystem" ? { kind: "font", serif: f.value === "editorial-serif" } : { kind: "root", attr: rootAttr[f.kind]!, value: f.value };

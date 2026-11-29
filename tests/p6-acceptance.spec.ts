@@ -130,14 +130,14 @@ test("P6: empty draft → three pages → AI edits → site editing → preview 
   const cards = frame.locator(".role-features .page-card");
   await expect(cards.first()).toBeVisible();
   const nCards = await cards.count();
-  await cards.first().click();
+  await cards.first().click({ position: { x: 6, y: 6 } }); // the card itself, not the words inside it
   const bar = page.getByRole("toolbar", { name: "直接修改這個元件" });
   await bar.getByRole("button", { name: "複製", exact: true }).click();
   await expect(cards).toHaveCount(nCards + 1);
   await bar.getByRole("button", { name: "新增", exact: true }).click();
   await page.getByRole("menuitem", { name: "標題" }).click();
   await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
-  await cards.first().click();
+  await cards.first().click({ position: { x: 6, y: 6 } });
   await openPanel(page, "屬性");
   const spacing = page.locator(".section-spacing");
   await spacing.locator("summary").click();

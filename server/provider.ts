@@ -16,7 +16,7 @@ import { critiqueScreenshot } from "./criticProvider";
 import { analyseInspiration as analyseInspirationCall, searchInspiration as searchInspirationCall } from "./inspirationProvider";
 export type Intent = ReturnType<typeof prepareIntent>;
 /** What the model reads for AI notes: the whole site in compact form, the target sections and the notes. */
-export type RewriteInput = { site: unknown[]; pictures: string[]; links: string[]; targets: string[]; notes: { n: number; element: string; note: string }[]; audience?: string; purpose?: string; mood?: string };
+export type RewriteInput = { site: unknown[]; pictures: string[]; links: string[]; targets: string[]; notes: { n: number; element: string; note: string }[]; audience?: string; purpose?: string; mood?: string; brand?: { primary?: string; secondary?: string; accent?: string; neutral?: string; headingFont?: string; bodyFont?: string } };
 export type ProviderUsage = {
   inputTokens: number;
   outputTokens: number;
@@ -109,6 +109,8 @@ Rules:
 - A form, a video and an animated character can be kept or moved but not created.
 - A section with locked lists what the owner locked: text (keep every word and add none), assets (keep every picture and media in place and add none), motion (preserve all chosen effects), layout (keep the structure, order, styles and settings). Change only what is not locked; trusted code refuses any answer that touches a locked part.
 - Change nothing the notes do not ask for. If a note cannot be done, leave that section as it is and say so in its summary.
+- brand (if given) holds the owner's colours and fonts: when a note asks for the brand colour (品牌色, 品牌的綠色, 品牌的咖啡色 ...) or font, use those exact values.
+- Size, colour, weight or font of words go in that element's text (e.g. "text":{"size":56,"color":"#2f5d50"}), never in style. Describe in summary only what your answer really changes; never claim a change you did not make.
 - If a note is too unclear to act on (it does not say what to change, e.g. "make it nicer"), do not guess: leave its section as it is and add to that note "question" (one short Traditional Chinese question, at most 30 characters) and "options" (2-4 short, concrete Traditional Chinese choices, at most 12 characters each, each one a note the owner could send as is).`;
 export const referenceRules = `You are a design critic. The images (one to five) are references the website owner likes. Study them only to understand WHY they look good; with several images, describe what they have in common, and answer ONLY with the supplied JSON schema choices:
 principles (the 2-5 design techniques that most make it work, from this list only: color-field = one colour fills the frame; fine-lines = thin lines divide the space into a rhythm; diagonal-lines = slanted lines lead the eye and add speed; negative-space = lots of empty space; small-subject = the subject is small in a large calm space; big-type = huge type is the main image; restrained-brand = the logo or name is small and quiet; soft-gradient = colours blur softly like mist; paper-grain = a tactile paper or film grain; high-contrast = strong light and dark; serif-display = elegant serif titles; numbered-rhythm = repeated numbers or elements build a rhythm; full-bleed-photo = a photo fills the width),

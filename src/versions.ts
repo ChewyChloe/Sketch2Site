@@ -10,7 +10,7 @@ import { PageSchema, type PageSpec } from "./pageSpec";
 export const maxVersions = 40;
 export const versionKinds = ["generate", "notes", "export", "manual", "restore"] as const;
 export type VersionKind = (typeof versionKinds)[number];
-export const versionKindLabels: Record<VersionKind, string> = { generate: "AI 生成", notes: "AI 修改", export: "匯出", manual: "手動存檔", restore: "還原" };
+export const versionKindLabels: Record<VersionKind, string> = { generate: "生成", notes: "AI 修改", export: "匯出", manual: "手動存檔", restore: "還原" };
 
 const VersionSchema = z
   .object({

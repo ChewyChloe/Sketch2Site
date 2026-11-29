@@ -164,13 +164,14 @@
     max-width: none !important;
   }
 
-  /* Image first: the photograph opens the page edge to edge, the words follow it. */
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container { display: flex !important; flex-direction: column !important; padding-top: 0 !important; }
+  /* Image first: the photograph opens the page edge to edge, the words follow it. A hero without a
+     photograph keeps its top space, or its heading would touch the navigation. */
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]):has(.page-image) > .page-container { display: flex !important; flex-direction: column !important; padding-top: 0 !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container > :has(.page-image),
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) > .page-container > .page-image:not(:has(.page-frame)) { order: -1 !important; margin-inline: calc(-1 * clamp(20px, 3.2cqi, 56px)) !important; margin-bottom: 28px !important; width: auto !important; max-width: none !important; align-self: stretch !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) { padding: 0 !important; outline: 0 !important; background: none !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) .page-section { padding-top: 0 !important; }
-  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]) { padding-top: 0 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]):has(.page-image) .page-section { padding-top: 0 !important; }
+  .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile="image-first"] .role-hero:not([data-locked]):has(.page-image) { padding-top: 0 !important; }
 
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { width: 100% !important; max-width: none !important; }
   .rendered-page.rendered-page.rendered-page.rendered-page[data-ad-mobile] .role-hero:not([data-locked]) > .page-container > .page-stack:first-child { inline-size: auto !important; max-width: none !important; }

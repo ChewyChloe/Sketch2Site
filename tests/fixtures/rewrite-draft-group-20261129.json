@@ -1,0 +1,783 @@
+{
+ "note": {
+  "n": 1,
+  "nodeId": "3e820dab-761b-49dc-9d63-e293404338f3",
+  "note": "六張作品改成兩張一排，圖放大，捲動時依序淡入"
+ },
+ "page": {
+  "schemaVersion": 2,
+  "metadata": {
+   "title": "林小晴作品集",
+   "language": "zh-Hant"
+  },
+  "sections": [
+   {
+    "id": "41e08560-38f7-4cf1-bd42-34d2a4278663",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "plain",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "hero",
+    "children": [
+     {
+      "id": "0d3c7848-df37-419c-8147-a4275dc95ebd",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "241a065f-2477-4e36-84f1-531646b4d82e",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "4c7b9c6b-b44d-4119-8d6b-46df6a72a097",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "heading",
+          "content": "林小晴，做介面與展覽設計。",
+          "level": 1
+         },
+         {
+          "id": "4764b041-c8ee-4da8-85a1-a2a49e307e41",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "這裡整理了六個我自己最喜歡的專案。"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "9af47157-db89-4dea-88d0-3f4f494d1d1e",
+    "style": {
+     "gap": "large",
+     "padding": "large",
+     "align": "start",
+     "tone": "soft",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "section",
+    "role": "gallery",
+    "sectionLayout": {
+     "arrangement": {
+      "mode": "grid",
+      "columns": 3,
+      "gap": "large",
+      "mobile": "stack"
+     },
+     "fullBleed": false,
+     "source": "draft"
+    },
+    "children": [
+     {
+      "id": "bd089513-4fad-4d23-b0e5-36fa0b01822d",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "container",
+      "children": [
+       {
+        "id": "31588a58-a386-402c-b60d-4c5adbc83a4a",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "stack",
+        "children": [
+         {
+          "id": "3e820dab-761b-49dc-9d63-e293404338f3",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "heading",
+          "content": "作品",
+          "level": 2
+         }
+        ]
+       },
+       {
+        "id": "3316b14b-f4f4-49ed-ab5d-6b12cdb58cd4",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "grid",
+        "columns": 3,
+        "children": [
+         {
+          "id": "ab6ead40-54c5-4122-9f07-9f7dc701c100",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/course-dashboard.jpg",
+          "alt": "班級數據儀表板"
+         },
+         {
+          "id": "ba9468bb-066f-4a96-8ab6-c70cae8bb5c3",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/course-data.jpg",
+          "alt": "資料視覺化練習"
+         },
+         {
+          "id": "0b905b82-2370-483a-a55a-3a2f6ddcd476",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/course-result.jpg",
+          "alt": "成果發表頁"
+         },
+         {
+          "id": "ab9702f8-9a19-4c97-af75-9aedeee7b132",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/course-slide.jpg",
+          "alt": "課程簡報系統"
+         },
+         {
+          "id": "6e5adfba-ffcf-4cf4-899a-a9979a394082",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/club-exhibit.jpg",
+          "alt": "社團攝影展"
+         },
+         {
+          "id": "cdf1bda7-0e34-43f9-bdd6-8a3f9bc18da6",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "image",
+          "src": "/assets/samples/club-shadow.jpg",
+          "alt": "光影海報"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "home": {
+   "id": "1b0309f1-96f9-428f-8233-cf183a9b9914",
+   "title": "首頁"
+  },
+  "subpages": [
+   {
+    "id": "e46d4fc0-8ab5-42d0-975b-de2bcbdcbb63",
+    "title": "作品細節",
+    "sections": [
+     {
+      "id": "c573a80c-b35e-4b8c-919b-e663e36bcdd8",
+      "style": {
+       "gap": "large",
+       "padding": "large",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "section",
+      "role": "hero",
+      "children": [
+       {
+        "id": "66a59f1d-2073-4d31-85a2-80f2680bd274",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "container",
+        "children": [
+         {
+          "id": "f25a1016-93a5-4384-b6e6-82171b708897",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "stack",
+          "children": [
+           {
+            "id": "d8849854-fd7a-4deb-8c31-61e404983d14",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "heading",
+            "content": "作品細節",
+            "level": 1
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "3ae5fa4e-16ab-4d11-9b65-a532cb71fc38",
+      "style": {
+       "gap": "large",
+       "padding": "large",
+       "align": "start",
+       "tone": "soft",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "section",
+      "role": "content",
+      "sectionLayout": {
+       "arrangement": {
+        "mode": "split",
+        "ratio": "equal",
+        "gap": "large"
+       },
+       "fullBleed": false,
+       "source": "draft"
+      },
+      "children": [
+       {
+        "id": "c6d7a172-f9f7-411d-a1f5-5680c89307b5",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "container",
+        "children": [
+         {
+          "id": "62ac7512-4b40-4677-a154-2427cdaea550",
+          "style": {
+           "gap": "large",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "grid",
+          "columns": 2,
+          "children": [
+           {
+            "id": "da34be70-4c8c-45d1-b7d3-7dfa75396594",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "be88878b-8c87-49fd-9e57-eafd7a71959a",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "image",
+              "src": "/assets/samples/course-dashboard.jpg",
+              "alt": "班級數據儀表板"
+             }
+            ]
+           },
+           {
+            "id": "17062152-b718-4064-b096-700c9ac662e4",
+            "style": {
+             "gap": "large",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "87b051b0-2e12-44dc-9d78-9aac135898d4",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "stack",
+              "children": [
+               {
+                "id": "62505b42-3f5f-40c3-9d30-2030b68c365a",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "heading",
+                "content": "班級數據儀表板",
+                "level": 2
+               },
+               {
+                "id": "9d0d03bd-7508-4408-9bff-f84a72dc4d5d",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "paragraph",
+                "content": "把老師每週要看的出缺席與作業，整理成一頁看得懂的畫面。"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "02616a9a-d16b-4116-b27e-caf8214358fb",
+      "style": {
+       "gap": "large",
+       "padding": "large",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "section",
+      "role": "content",
+      "sectionLayout": {
+       "arrangement": {
+        "mode": "split",
+        "ratio": "equal",
+        "gap": "large"
+       },
+       "fullBleed": false,
+       "source": "draft"
+      },
+      "children": [
+       {
+        "id": "8fb0a7c5-f5a9-4322-bc2a-dddc839033ab",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "container",
+        "children": [
+         {
+          "id": "64a85e78-e6f5-4a63-9054-1cdd21dc9734",
+          "style": {
+           "gap": "large",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "grid",
+          "columns": 2,
+          "children": [
+           {
+            "id": "4dbe6ea7-b012-40b2-8197-4c7a029dfbfa",
+            "style": {
+             "gap": "large",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "b9230e4b-92a3-434a-a98e-7dbb3c466acf",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "stack",
+              "children": [
+               {
+                "id": "e2d0d319-451f-4a88-905b-60d31c2e2636",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "heading",
+                "content": "社團攝影展",
+                "level": 2
+               },
+               {
+                "id": "51378ec7-ab6a-441c-abef-f23053a79ef9",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "paragraph",
+                "content": "展場動線、牆面編排與說明牌，一起設計。"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "id": "f0d70cb3-6d47-4e53-8d2f-7447f0dc8875",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "973173ea-ff1f-45b4-b207-5831a77aba22",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "image",
+              "src": "/assets/samples/club-exhibit.jpg",
+              "alt": "社團攝影展"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "e38f889a-bdc4-4f25-b933-9d5717268273",
+      "style": {
+       "gap": "large",
+       "padding": "large",
+       "align": "start",
+       "tone": "soft",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "section",
+      "role": "content",
+      "sectionLayout": {
+       "arrangement": {
+        "mode": "split",
+        "ratio": "equal",
+        "gap": "large"
+       },
+       "fullBleed": false,
+       "source": "draft"
+      },
+      "children": [
+       {
+        "id": "77fcad17-7480-40b9-bd9e-da113a93adc2",
+        "style": {
+         "gap": "large",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "container",
+        "children": [
+         {
+          "id": "5464bf8b-2fb4-46cb-8a67-21556300bd3e",
+          "style": {
+           "gap": "large",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "grid",
+          "columns": 2,
+          "children": [
+           {
+            "id": "f07ff7e4-2773-4a3b-aaa4-861e522f6045",
+            "style": {
+             "gap": "medium",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "7abcae78-5789-464b-9f4c-5cea8220b5c7",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "image",
+              "src": "/assets/samples/course-slide.jpg",
+              "alt": "課程簡報系統"
+             }
+            ]
+           },
+           {
+            "id": "5be1da63-8fdc-426f-b756-a8c2f8c18f75",
+            "style": {
+             "gap": "large",
+             "padding": "none",
+             "align": "start",
+             "tone": "plain",
+             "width": "full"
+            },
+            "effects": [],
+            "type": "stack",
+            "children": [
+             {
+              "id": "bf1322cc-e236-44e4-8b14-03f75eaeae02",
+              "style": {
+               "gap": "medium",
+               "padding": "none",
+               "align": "start",
+               "tone": "plain",
+               "width": "full"
+              },
+              "effects": [],
+              "type": "stack",
+              "children": [
+               {
+                "id": "4464665c-c447-4a9c-a6ca-bd7074ff72c2",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "heading",
+                "content": "課程簡報系統",
+                "level": 2
+               },
+               {
+                "id": "fcdc8a70-a68b-4579-9f80-7676785fcb02",
+                "style": {
+                 "gap": "medium",
+                 "padding": "none",
+                 "align": "start",
+                 "tone": "plain",
+                 "width": "full"
+                },
+                "effects": [],
+                "type": "paragraph",
+                "content": "一套給老師用的簡報版型，字級與顏色固定，換內容就好。"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "typography": "sans",
+  "styles": "neutral",
+  "theme": "midnight",
+  "art": {
+   "principles": [
+    "full-bleed-photo",
+    "negative-space",
+    "restrained-brand"
+   ]
+  },
+  "layoutFreedom": "keep",
+  "brand": {
+   "colors": [
+    "#111111",
+    "#ffffff",
+    "#e4572e",
+    "#3a3a3a"
+   ],
+   "primary": "#111111",
+   "secondary": "#f4f4f2",
+   "accent": "#e4572e",
+   "neutral": "#3a3a3a",
+   "headingFont": "sans",
+   "bodyFont": "sans",
+   "headingFontLatin": "geometric",
+   "bodyFontLatin": "sans",
+   "radius": "none"
+  },
+  "chrome": {
+   "nav": true,
+   "footer": true
+  },
+  "responsive": {
+   "mobileColumns": 1,
+   "desktopColumns": 3
+  }
+ },
+ "answer": {
+  "requestId": "53eb655e-8ca1-4aba-80d2-5d5ddee10c78",
+  "sections": [],
+  "notes": [
+   {
+    "n": 1,
+    "summary": "改為每排兩張，作品依序淡入"
+   }
+  ],
+  "usage": {
+   "inputTokens": 3105,
+   "outputTokens": 607,
+   "cachedInputTokens": 0,
+   "reasoningTokens": 88,
+   "estimatedCostUsd": 0.000614,
+   "latencyMs": 5046
+  }
+ }
+}

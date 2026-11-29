@@ -165,6 +165,14 @@ function SiteForm({ node }: { node: PageNode }) {
  * A photo inside a frame shape, with crop (focus + zoom), flip and adjustments.
  * Shared by the editor canvas, the site and exported projects.
  */
+// A heading's closing punctuation stays with the character before it: with keep-all and
+// overflow-wrap, Chrome can otherwise leave a lone 「。」 on the last line (2026-11-29 acceptance).
+function gluePunctuation(text?: string) {
+  const m = text?.match(/^([\s\S]*?)(\S[。，、！？；：」』）》〉…．.,!?]+)$/u);
+  if (!m || !m[1]) return text;
+  return <>{m[1]}<span style={{ whiteSpace: "nowrap" }}>{m[2]}</span></>;
+}
+
 export function FrameBox({ look, children, className = "", ratio }: { look?: ImageLook; children: ReactNode; className?: string; ratio?: number }) {
   if (!look) return <>{children}</>;
   const r = ratio ?? (look.frame ? frameRatios[look.frame] : undefined);
@@ -606,7 +614,7 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
     >
       {node.type==="form"?<SiteForm node={node}/>:node.type==="media"&&node.media?<MediaView media={node.media} carouselEffect={node.effects.find(e => e.presetId === "feature-deck" || e.presetId === "orbit-exhibit")} caption={node.content??""} resolve={(r)=>motionUrls[r]||import.meta.env.BASE_URL+r.slice(1)}/>:sequence?<FrameSequence effect={sequence} original={node.src!} alt={node.alt!} urls={motionUrls}/>:node.type === "image" ? (
         node.look?.depth ? <Depth3D mode={node.look.depth}><FrameBox look={node.look}><SafeImage key={node.src} node={node} /></FrameBox></Depth3D> : <FrameBox look={node.look}><SafeImage key={node.src} node={node} /></FrameBox>
-      ) : cinematicText ? <CinematicText effect={cinematicText} text={node.content!}/>:story?<StoryGroup effect={story} demo={motionPreview} media={storyMedia?.length === node.children?.length ? storyMedia : undefined}>{children}</StoryGroup>:shuffle?<CardShuffle effect={shuffle}>{children}</CardShuffle>:advancedText ? <AdvancedText text={node.content!} effect={advancedText}/> : disclosure?.validatedControls.presentation === "tabs" ? <TabbedPanels effect={disclosure} labels={node.children?.map(tabPanelName) ?? []}>{children}</TabbedPanels> : disclosure ? <DisclosurePanel effect={disclosure}>{children}</DisclosurePanel> : assembly ? <LetterAssembly effect={assembly} text={node.content!}/> : accent ? <AccentStroke effect={accent} text={node.content!}/> : physics ? <>{children}<PhysicsTags effect={physics}/></> : fold ? <FoldReveal effect={fold}>{children}</FoldReveal> : flip ? <FlipCard effect={flip}>{children}</FlipCard> : count ? <CountUp effect={count} original={node.content!}/> : curve ? <CurvedText effect={curve} text={node.content!}/> : node.children ? children : node.text?.highlight ? <span className="text-mark">{node.content}</span> : node.type === "paragraph" && cardLineKind(node.content) === "tags" ? node.content!.trim().split(/\s+/).map((t, i) => <span key={i} className="line-tag">{t.replace(/^#/, "")}</span>) : node.content}
+      ) : cinematicText ? <CinematicText effect={cinematicText} text={node.content!}/>:story?<StoryGroup effect={story} demo={motionPreview} media={storyMedia?.length === node.children?.length ? storyMedia : undefined}>{children}</StoryGroup>:shuffle?<CardShuffle effect={shuffle}>{children}</CardShuffle>:advancedText ? <AdvancedText text={node.content!} effect={advancedText}/> : disclosure?.validatedControls.presentation === "tabs" ? <TabbedPanels effect={disclosure} labels={node.children?.map(tabPanelName) ?? []}>{children}</TabbedPanels> : disclosure ? <DisclosurePanel effect={disclosure}>{children}</DisclosurePanel> : assembly ? <LetterAssembly effect={assembly} text={node.content!}/> : accent ? <AccentStroke effect={accent} text={node.content!}/> : physics ? <>{children}<PhysicsTags effect={physics}/></> : fold ? <FoldReveal effect={fold}>{children}</FoldReveal> : flip ? <FlipCard effect={flip}>{children}</FlipCard> : count ? <CountUp effect={count} original={node.content!}/> : curve ? <CurvedText effect={curve} text={node.content!}/> : node.children ? children : node.text?.highlight ? <span className="text-mark">{node.content}</span> : node.type === "paragraph" && cardLineKind(node.content) === "tags" ? node.content!.trim().split(/\s+/).map((t, i) => <span key={i} className="line-tag">{t.replace(/^#/, "")}</span>) : node.type === "heading" ? gluePunctuation(node.content) : node.content}
     </Tag>
   );
 });
@@ -966,7 +974,7 @@ export function PageRuntime({
           style={
             {
               "--desktop-columns": page.responsive.desktopColumns,
-              ...brandCss(page.brand),
+              ...brandCss(page.brand, page.theme),
             } as CSSProperties
           }
           onClick={(e) => {

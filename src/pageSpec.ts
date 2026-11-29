@@ -425,12 +425,15 @@ export function smartPalette(primary: string) {
 }
 const fontWith = (latin: LatinFontId | undefined, cjk: string) => (latin ? `${latinFontStacks[latin]}, ${cjk}` : cjk);
 /** CSS variables a brand sets on the rendered page. */
-export function brandCss(b: Brand | undefined) {
+export function brandCss(b: Brand | undefined, theme?: string) {
   if (!b) return {};
+  // On the dark theme a near-black brand colour would vanish (section numbers, links, buttons):
+  // it is lifted until it reads against the dark page (2026-11-29 acceptance, black brand on 午夜).
+  const accent = b.primary && theme === "midnight" ? fixContrast(b.primary, "#0b0d14", 3) : b.primary;
   const headingCjk = b.headingFont ? fontStacks[b.headingFont] : "var(--heading-font, inherit)";
   const bodyCjk = b.bodyFont ? fontStacks[b.bodyFont] : "var(--font, inherit)";
   return {
-    ...(b.primary ? { "--accent": b.primary, "--pg-accent-ink": inkOn(b.primary), "--accent-soft": `color-mix(in srgb, ${b.primary} 14%, #ffffff)` } : {}),
+    ...(accent ? { "--accent": accent, "--pg-accent-ink": inkOn(accent), "--accent-soft": `color-mix(in srgb, ${accent} 14%, #ffffff)` } : {}),
     // Raw brand colours: light themes tint their page, hero glow, lines and decorations with these.
     ...(b.primary ? { "--brand-p": b.primary, "--brand-s": b.secondary ?? b.primary, "--brand-a": b.accent ?? b.primary } : {}),
     ...(b.secondary ? { "--pg-soft": b.secondary } : {}),

@@ -1,7 +1,8 @@
+import { aspectLabels, changedAspects, keepOutside, sizeTowardAsk, unmet } from "./noteChecks";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { interpretAnnotation } from "./annotate";
 import { GenerationError, generationCodes } from "./generation";
-import { RewriteResponseSchema, sectionOf } from "./sectionRewrite";
+import { intoContainer, RewriteResponseSchema, sectionOf } from "./sectionRewrite";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import { clarifyNote, type Clarify } from "./clarify";
 import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
@@ -15,7 +16,8 @@ import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
 /** What 描述網站 says about the site, so a rewrite fits who it is for. */
 export type NoteBrief = { audience?: string; purpose?: string; mood?: string };
 const short = (v?: string) => (v && v.trim() ? v.trim().slice(0, 20) : undefined);
-export type StagedNote = { key: string; nodeId: string; text: string };
+// selection: words for what else is selected with nodeId (a group), sent to the AI only.
+export type StagedNote = { key: string; nodeId: string; text: string; selection?: string };
 // shared: the AI rewrote this note's section together with an earlier note's (one patch for both).
 // ask: the note does not say what to change; the person picks from concrete choices first.
 // expect: what the drawn page must show after applying for this note to count as done.
@@ -85,6 +87,9 @@ export async function processNotes(
   ask: typeof requestSectionRewrite,
   signal: AbortSignal,
   brief?: NoteBrief,
+  // The size each element is drawn at now (px), when a page is on screen, and the most it can take.
+  drawn?: (id: string) => number | null,
+  fits?: (id: string) => number | null,
 ): Promise<{ outcomes: NoteOutcome[]; aiError?: string }> {
   const outcomes: NoteOutcome[] = notes.map((note, i) => ({ n: i + 1, note, by: "none", summary: "", patches: [], scope: [] }));
   const reads = notes.map((note) => interpretAnnotation(page, note.nodeId, note.text));
@@ -106,17 +111,20 @@ export async function processNotes(
   let aiError: string | undefined;
   if (toAi.length) {
     try {
-      const answer = await ask(page, toAi.map((o) => ({ n: o.n, nodeId: o.note.nodeId, note: o.note.text.slice(0, 300) })), signal, brief);
+      const answer = await ask(page, toAi.map((o) => ({ n: o.n, nodeId: o.note.nodeId, note: (o.note.selection ? `${o.note.text}（選取了這區的${o.note.selection}，一起改）` : o.note.text).slice(0, 300) })), signal, brief);
       for (const o of toAi) {
         const sectionId = sectionOf(page, o.note.nodeId)!.id;
         let section = answer.sections.find((s) => s.id === sectionId);
+        // Elements beside the section's container belong inside it (also checked on the server).
+        if (section) { section = structuredClone(section); intoContainer(section); }
         const reply = answer.notes.find((x) => x.n === o.n), said = reply?.summary;
         if (reply?.question && reply.options?.length) { o.by = "ask"; o.ask = { question: reply.question, options: reply.options }; o.summary = reply.question; continue; }
-        if (!section || JSON.stringify(section) === JSON.stringify(sectionOf(page, sectionId))) { o.summary = said ? "AI：" + said : "AI 沒有改這則，換個說法試試"; continue; }
+        if (!section || JSON.stringify(section) === JSON.stringify(sectionOf(page, sectionId))) { o.summary = said ? `AI 回答「${said}」，但畫面沒有變化。換個說法再試，或用工具列直接調整` : "AI 沒有改這則，換個說法試試"; continue; }
         o.by = "ai";
         o.scope = [sectionId];
         o.summary = said ?? "改好了這一區";
         o.expect = { n: o.n, sectionId };
+        if (drawn) section = sizeTowardAsk(sectionOf(page, sectionId)!, section, o.note.text, drawn, fits);
         // An asked-for arrangement becomes the section's explicit layout (above the theme).
         const asked = layoutAsk(o.note.text);
         if (asked) {
@@ -125,6 +133,17 @@ export async function processNotes(
           if ("issue" in pin) o.summary += `；但排列沒改：${pin.issue}`;
           else { section = pin.section; o.expect.columns = pin.columns; }
         }
+        // A box selection (the same words on several elements of this section): only the
+        // selected elements, and the cards they sit in, may change; the rest stays as it was.
+        const batch = toAi.filter((x) => x.note.text === o.note.text && sectionOf(page, x.note.nodeId)?.id === sectionId);
+        if (batch.length > 1) {
+          const kept = keepOutside(sectionOf(page, sectionId)!, section, batch.map((x) => x.note.nodeId));
+          section = kept.section;
+          if (kept.reverted) o.summary += "；選取範圍外的元件保留原樣";
+        }
+        // Asked for and not changed: said, not claimed (size, colour, motion, arrangement).
+        const missing = unmet(o.note.text, changedAspects(sectionOf(page, sectionId)!, section));
+        if (missing.length) o.summary += `；但${missing.map((a) => aspectLabels[a]).join("、")}沒有改到`;
         const first = toAi.find((x) => sectionOf(page, x.note.nodeId)?.id === sectionId);
         if (first === o) o.patches = [{ operation: "replace-section", targetId: sectionId, payload: { section } }];
         else o.shared = true;
@@ -136,7 +155,9 @@ export async function processNotes(
       for (const o of toAi) {
         const r = reads[o.n - 1];
         if (r.ok && r.patches.length && !needsAi(o.n - 1)) { o.by = "local"; o.patches = r.patches; o.scope = r.scope; o.summary = r.summary.join("、"); }
-        else o.summary = r.ok ? aiError : r.message;
+        // The AI answered but failed: for a note only it could do, that is the reason (not that the
+        // words were unclear). Without AI at all, the local reader's hint stays.
+        else o.summary = r.ok || (needsAi(o.n - 1) && !["NOT_CONFIGURED", "UNAVAILABLE"].includes(code)) ? aiError : r.message;
       }
     }
   }
@@ -227,7 +248,21 @@ export function NoteTray({
     setPhase("working");
     setError("");
     const controller = new AbortController();
-    const out = await processNotes(page, notes, requestSectionRewrite, controller.signal, brief);
+    const out = await processNotes(page, notes, requestSectionRewrite, controller.signal, brief, (id) => {
+      // Sizes are written for a 1440px page and drawn smaller on a narrower one (clamp with cqi),
+      // so the drawn size is turned back into its 1440px equivalent before comparing.
+      const el = document.querySelector<HTMLElement>(`.rendered-page [data-page-id="${CSS.escape(id)}"]`);
+      const px = el ? parseFloat(getComputedStyle(el).fontSize) : NaN;
+      const width = el?.closest(".rendered-page")?.getBoundingClientRect().width ?? 1440;
+      return px > 0 ? px * Math.max(1, 1440 / Math.max(320, width)) : null;
+    }, (id) => {
+      // The largest size (1440px equivalent) at which the element's longest phrase still fits its width.
+      const el = document.querySelector<HTMLElement>(`.rendered-page [data-page-id="${CSS.escape(id)}"]`);
+      if (!el) return null;
+      const longest = Math.max(...(el.textContent ?? "").split(/[，,。、！？；：\s]+/).map((p) => p.length));
+      const width = el.closest(".rendered-page")?.getBoundingClientRect().width ?? 1440;
+      return longest > 0 ? (el.getBoundingClientRect().width / (longest + 1.2)) * Math.max(1, 1440 / Math.max(320, width)) : null;
+    });
     setResult(out);
     setPhase("review");
   };
@@ -261,7 +296,7 @@ export function NoteTray({
                   </span>
                   <span className="note-ask-own">
                     <input aria-label={`第 ${o.n} 則自己寫`} placeholder="或自己寫清楚一點" maxLength={300} value={own[o.note.key] ?? ""} onChange={(e) => setOwn((v) => ({ ...v, [o.note.key]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") answer(o.note.key, own[o.note.key] ?? ""); }} />
-                    <button type="button" disabled={!(own[o.note.key] ?? "").trim()} onClick={() => answer(o.note.key, own[o.note.key] ?? "")}>改好了</button>
+                    <button type="button" disabled={!(own[o.note.key] ?? "").trim()} onClick={() => answer(o.note.key, own[o.note.key] ?? "")}>用這句</button>
                   </span>
                 </span>
               )}

@@ -52,3 +52,39 @@ describe("directions", () => {
     expect(applyRefine(plan, bad).directions).toBeUndefined();
   });
 });
+
+describe("candidate thumbnails (first two sections)", () => {
+  it("stay valid when a button links to a later section or another page", async () => {
+    const { createSiteCandidate } = await import("./siteGeneration");
+    const { PageSchema, allSections } = await import("./pageSpec");
+    const page = structuredClone(createSiteCandidate(starterDrafts()[0]).page);
+    const later = allSections(page)[2];
+    const walk = (n: import("./pageSpec").PageNode) => { if (n.type === "button") n.href = "#" + later.id; n.children?.forEach(walk); };
+    page.sections.slice(0, 2).forEach(walk);
+    expect(PageSchema.safeParse(page).success).toBe(true);
+    const thumb = firstTwo(page);
+    expect(PageSchema.safeParse(thumb).success).toBe(true);
+    expect(JSON.stringify(thumb)).not.toContain("#" + later.id);
+  });
+});
+
+describe("local directions for a kept layout (2026-11-29 acceptance: 「怎麼都長一樣」)", () => {
+  it("keeps the site's current look first and gives the other two different themes", async () => {
+    const { styleDirections } = await import("./directions");
+    const page = { ...club(), theme: "midnight" as const };
+    const ds = styleDirections(page);
+    expect(ds[0].theme).toBe("midnight");
+    expect(new Set(ds.map((d) => d.theme)).size).toBe(3);
+    const light = styleDirections({ ...club(), theme: "classic" as const });
+    expect(light.map((d) => d.theme)).toEqual(["classic", "forest", "midnight"]);
+  });
+});
+
+describe("direction words under a brand font", () => {
+  it("does not promise a serif when the brand sets the heading font", async () => {
+    const { styleDirections } = await import("./directions");
+    const p = club();
+    const ds = styleDirections({ ...p, brand: { colors: [], primary: "#111111", headingFont: "sans" } });
+    expect(ds.map((d) => d.name + d.why).join()).not.toMatch(/襯線/);
+  });
+});

@@ -53,3 +53,24 @@ describe("export fonts", () => {
     await expect(exportDisplayFonts(async () => new Uint8Array([60, 104, 116, 109]), urls)).rejects.toThrow("字型檔格式無效");
   });
 });
+
+describe("明體 (Noto Serif TC)", () => {
+  const serif = family("noto-serif-tc", "src/notoSerifFonts.css", "Noto Serif TC");
+  it("is self-hosted with its licence, and exported only in the pieces the text needs", async () => {
+    expect(parseFaces(serif.css, /url\(\.\/assets\/fonts\/noto-serif-tc\/(noto-serif-tc-\d{3}\.woff2)\)/)).toHaveLength(108);
+    expect(serif.licence).toContain("SIL Open Font License");
+    const woff2 = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 1]);
+    const files = await exportFontFiles("山腰上，慢慢喝一杯手沖", async () => woff2, [noto, serif]);
+    const pieces = files.filter((f) => f.path.startsWith("src/fonts/noto-serif-tc/") && f.path.endsWith(".woff2"));
+    expect(pieces.length).toBeGreaterThan(0);
+    expect(pieces.length).toBeLessThan(12);
+    expect(files.find((f) => f.path === "src/fonts.css")!.content).toContain("font-family: 'Noto Serif TC'");
+  });
+  it("is used when the brand, the art direction or the theme asks for it", async () => {
+    const { usesSerif } = await import("./exportFonts");
+    expect(usesSerif({ brand: { headingFont: "serif" } })).toBe(true);
+    expect(usesSerif({ artDirection: { typeSystem: "editorial-serif" } })).toBe(true);
+    expect(usesSerif({ theme: "forest" })).toBe(true);
+    expect(usesSerif({ theme: "classic", brand: { headingFont: "sans" } })).toBe(false);
+  });
+});

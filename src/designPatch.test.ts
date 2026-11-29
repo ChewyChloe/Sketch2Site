@@ -81,3 +81,18 @@ describe("semantic design patches", () => {
     expect(r.patches).toHaveLength(2);
   });
 });
+
+describe("critic fixes on a kept layout (real answer, 2026-11-29)", () => {
+  it("does not offer gallery, hero or feature arrangements when the author keeps the draft's composition", () => {
+    const page = { ...cafe(), layoutFreedom: "keep" as const };
+    const r = criticResultFrom(page, answer({
+      designFixes: [
+        { issue: "weak-brand", kind: "gallery", targetId: page.sections[0].id, value: "lead", why: "先突出代表作" },
+        { issue: "photo-texture-lost", kind: "photo", targetId: page.sections[0].id, value: "natural", why: "保留照片原色" },
+      ],
+    } as never));
+    const byKind = Object.fromEntries(r.findings.map((f) => [f.id.split(":")[2], f]));
+    expect(byKind.gallery.fixed).toBe(false);
+    expect(byKind.photo.patches?.length).toBeGreaterThan(0);
+  });
+});

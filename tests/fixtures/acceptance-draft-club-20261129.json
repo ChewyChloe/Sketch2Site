@@ -1,0 +1,257 @@
+{
+ "schemaVersion": 1,
+ "constraints": [],
+ "nodes": [
+  {
+   "id": "4883f97b-8e2c-4945-87ee-ba3500e80ea2",
+   "type": "heading",
+   "x": 80,
+   "y": 80,
+   "width": 620,
+   "height": 130,
+   "content": "攝影社 2027 春季招生",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 45,
+   "groupId": "481c32ed-f247-4086-b196-d1a3850bcfa0"
+  },
+  {
+   "id": "86d626c9-38ee-47f6-85d4-68cdb7061c19",
+   "type": "text",
+   "x": 80,
+   "y": 230,
+   "width": 560,
+   "height": 90,
+   "content": "不用有相機，手機也能拍。每週三晚上社課。",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 46,
+   "groupId": "481c32ed-f247-4086-b196-d1a3850bcfa0"
+  },
+  {
+   "id": "cf611e45-f72b-410e-a892-a694b148676a",
+   "type": "button",
+   "x": 80,
+   "y": 340,
+   "width": 200,
+   "height": 60,
+   "content": "我要報名",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 47,
+   "href": "#3af271d8-6efb-452d-9078-832b7d95c7d2",
+   "groupId": "481c32ed-f247-4086-b196-d1a3850bcfa0"
+  },
+  {
+   "id": "8a18fc27-1949-4eb7-9281-34ad53b469a0",
+   "type": "image",
+   "x": 760,
+   "y": 80,
+   "width": 600,
+   "height": 400,
+   "content": "社課的相機",
+   "effects": [],
+   "parentId": null,
+   "assetId": "/assets/samples/club-camera.jpg",
+   "zIndex": 48,
+   "groupId": "481c32ed-f247-4086-b196-d1a3850bcfa0"
+  },
+  {
+   "id": "fb4bbc83-ff04-49bb-a338-77faa18fc2bb",
+   "type": "heading",
+   "x": 80,
+   "y": 560,
+   "width": 600,
+   "height": 80,
+   "content": "上學期的作品",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 49,
+   "groupId": "f0d9b3c5-25c2-4eb0-a805-7d37e8d83bea"
+  },
+  {
+   "id": "7e1a6d50-dc32-45e4-8dfa-799ef76b3498",
+   "type": "image",
+   "x": 80,
+   "y": 660,
+   "width": 760,
+   "height": 430,
+   "content": "期末攝影展",
+   "effects": [],
+   "parentId": null,
+   "assetId": "/assets/samples/club-exhibit.jpg",
+   "zIndex": 50,
+   "look": {
+    "frame": "rounded"
+   },
+   "groupId": "f0d9b3c5-25c2-4eb0-a805-7d37e8d83bea"
+  },
+  {
+   "id": "2ca21a46-f579-4c6f-8d6a-1d911cc202dc",
+   "type": "image",
+   "x": 880,
+   "y": 660,
+   "width": 480,
+   "height": 205,
+   "content": "光與影",
+   "effects": [],
+   "parentId": null,
+   "assetId": "/assets/samples/club-shadow.jpg",
+   "zIndex": 51,
+   "look": {
+    "frame": "rounded"
+   },
+   "groupId": "f0d9b3c5-25c2-4eb0-a805-7d37e8d83bea"
+  },
+  {
+   "id": "22363677-56d8-4ad2-88a4-b45d8e1048f1",
+   "type": "image",
+   "x": 880,
+   "y": 885,
+   "width": 480,
+   "height": 205,
+   "content": "相機",
+   "effects": [],
+   "parentId": null,
+   "assetId": "/assets/samples/camera.jpg",
+   "zIndex": 52,
+   "look": {
+    "frame": "rounded"
+   },
+   "groupId": "f0d9b3c5-25c2-4eb0-a805-7d37e8d83bea"
+  },
+  {
+   "id": "16d46a2d-475f-455c-8f85-f14d03dd58fc",
+   "type": "heading",
+   "x": 80,
+   "y": 1160,
+   "width": 600,
+   "height": 80,
+   "content": "常見問題",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 53,
+   "groupId": "d2e4fccd-72b1-486c-b197-d2f1e7bb92f1"
+  },
+  {
+   "id": "d66746ff-e3af-447a-9a11-7f3048775ce7",
+   "type": "card",
+   "x": 80,
+   "y": 1260,
+   "width": 600,
+   "height": 150,
+   "content": "要自備相機嗎？\n不用，手機就可以。",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 54,
+   "groupId": "d2e4fccd-72b1-486c-b197-d2f1e7bb92f1"
+  },
+  {
+   "id": "777c0e46-afb8-4bf1-9060-359e35fdb257",
+   "type": "card",
+   "x": 740,
+   "y": 1260,
+   "width": 600,
+   "height": 150,
+   "content": "社費多少？\n寫一件具體的事，例如時間、地點或價格。",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 55,
+   "groupId": "d2e4fccd-72b1-486c-b197-d2f1e7bb92f1"
+  },
+  {
+   "id": "05e4e7c8-5bd1-4935-b79d-79fb9c9e9712",
+   "type": "heading",
+   "x": 80,
+   "y": 80,
+   "width": 600,
+   "height": 90,
+   "content": "報名",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 56,
+   "groupId": "446d8f6c-3094-4686-b011-3950a0d6ea36",
+   "pageId": "1457d350-872f-4a88-ab92-f4b68875e07b"
+  },
+  {
+   "id": "dd6b7c97-bb13-41f9-a2b0-c6f01f3a6f0b",
+   "type": "text",
+   "x": 80,
+   "y": 190,
+   "width": 600,
+   "height": 90,
+   "content": "填好下面的表單，社長會在一週內回覆你。",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 57,
+   "groupId": "446d8f6c-3094-4686-b011-3950a0d6ea36",
+   "pageId": "1457d350-872f-4a88-ab92-f4b68875e07b"
+  },
+  {
+   "id": "3af271d8-6efb-452d-9078-832b7d95c7d2",
+   "type": "form",
+   "x": 80,
+   "y": 300,
+   "width": 640,
+   "height": 320,
+   "content": "姓名\nEmail\n想拍什麼",
+   "effects": [],
+   "parentId": null,
+   "assetId": null,
+   "zIndex": 44,
+   "href": "https://formspree.io/f/acceptance-test",
+   "groupId": "446d8f6c-3094-4686-b011-3950a0d6ea36",
+   "pageId": "1457d350-872f-4a88-ab92-f4b68875e07b"
+  }
+ ],
+ "metadata": {
+  "name": "攝影社招生",
+  "width": 1440,
+  "height": 1600,
+  "layoutMode": "keep",
+  "pages": [
+   {
+    "id": "f86dbd6c-910e-40b3-9a62-6f78196e9408",
+    "name": "首頁"
+   },
+   {
+    "id": "1457d350-872f-4a88-ab92-f4b68875e07b",
+    "name": "報名"
+   }
+  ],
+  "brand": {
+   "colors": [
+    "#e8743b",
+    "#fff4ec",
+    "#2b6cb0",
+    "#2b2b2b"
+   ],
+   "primary": "#e8743b",
+   "secondary": "#fff4ec",
+   "accent": "#2b6cb0",
+   "neutral": "#2b2b2b",
+   "headingFont": "rounded",
+   "headingFontLatin": "rounded",
+   "bodyFont": "sans",
+   "bodyFontLatin": "sans",
+   "radius": "large"
+  },
+  "brief": {
+   "audience": "新生",
+   "purpose": "報名社團",
+   "mood": "輕鬆、有活力",
+   "focus": "作品與社課",
+   "note": "",
+   "mode": "create"
+  }
+ }
+}

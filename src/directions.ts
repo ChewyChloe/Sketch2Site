@@ -3,7 +3,7 @@ import { assignPlans, ComposeSchema, distinctCompositions, planIds, planText, ty
 import { ArtDirectionSchema } from "./artDirectionSchema";
 import { applyArt } from "./artDirection";
 import { preferredPlans } from "./preferences";
-import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageSpec, type ThemeId } from "./pageSpec";
+import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageNode, type PageSpec, type ThemeId } from "./pageSpec";
 
 // Diverge, then converge (docs/WORKFLOW_STUDY.md): ask a few questions, show three clearly
 // different directions side by side, then three variants of the chosen one. The person picks.
@@ -153,7 +153,15 @@ export function applyDirection(page: PageSpec, d: Direction, v: Variant | undefi
 /** The opening section and the one after it: enough to judge a direction. */
 export function firstTwo(page: PageSpec): PageSpec {
   const { subpages: _s, home: _h, ...rest } = page;
-  return { ...rest, sections: page.sections.slice(0, 2), ...(page.chrome ? { chrome: { ...page.chrome, footer: false } } : {}) };
+  const sections = page.sections.slice(0, 2);
+  // Links into the dropped part (a later section, another page) would make the thumbnail invalid
+  // (找不到連結目標): they point at the top instead. Draft geometry keeps only what is shown.
+  const kept = new Set<string>();
+  const collect = (n: PageNode) => { kept.add(n.id); n.children?.forEach(collect); };
+  sections.forEach(collect);
+  const relink = (n: PageNode): PageNode => ({ ...n, ...(n.href?.startsWith("#") && !kept.has(n.href.slice(1)) ? { href: "#" + sections[0].id } : {}), ...(n.children ? { children: n.children.map(relink) } : {}) });
+  const layout = rest.draftLayout ? { ...rest.draftLayout, items: rest.draftLayout.items.filter((i) => kept.has(i.id)) } : undefined;
+  return { ...rest, ...(layout ? { draftLayout: layout } : {}), sections: sections.map(relink), ...(page.chrome ? { chrome: { ...page.chrome, footer: false } } : {}) };
 }
 
 const lightOf = (theme: ThemeId, concept?: string): Lightness =>
@@ -174,11 +182,22 @@ const keepArts: { name: string; why: string; art: NonNullable<Direction["art"]> 
   { name: "雜誌襯線", why: "襯線大標、寬鬆留白、細線分隔", art: { thesis: "安靜的雜誌感", typeSystem: "editorial-serif", space: "generous", imagery: "framed", signature: "rule-lines", accent: "one-accent", motion: { hero: "fade-in", headings: null, actions: "hover-lift", images: "image-reveal" }, detail: { scale: "editorial", crop: "landscape", photo: "natural", mobile: "image-first", ornament: "hairline", rhythm: "quiet", mark: "none" } } },
   { name: "清楚黑體", why: "緊湊黑體、編號標題、一條色帶", art: { thesis: "直接清楚的資訊", typeSystem: "grotesk", space: "balanced", imagery: "contained", signature: "oversized-numbers", accent: "one-accent", motion: { hero: "slide-up", headings: "accent-stroke", actions: "press-feedback", images: "blur-in" }, detail: { scale: "poster", crop: "square", photo: "warm", mobile: "column", ornament: "numbers", rhythm: "band", mark: "footer-wordmark" } } },
 ];
+/**
+ * Two themes unlike the current one that stay unlike it under any brand colour: warm paper (forest)
+ * and either the dark page or, when the site is already dark, a hero filled with the brand colour (ocean).
+ */
+export function alternativeThemes(current: (typeof pickableThemes)[number]): [(typeof pickableThemes)[number], (typeof pickableThemes)[number]] {
+  if (current === "midnight") return ["forest", "ocean"];
+  return [current === "forest" ? "mono" : "forest", "midnight"];
+}
 export function styleDirections(page: PageSpec): Direction[] {
   const theme = (page.theme && (pickableThemes as readonly string[]).includes(page.theme) ? page.theme : "classic") as (typeof pickableThemes)[number];
   return [
-    { name: "原本的樣子", why: "照你的版面與目前的美術設定", concept: "none", theme, composition: "tidy", plan: null, compose: null },
-    ...keepArts.map((k) => ({ name: k.name, why: k.why, concept: "none" as const, theme, composition: "tidy" as const, plan: null, compose: null, art: k.art })),
+    { name: "原本的樣子", why: "照你的版面與目前的美術設定", concept: "none", theme, composition: "tidy", plan: null, compose: null, ...(page.artDirection ? { art: page.artDirection } : {}) },
+    // Each alternative also takes a different theme from the current one (light, dark, plain white),
+    // or the three thumbnails differ only in headline weight (2026-11-29 acceptance: 「怎麼都長一樣」).
+    // The brand's own heading font wins over the direction's, so the words must not promise another.
+    ...keepArts.map((k, i) => ({ name: page.brand?.headingFont ? k.name.replace("襯線", "留白") : k.name, why: page.brand?.headingFont ? k.why.replace("襯線大標", "品牌字大標").replace("緊湊黑體", "緊湊大標") : k.why, concept: "none" as const, theme: alternativeThemes(theme)[i], composition: "tidy" as const, plan: null, compose: null, art: k.art })),
   ];
 }
 /** Directions for a kept layout: the AI's own (geometry removed) when they still differ, else local ones. */

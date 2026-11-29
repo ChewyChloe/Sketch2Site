@@ -26,7 +26,9 @@ export function verifyProbe(root: HTMLElement, probe: FixProbe, before?: Record<
   switch (probe.kind) {
     case "root": {
       const v = page.getAttribute(probe.attr);
-      return { addressed: v === probe.value, detail: `${probe.attr} = ${v ?? "（無）"}` };
+      const shown = !before || !after || Object.keys(after).some((k) => before[k] !== after[k]);
+      if (v !== probe.value) return { addressed: false, detail: "設定沒有生效" };
+      return shown ? { addressed: true, detail: "畫面上看得出改變" } : { addressed: false, detail: "設定了，但畫面上看不出改變（可能被你保留的草稿排列蓋過）" };
     }
     case "photo": {
       const t = photoTreatment(page);
@@ -35,7 +37,8 @@ export function verifyProbe(root: HTMLElement, probe: FixProbe, before?: Record<
         : probe.treatment === "mono" ? /grayscale\(1\)/.test(t.filter) && !t.tinted
         : probe.treatment === "warm" ? /sepia/.test(t.filter) && !t.tinted
         : /grayscale/.test(t.filter) && t.blend === "multiply";
-      return { addressed: ok, detail: `照片濾鏡 ${t.filter}、混合 ${t.blend}${t.tinted ? "、有疊色" : ""}` };
+      const look = /grayscale\(1\)/.test(t.filter) ? "黑白" : /sepia/.test(t.filter) ? "暖色" : t.filter === "none" && t.blend === "normal" && !t.tinted ? "原本的顏色" : "加了濾鏡";
+      return { addressed: ok, detail: `照片現在是${look}${t.tinted ? "，有疊色" : ""}` };
     }
     case "font": {
       const h = page.querySelector<HTMLElement>(".role-hero h1, h1.page-heading");
@@ -54,7 +57,7 @@ export function verifyProbe(root: HTMLElement, probe: FixProbe, before?: Record<
       const got = parseFloat(probe.prop === "padding-block" ? s.paddingTop : s.rowGap);
       // Phones use 62% of a section's padding (the renderer scales it); gaps stay as set.
       const want = probe.prop === "padding-block" && page.getBoundingClientRect().width <= 800 ? probe.px * 0.62 : probe.px;
-      return { addressed: Math.abs(got - want) <= 1.5, detail: `${probe.prop} ${Math.round(got)}px（目標 ${Math.round(want)}px）` };
+      return { addressed: Math.abs(got - want) <= 1.5, detail: `${probe.prop === "padding-block" ? "上下留白" : "元件間距"} ${Math.round(got)}px（目標 ${Math.round(want)}px）` };
     }
     case "drawn": {
       const changed = !!before && !!after && before[probe.targetId] !== after[probe.targetId];

@@ -413,6 +413,9 @@ export default function App() {
       // Sections the author locked keep their locked parts on the new version.
       const site = previewRef.current?.site();
       const control = site?.designControl;
+      // Built locally while a site exists: 原本的樣子 is the site's current look (theme and art
+      // direction the AI chose earlier), not the draft's default theme.
+      if (site && usedLocal && !control?.style) result = { ...result, page: { ...result.page, ...(site.theme ? { theme: site.theme } : {}), ...(site.art ? { art: site.art } : {}), ...(site.artDirection ? { artDirection: site.artDirection } : {}) } };
       if (site) {
         const keepGeometry = hasImplicitLayoutLock(site);
         if (control || keepGeometry) result = { ...result, page: {

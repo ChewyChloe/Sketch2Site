@@ -4,6 +4,8 @@ import fontCss from "./fonts.css?raw";
 import licence from "./assets/fonts/huninn/OFL.txt?raw";
 import notoCss from "./notoFonts.css?raw";
 import notoLicence from "./assets/fonts/noto-sans-tc/OFL.txt?raw";
+import notoSerifCss from "./notoSerifFonts.css?raw";
+import notoSerifLicence from "./assets/fonts/noto-serif-tc/OFL.txt?raw";
 import type { ProjectFile } from "./archive";
 
 const fontUrls = import.meta.glob("./assets/fonts/huninn/*.woff2", { query: "?url", import: "default", eager: true }) as Record<string, string>;
@@ -42,6 +44,16 @@ export const notoSansTC: CjkFamily = {
   dir: "noto-sans-tc", name: "Noto Sans TC (思源黑體)", css: notoCss, licence: notoLicence,
   urls: import.meta.glob("./assets/fonts/noto-sans-tc/*.woff2", { query: "?url", import: "default", eager: true }) as Record<string, string>,
 };
+
+export const notoSerifTC: CjkFamily = {
+  dir: "noto-serif-tc", name: "Noto Serif TC (思源宋體)", css: notoSerifCss, licence: notoSerifLicence,
+  urls: import.meta.glob("./assets/fonts/noto-serif-tc/*.woff2", { query: "?url", import: "default", eager: true }) as Record<string, string>,
+};
+/** Whether a page draws anything in 明體 (brand or text-style serif, a serif art direction, theme or concept). */
+export function usesSerif(page: { theme?: string; concept?: string } & Record<string, unknown>): boolean {
+  const text = JSON.stringify(page);
+  return /"serif"|editorial-serif|serif-display/.test(text) || ["forest", "sunrise"].includes(page.theme ?? "") || page.concept === "gallery-wall";
+}
 
 /** Font files, CSS and licence for an exported page: only the pieces of each family the text needs. */
 export async function exportFontFiles(pageText: string, load: (url: string) => Promise<Uint8Array> = async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()), families: CjkFamily[] = [notoSansTC, huninn]): Promise<ProjectFile[]> {

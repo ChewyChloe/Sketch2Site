@@ -135,7 +135,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
         return { ok: false, error: "請先套用或捨棄屬性修改" };
       const result = await persistence.acceptGeneration(page, target);
       if (result.ok) {
-        void listVersions().then((v) => addVersion(v.length ? "AI 生成版本" : "最初版本", "generate", page)).catch(() => undefined);
+        void listVersions().then((v) => addVersion(v.length ? "重新生成的版本" : "最初版本", "generate", page)).catch(() => undefined);
         setSource("");
         setSelected(null);
         setNotice("");
@@ -678,7 +678,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     keepDraft.current = true;
     update({ ...now, history: commitHistory(now.history, v.page), revision: now.revision + 1 });
     keepDraft.current = false;
-    void addVersion("還原：" + v.label, "restore", v.page).catch(() => undefined);
+    void addVersion("還原：" + v.label.replace(/^(還原：)+/, ""), "restore", v.page).catch(() => undefined);
     onRestore?.(v.label);
     setTimeline(false);
     setSelected(null);
@@ -844,8 +844,10 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
               .filter((p) => { const k = JSON.stringify(p); if (seen.has(k)) return false; seen.add(k); return true; });
             if (!batch.length) return;
             const targets = [...new Set(batch.map((p) => p.targetId))];
-            const lookIds = [...new Set(picked.map((f) => f.targetId).filter((x): x is string => !!x).concat(targets))];
             const beforePage = current.current.history.present;
+            // Every section is looked at: a page-wide fix (a gallery or hero arrangement) only counts
+            // when some section is drawn differently, not when an attribute was merely set.
+            const lookIds = [...new Set(picked.map((f) => f.targetId).filter((x): x is string => !!x).concat(targets, beforePage.sections.map((s) => s.id)))];
             const before = frameRef.current ? drawnLook(frameRef.current, lookIds) : {};
             // One batch, one undo step; applied once per check.
             if (patch(batch, targets)) {

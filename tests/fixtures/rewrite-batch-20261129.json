@@ -1,0 +1,543 @@
+{
+ "note": "Real gpt-6-luna answer, 2026-11-29 acceptance (site A, box selection of 自家烘豆 card and 季節甜點 title). No new AI call needed to replay.",
+ "words": "這兩張卡片的說明都改短一點，標題用品牌的咖啡色",
+ "selected": [
+  "cd22069f-468c-4a8d-b1f3-53a6ce041e90",
+  "bfb4de70-4670-4767-ab86-5c492a9f42cf",
+  "7ad4fe96-526f-413b-90f6-2c13ce060f6e"
+ ],
+ "before": {
+  "id": "6a2574a4-c4f4-4a96-a5de-b6cbeb333fac",
+  "style": {
+   "gap": "large",
+   "padding": "large",
+   "align": "start",
+   "tone": "plain",
+   "width": "full"
+  },
+  "effects": [],
+  "type": "section",
+  "role": "features",
+  "sectionLayout": {
+   "arrangement": {
+    "mode": "grid",
+    "columns": 2,
+    "gap": "large",
+    "mobile": "stack"
+   },
+   "fullBleed": false,
+   "source": "draft"
+  },
+  "children": [
+   {
+    "id": "0653a9b6-98f0-48b2-82b0-a110df4e76e1",
+    "style": {
+     "gap": "large",
+     "padding": "none",
+     "align": "start",
+     "tone": "plain",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "container",
+    "children": [
+     {
+      "id": "87a21b04-c142-4244-9f0e-822018dc3307",
+      "style": {
+       "gap": "medium",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "stack",
+      "children": [
+       {
+        "id": "b8b20f9e-1387-42c7-9f52-3c4dd2771be4",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [
+         {
+          "presetId": "fade-in",
+          "presetVersion": 1,
+          "targetId": "b8b20f9e-1387-42c7-9f52-3c4dd2771be4",
+          "validatedControls": {
+           "durationMs": 450,
+           "delayMs": 0,
+           "easing": "smooth",
+           "trigger": "in-view"
+          }
+         }
+        ],
+        "type": "heading",
+        "content": "我們在意的事",
+        "level": 2
+       }
+      ]
+     },
+     {
+      "id": "9874e88e-e7a3-4f31-8768-3f94562082e8",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "grid",
+      "columns": 2,
+      "children": [
+       {
+        "id": "27b760cb-dd20-4def-99b9-53fcd93ef169",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "cd22069f-468c-4a8d-b1f3-53a6ce041e90",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "自家烘豆"
+         },
+         {
+          "id": "bfb4de70-4670-4767-ab86-5c492a9f42cf",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "每週烘一次，豆子不放超過兩週。"
+         }
+        ]
+       },
+       {
+        "id": "74d8bff9-27f3-47c3-b8e7-d917470718cd",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "bc1a5c50-42aa-47aa-a3cd-19099f7dc432",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "安靜的長桌",
+          "text": {
+           "color": "#6b4f3a"
+          }
+         },
+         {
+          "id": "32cd97ef-e1ca-4dbd-94f1-d1f8dd82cf73",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "桌邊有插座，歡迎坐下來，慢慢待一整個下午。"
+         }
+        ]
+       },
+       {
+        "id": "d909e01b-991b-4f5a-bfd2-1ec06a20957a",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "7ad4fe96-526f-413b-90f6-2c13ce060f6e",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "季節甜點"
+         },
+         {
+          "id": "20fae080-64fc-457b-99fa-c031e7f2018b",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "寫一件具體的事，例如時間、地點或價格。"
+         }
+        ]
+       },
+       {
+        "id": "a03a54df-ffc0-496a-9fa6-1b8e2ca25274",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "4ba1518e-0cee-44bc-a3bd-655ac24e7526",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "週一到週六"
+         },
+         {
+          "id": "5ffe07e2-e7f5-4fd5-9b0f-310c60892aaf",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "早上八點開門。"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "after": {
+  "id": "6a2574a4-c4f4-4a96-a5de-b6cbeb333fac",
+  "style": {
+   "gap": "large",
+   "padding": "large",
+   "align": "start",
+   "tone": "plain",
+   "width": "full"
+  },
+  "effects": [],
+  "type": "section",
+  "role": "features",
+  "sectionLayout": {
+   "arrangement": {
+    "mode": "grid",
+    "columns": 2,
+    "gap": "large",
+    "mobile": "stack"
+   },
+   "fullBleed": false,
+   "source": "draft"
+  },
+  "children": [
+   {
+    "id": "0653a9b6-98f0-48b2-82b0-a110df4e76e1",
+    "style": {
+     "gap": "large",
+     "padding": "none",
+     "align": "start",
+     "tone": "plain",
+     "width": "full"
+    },
+    "effects": [],
+    "type": "container",
+    "children": [
+     {
+      "id": "87a21b04-c142-4244-9f0e-822018dc3307",
+      "style": {
+       "gap": "medium",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "stack",
+      "children": [
+       {
+        "id": "b8b20f9e-1387-42c7-9f52-3c4dd2771be4",
+        "style": {
+         "gap": "medium",
+         "padding": "none",
+         "align": "start",
+         "tone": "plain",
+         "width": "full"
+        },
+        "effects": [
+         {
+          "presetId": "fade-in",
+          "presetVersion": 1,
+          "targetId": "b8b20f9e-1387-42c7-9f52-3c4dd2771be4",
+          "validatedControls": {
+           "durationMs": 450,
+           "delayMs": 0,
+           "easing": "smooth",
+           "trigger": "in-view"
+          }
+         }
+        ],
+        "type": "heading",
+        "content": "我們在意的事",
+        "level": 2
+       }
+      ]
+     },
+     {
+      "id": "9874e88e-e7a3-4f31-8768-3f94562082e8",
+      "style": {
+       "gap": "large",
+       "padding": "none",
+       "align": "start",
+       "tone": "plain",
+       "width": "full"
+      },
+      "effects": [],
+      "type": "grid",
+      "columns": 2,
+      "children": [
+       {
+        "id": "27b760cb-dd20-4def-99b9-53fcd93ef169",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "cd22069f-468c-4a8d-b1f3-53a6ce041e90",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "自家烘豆",
+          "text": {
+           "color": "#b17e43"
+          }
+         },
+         {
+          "id": "bfb4de70-4670-4767-ab86-5c492a9f42cf",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "每週烘一次，兩週內用完。"
+         }
+        ]
+       },
+       {
+        "id": "74d8bff9-27f3-47c3-b8e7-d917470718cd",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "bc1a5c50-42aa-47aa-a3cd-19099f7dc432",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "安靜的長桌",
+          "text": {
+           "color": "#b17e43"
+          }
+         },
+         {
+          "id": "32cd97ef-e1ca-4dbd-94f1-d1f8dd82cf73",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "桌邊有插座，適合久坐。"
+         }
+        ]
+       },
+       {
+        "id": "d909e01b-991b-4f5a-bfd2-1ec06a20957a",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "7ad4fe96-526f-413b-90f6-2c13ce060f6e",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "季節甜點",
+          "text": {
+           "color": "#b17e43"
+          }
+         },
+         {
+          "id": "20fae080-64fc-457b-99fa-c031e7f2018b",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "季節限定甜點。"
+         }
+        ]
+       },
+       {
+        "id": "a03a54df-ffc0-496a-9fa6-1b8e2ca25274",
+        "style": {
+         "gap": "medium",
+         "padding": "medium",
+         "align": "start",
+         "tone": "soft",
+         "width": "full"
+        },
+        "effects": [],
+        "type": "card",
+        "children": [
+         {
+          "id": "4ba1518e-0cee-44bc-a3bd-655ac24e7526",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "週一到週六"
+         },
+         {
+          "id": "5ffe07e2-e7f5-4fd5-9b0f-310c60892aaf",
+          "style": {
+           "gap": "medium",
+           "padding": "none",
+           "align": "start",
+           "tone": "plain",
+           "width": "full"
+          },
+          "effects": [],
+          "type": "paragraph",
+          "content": "早上八點開門。"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "summaries": [
+  {
+   "n": 1,
+   "summary": "自家烘豆說明縮短，標題改用品牌咖啡色。"
+  },
+  {
+   "n": 2,
+   "summary": "長桌說明縮短，標題改用品牌咖啡色。"
+  },
+  {
+   "n": 3,
+   "summary": "季節甜點標題改用品牌咖啡色，說明縮短。"
+  }
+ ]
+}

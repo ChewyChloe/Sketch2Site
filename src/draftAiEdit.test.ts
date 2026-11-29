@@ -20,6 +20,25 @@ const draft = (): CanvasSpec => ({
 const walk = (n: PageNode, f: (n: PageNode) => void) => { f(n); n.children?.forEach((c) => walk(c, f)); };
 
 describe("AI edits on the draft canvas", () => {
+  it("tells the AI every selected element when a group is selected, not just the first", async () => {
+    const d = draft();
+    let sent = "";
+    const ask: typeof requestSectionRewrite = async (_page, notes) => { sent = notes[0].note; return { sections: [], notes: [] }; };
+    await runDraftAiEdit(d, d.nodes.slice(0, 4).map((n) => n.id), "改成兩張一排", new AbortController().signal, undefined, ask);
+    expect(sent).toContain("改成兩張一排");
+    expect(sent).toContain("標題「山腰的日常」");
+    expect(sent).toContain("3 個圖片");
+  });
+  it("says plainly when the AI claims a change but returns none (real answer, 2026-11-29)", async () => {
+    const d = draft();
+    // The real rewrite answered "改為每排兩張，作品依序淡入" with no sections at all.
+    const ask: typeof requestSectionRewrite = async (_page, notes) => ({ sections: [], notes: [{ n: notes[0].n, summary: "改為每排兩張，作品依序淡入" }] });
+    const out = await runDraftAiEdit(d, [d.nodes[1].id], "改成兩張一排，捲動時依序淡入", new AbortController().signal, undefined, ask);
+    expect(out.kind).toBe("none");
+    if (out.kind !== "none") return;
+    expect(out.message).toContain("畫面沒有變化");
+    expect(out.message).not.toMatch(/^AI：/);
+  });
   it("writes the AI's change onto the canvas: new title, three photos in one row, nothing lost", async () => {
     const d = draft();
     const ask: typeof requestSectionRewrite = async (page, notes) => {

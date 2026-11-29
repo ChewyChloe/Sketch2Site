@@ -66,6 +66,19 @@ describe("text boxes fit their text", () => {
     expect(smaller.nodes.find((n) => n.id === below.id)!.y).toBe(160);
     expect(fitHeights(spec, new Map([[top.id, 60]]), 4800)).toBe(spec);
   });
+  it("keeps a grouped row together: three photos and 2×2 cards move as one (2026-11-29 café)", () => {
+    const g = crypto.randomUUID(), c = crypto.randomUUID();
+    const text = box(80, 230, 560, 90);
+    const pics = [box(80, 660, 400, 280), box(520, 660, 400, 280), box(960, 660, 400, 280)].map((n) => ({ ...n, groupId: g }));
+    const cards = [[80, 1120], [740, 1120], [80, 1340], [740, 1340]].map(([x, y]) => ({ ...box(x, 100, 600, 180), y, groupId: c }));
+    const beside = box(760, 80, 600, 400);
+    const tall = CanvasSchema.parse({ ...blank(), metadata: { ...blank().metadata, height: 1800 }, nodes: [text, ...pics, ...cards, beside] });
+    const next = fitHeights(tall, new Map([[text.id, 108]]), 4800);
+    const y = (id: string) => next.nodes.find((n) => n.id === id)!.y;
+    expect(pics.map((p) => y(p.id))).toEqual([678, 678, 678]);
+    expect(cards.map((p) => y(p.id))).toEqual([1138, 1138, 1358, 1358]);
+    expect(y(beside.id)).toBe(80);
+  });
   it("grows the canvas in steps when text runs past the bottom", () => {
     const last = box(80, 1100, 400, 80);
     const next = fitHeights(draft(last), new Map([[last.id, 300]]), 4800);

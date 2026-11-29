@@ -12,7 +12,11 @@ const numbers: Record<string, number> = { 一: 1, 單: 1, 兩: 2, 二: 2, 雙: 2
 export function layoutAsk(text: string): { columns?: number } | null {
   const t = text.replace(/\s+/g, "");
   if (/(直排|上下排|疊起來|一個一個往下|垂直排|一欄)/.test(t)) return { columns: 1 };
-  const n = t.match(/([一兩二雙三四五六1-6])\s*(欄|列並排|個並排|張並排|格|行並排)/) ?? t.match(/([一兩二雙三四五六1-6])[張個項塊幅]?.{0,6}(並排|一排|排成一排|橫排|左右排)/);
+  // The number next to the arrangement word wins: in 「六張作品改成兩張一排」 that is 兩, not 六.
+  const n = t.match(/([一兩二雙三四五六1-6])\s*(欄|列並排|個並排|張並排|格|行並排)/)
+    ?? t.match(/([一兩二雙三四五六1-6])[張個項塊幅](並排|一排|排成一排|橫排|左右排)/)
+    ?? t.match(/(?:一排|每排)([一兩二雙三四五六1-6])[張個項塊幅]/)
+    ?? t.match(/([一兩二雙三四五六1-6])[張個項塊幅]?.{0,6}(並排|一排|排成一排|橫排|左右排)/);
   if (n) return { columns: numbers[n[1]] };
   if (/(並排|一排|橫排|左右排|排成|排列|欄)/.test(t)) return {};
   return null;

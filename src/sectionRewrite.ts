@@ -1,4 +1,4 @@
-import { sectionLayoutIssue } from "./sectionLayout";
+import { layoutHost, sectionLayoutIssue } from "./sectionLayout";
 import { z } from "zod";
 import { createMotion, combinationReason, targetReason, type MotionId } from "./motion";
 import { imageSource } from "./assetRef";
@@ -196,6 +196,40 @@ export class RewriteError extends Error {}
  * elements get new ids, kept elements keep their motion. Throws RewriteError when anything
  * is out of bounds; the result is checked by the page node schema.
  */
+/**
+ * A section holds its content in a container. An element the AI put directly in the section, beside
+ * that container, goes at the end of the container instead; left beside it, the section's layout
+ * treated the whole container as one grid item and shrank the gallery to a third (real answer, 2026-11-29).
+ */
+export function intoContainer(section: PageNode) {
+  const kids = section.children ?? [];
+  const box = kids.find((c) => c.type === "container");
+  const loose = kids.filter((c) => c.type !== "container");
+  if (!box || !loose.length) return;
+  box.children = [...(box.children ?? []), ...loose];
+  section.children = kids.filter((c) => c.type === "container");
+}
+
+/**
+ * A section laid out from the draft keeps its layout host free of group motions. "One after another"
+ * (stagger-reveal on the host or the section) becomes a fade-in on each item with a growing delay,
+ * so the request still shows instead of the whole answer being refused (real answer, 2026-11-29).
+ */
+export function staggerAsDelays(section: PageNode) {
+  const host = layoutHost(section);
+  const stagger = [section, host].flatMap((n) => n.effects).find((e) => e.presetId === "stagger-reveal");
+  if (!stagger) return;
+  section.effects = section.effects.filter((e) => e.presetId !== "stagger-reveal");
+  host.effects = host.effects.filter((e) => e.presetId !== "stagger-reveal");
+  const step = Math.min(200, Math.max(60, Number((stagger.validatedControls as { intervalMs?: number }).intervalMs ?? 100)));
+  (host.children ?? []).forEach((child, i) => {
+    if (child.effects.some((e) => ["fade-in", "slide-up", "scale-in", "blur-in", "image-reveal"].includes(e.presetId))) return;
+    const fade = createMotion("fade-in", child.id);
+    fade.validatedControls = { ...fade.validatedControls, delayMs: Math.min(1000, i * step) };
+    child.effects = [...child.effects, fade];
+  });
+}
+
 export function fromCompact(page: PageSpec, sectionId: string, input: CompactNode, newId: () => string = () => crypto.randomUUID()): PageNode {
   const site = compactSite(page);
   const section = allSections(page).find((s) => s.id === sectionId);
@@ -292,6 +326,8 @@ export function fromCompact(page: PageSpec, sectionId: string, input: CompactNod
     return node as unknown as PageNode;
   };
   const built = build(input, 0, true);
+  intoContainer(built);
+  if (section.sectionLayout) staggerAsDelays(built);
   if (section.sectionLayout && sectionLayoutIssue(built, section.sectionLayout)) fail("incompatible section layout");
   const parsed = PageNodeSchema.safeParse(built);
   if (!parsed.success) fail("schema: " + (parsed.error.issues[0]?.message ?? ""));
@@ -307,3 +343,53 @@ export function fromCompact(page: PageSpec, sectionId: string, input: CompactNod
   return parsed.data!;
 }
 
+
+const textKeys = ["font", "size", "color", "highlight", "bold", "italic", "underline", "strike", "lineHeight", "letterSpacing", "depth"] as const;
+const styleKeys = ["gap", "padding", "align", "tone", "width"];
+/**
+ * The rewrite answer is free JSON (a tree has no strict schema), and the model sometimes puts text
+ * styling in `style` (seen 2026-11-29: style {size, color}) or leaves an empty section entry. Trusted
+ * code moves text properties to `text` (so the asked-for size and colour are kept, not lost), drops
+ * keys no element has, entries without a section and malformed summaries; the strict schema still
+ * checks the result.
+ */
+export function normalizeRewriteAnswer(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const fix = (n: unknown): unknown => {
+    if (!n || typeof n !== "object" || Array.isArray(n)) return n;
+    const node = { ...(n as Record<string, unknown>) };
+    if (node.style && typeof node.style === "object" && !Array.isArray(node.style)) {
+      const style = { ...(node.style as Record<string, unknown>) };
+      const text = node.text && typeof node.text === "object" ? { ...(node.text as Record<string, unknown>) } : {};
+      for (const key of Object.keys(style)) {
+        if ((textKeys as readonly string[]).includes(key)) { if (text[key] === undefined) text[key] = style[key]; delete style[key]; }
+        else if (!styleKeys.includes(key)) delete style[key];
+      }
+      if (typeof text.size === "number") text.size = Math.min(120, Math.max(12, Math.round(text.size)));
+      for (const k of ["color", "highlight"]) if (text[k] !== undefined && !/^#[0-9a-fA-F]{6}$/.test(String(text[k]))) delete text[k];
+      node.style = style;
+      if (Object.keys(text).length) node.text = text;
+    }
+    // A summary written among an element's children (seen 2026-11-29) is lifted out, not read as an element.
+    if (Array.isArray(node.children)) node.children = node.children.filter((c) => {
+      const stray = c && typeof c === "object" && !("type" in c) && "summary" in c;
+      if (stray) lifted.push(c);
+      return !stray;
+    }).map(fix);
+    return node;
+  };
+  const lifted: unknown[] = [];
+  const out = { ...(raw as Record<string, unknown>) };
+  // A missing summary list is not a reason to lose the change (seen 2026-11-29); what changed is
+  // read from the sections themselves.
+  if (!Array.isArray(out.notes)) out.notes = [];
+  // Summaries put inside a section entry (seen 2026-11-29) are lifted to where they belong.
+  if (Array.isArray(out.sections)) for (const s of out.sections as Record<string, unknown>[]) if (s && Array.isArray(s.notes)) (out.notes as unknown[]).push(...s.notes);
+  if (Array.isArray(out.sections))
+    out.sections = out.sections
+      .filter((s) => s && typeof s === "object" && typeof (s as { ref?: unknown }).ref === "string" && (s as { node?: unknown }).node && typeof (s as { node?: unknown }).node === "object")
+      .map((s) => ({ ref: (s as { ref: string }).ref, node: fix((s as { node: unknown }).node) }));
+  (out.notes as unknown[]).push(...lifted);
+  out.notes = (out.notes as unknown[]).filter((x, i, all) => x && typeof x === "object" && Number.isInteger((x as { n?: unknown }).n) && typeof (x as { summary?: unknown }).summary === "string" && all.findIndex((y) => (y as { n?: unknown })?.n === (x as { n: unknown }).n) === i);
+  return out;
+}

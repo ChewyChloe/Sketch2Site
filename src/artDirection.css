@@ -41,6 +41,7 @@
   opacity: 0.72;
 }
 
-/* Accent discipline: monochrome lets the theme's text colour carry the actions. */
-.rendered-page[data-ad-accent="monochrome"] .page-button.tone-accent,
-.rendered-page[data-ad-accent="monochrome"] .page-button { filter: grayscale(1); }
+/* Accent discipline: monochrome lets the theme's text colour carry the actions — unless the author
+   set a brand colour, which always wins over the AI's art direction. */
+.rendered-page[data-ad-accent="monochrome"]:not([data-branded]) .page-button.tone-accent,
+.rendered-page[data-ad-accent="monochrome"]:not([data-branded]) .page-button { filter: grayscale(1); }

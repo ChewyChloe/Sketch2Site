@@ -15,13 +15,13 @@ test("add, copy and delete on the site; the draft keeps them; 預覽 shows no to
   const cards = frame.locator(".role-features .page-card");
   await expect(cards.first()).toBeVisible();
   const before = await cards.count();
-  await cards.first().click();
+  await cards.first().click({ position: { x: 6, y: 6 } }); // the card itself, not the words inside it
   const bar = page.getByRole("toolbar", { name: "直接修改這個元件" });
   await bar.getByRole("button", { name: "複製", exact: true }).click();
   await expect(cards).toHaveCount(before + 1);
   await bar.getByRole("button", { name: "刪除", exact: true }).click();
   await expect(cards).toHaveCount(before);
-  await cards.first().click();
+  await cards.first().click({ position: { x: 6, y: 6 } }); // the card itself, not the words inside it
   await bar.getByRole("button", { name: "新增", exact: true }).click();
   await page.getByRole("menuitem", { name: "標題" }).click();
   await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
@@ -91,7 +91,7 @@ test("Alt shows the room between the selected element and the one under the poin
   await page.getByRole("button", { name: "使用此版本" }).click();
   const frame = page.getByTestId("preview-frame");
   const cards = frame.locator(".role-features .page-card");
-  await cards.first().click();
+  await cards.first().click({ position: { x: 6, y: 6 } }); // the card itself, not the words inside it
   const a = (await cards.first().boundingBox())!, b = (await cards.nth(1).boundingBox())!;
   await page.keyboard.down("Alt");
   await page.mouse.move(b.x + b.width / 2, b.y + 10);

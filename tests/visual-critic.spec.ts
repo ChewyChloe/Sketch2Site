@@ -60,7 +60,8 @@ test("AI looks at a picture of the page: scores, checked fixes applied once, adv
   expect(sent).toHaveLength(1);
   expect(sent[0].image).toMatch(/^data:image\/jpeg;base64,\/9j/);
   const scores = ai.getByRole("list", { name: "AI 評分" }).getByRole("listitem");
-  await expect(scores).toHaveCount(7);
+  // No reference pictures were sent, so the reference score is not shown (6 of the 7 dimensions).
+  await expect(scores).toHaveCount(6);
   await expect(scores.first()).toContainText("藝術方向與品牌個性");
   const advice = ai.getByRole("region", { name: "需要手動調整" });
   await expect(advice).toContainText("保留照片原色");
@@ -108,7 +109,7 @@ test("AI design fixes: choose one, check it on the drawn page, compare before / 
   // Reject the second fix; only the chosen one is applied.
   await critic.getByRole("checkbox", { name: "套用這項修正：段落節奏太平" }).uncheck();
   await critic.getByRole("button", { name: "套用選取的 1 項" }).click();
-  await expect(critic).toContainText("已確認改善：padding-block 140px");
+  await expect(critic).toContainText("已確認改善：上下留白 140px");
   const s2 = page.locator(`.preview-frame [data-page-id="${uid(20)}"]`), s3 = page.locator(`.preview-frame [data-page-id="${uid(30)}"]`);
   await expect(s2).toHaveCSS("padding-top", "140px");
   await expect(s3).not.toHaveClass(/tone-soft/);

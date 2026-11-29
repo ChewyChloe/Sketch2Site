@@ -10,7 +10,7 @@ import { handleAuth, type AuthConfig } from "./auth";
 import { z } from "zod";
 import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
-import { compactSite, fromCompact, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
+import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
 import { PageSchema, type PageNode, type PageSpec } from "../src/pageSpec";
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from "../src/visualCriticAi";
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema, type InspirationQuery } from "../src/inspiration";
@@ -402,6 +402,9 @@ export function createGenerationServer(options: Options = {}) {
         targets: targets.map((t) => site.refOf(t.id)),
         notes: input.notes.map((x) => ({ n: x.n, element: site.refOf(x.nodeId), note: x.note })),
         ...(input.audience ? { audience: input.audience } : {}), ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.mood ? { mood: input.mood } : {}),
+        // The owner's brand (hex colours and font ids only, already checked by PageSchema), so
+        // 「用品牌的綠色」 can mean the brand's colour.
+        ...(page.brand ? { brand: Object.fromEntries(Object.entries({ primary: page.brand.primary, secondary: page.brand.secondary, accent: page.brand.accent, neutral: page.brand.neutral, headingFont: page.brand.headingFont, bodyFont: page.brand.bodyFont }).filter(([, v]) => v)) } : {}),
       };
       const now = Date.now();
       while (arrivals[0] && arrivals[0] < now - 60000) arrivals.shift();
@@ -415,6 +418,7 @@ export function createGenerationServer(options: Options = {}) {
       active++;
       const started = Date.now(), controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let why = "provider";
       try {
         const result = await Promise.race([
           provider.rewriteSections(ask, controller.signal),
@@ -425,17 +429,22 @@ export function createGenerationServer(options: Options = {}) {
             }, (options.timeoutMs ?? 30000) * 3); // a whole section takes longer to write
           }),
         ]);
+        why = "usage";
         if (!validUsage(result) || result.outputTokens > 8000) throw new GenerationError("INVALID_OUTPUT");
-        const answer = RewriteOutputSchema.safeParse(result.answer);
-        if (!answer.success) throw new GenerationError("INVALID_OUTPUT");
+        const answer = RewriteOutputSchema.safeParse(normalizeRewriteAnswer(result.answer));
+        // Why an answer was refused goes to the local log (a path and a short message, no content).
+        if (!answer.success) { why = "schema:" + answer.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message.slice(0, 60)).join(" | "); throw new GenerationError("INVALID_OUTPUT"); }
+        why = "";
         const wanted = new Set(targets.map((t) => site.refOf(t.id)));
         const sections: PageNode[] = [];
+        const dropped: string[] = [];
         for (const s of answer.data.sections) {
-          if (!wanted.has(s.ref) || sections.some((x) => site.refOf(x.id) === s.ref)) continue;
+          if (!wanted.has(s.ref) || sections.some((x) => site.refOf(x.id) === s.ref)) { dropped.push("unasked " + String(s.ref).slice(0, 12)); continue; }
           try {
             sections.push(fromCompact(page, site.idOf(s.ref)!, s.node));
           } catch (e) {
             if (!(e instanceof RewriteError)) throw e; // a section that breaks the rules is dropped
+            dropped.push(e.message.slice(0, 60)); // the rule it broke and a short ref, never content
           }
         }
         const asked = new Set(input.notes.map((x) => x.n));
@@ -449,11 +458,11 @@ export function createGenerationServer(options: Options = {}) {
           estimatedCostUsd: ((result.inputTokens - cached) * (options.inputRate ?? 2) + cached * (options.cachedInputRate ?? options.inputRate ?? 2) + result.outputTokens * (options.outputRate ?? 8)) / 1e6,
           latencyMs: Date.now() - started,
         };
-        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: "PASS", ...usage });
+        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: "PASS", ...usage, ...(dropped.length ? { dropped: dropped.slice(0, 3).join(" | ") } : {}), ...(answer.data.sections.length ? {} : { dropped: "no sections" }) });
         json(res, 200, { requestId: input.requestId, sections, notes, usage });
       } catch (error) {
         const code = error instanceof GenerationError ? error.code : "UNAVAILABLE";
-        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: code, reservedUsd: reserve, latencyMs: Date.now() - started });
+        options.onUsage?.({ requestId: input.requestId, kind: "rewrite", outcome: code, reservedUsd: reserve, latencyMs: Date.now() - started, why: why + (why === "provider" && error instanceof Error ? ":" + error.constructor.name + ":" + error.message.slice(0, 80) : "") });
         failure(res, code === "TIMEOUT" ? 504 : 502, code);
       } finally {
         active--;

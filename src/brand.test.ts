@@ -60,3 +60,12 @@ describe("brand colour roles", () => {
     expect(BrandSchema.safeParse({ colors: [], bodyFontLatin: "comic" }).success).toBe(false);
   });
 });
+
+describe("a black brand on the dark theme (2026-11-29 acceptance)", () => {
+  it("lifts the accent until it reads on the dark page, and leaves light themes alone", () => {
+    const b = { colors: [], primary: "#111111" };
+    const dark = brandCss(b, "midnight") as Record<string, string>;
+    expect(contrast(dark["--accent"], "#0b0d14")).toBeGreaterThanOrEqual(3);
+    expect((brandCss(b, "classic") as Record<string, string>)["--accent"]).toBe("#111111");
+  });
+});

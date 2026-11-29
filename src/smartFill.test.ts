@@ -92,3 +92,14 @@ describe("applying a fill", () => {
     expect(inventedFacts("地址［待確認：地址］")).toEqual([]);
   });
 });
+
+describe("an author's title that matches a template title (2026-11-29 acceptance)", () => {
+  it("is not a blank when the rest of its group is the author's own words", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { blanksOf } = await import("./smartFill");
+    const draft = JSON.parse(readFileSync(new URL("../tests/fixtures/acceptance-draft-club-20261129.json", import.meta.url), "utf8"));
+    const faq = draft.nodes.find((n: { content?: string }) => n.content === "常見問題");
+    expect(faq).toBeTruthy();
+    expect(blanksOf(draft).map((b) => b.id)).not.toContain(faq.id);
+  });
+});

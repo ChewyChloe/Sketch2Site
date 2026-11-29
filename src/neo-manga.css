@@ -979,7 +979,7 @@ body{background:var(--neo-cream)}
 .brief-reference-thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px;padding:0;list-style:none}
 .brief-reference-thumbs li{position:relative}
 .brief-reference-thumbs img{display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;border:1.5px solid #0d0e11}
-.brief-reference-thumbs .brief-clear{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:1.5px solid #0d0e11;border-radius:50%;background:#fff;color:#0d0e11;font:inherit;font-size:15px;font-weight:900;line-height:1;cursor:pointer}
+.brief-reference-thumbs .brief-clear{position:absolute;top:-8px;left:54px;right:auto;display:grid;place-items:center;width:26px;height:26px;padding:0;border:1.5px solid #0d0e11;border-radius:50%;background:#fff;color:#0d0e11;font:inherit;font-size:15px;font-weight:900;line-height:1;cursor:pointer}
 .brief-reference-thumbs .brief-clear:hover{background:#ffe6e3;color:#a3271f}
 /* Pre-launch check (SiteCheckPanel). */
 .check-backdrop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:16px;background:rgb(13 14 17 / .45)}
