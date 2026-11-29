@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillPictures, frameRatio, lookWords } from "./pictureSearch";
+import { choosePicture, fillPictures, frameRatio, lookWords, series } from "./pictureSearch";
 import { CanvasSchema, type CanvasSpec } from "./spec";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -29,5 +29,16 @@ describe("automatic pictures (智慧補全, 自由創作)", () => {
     expect(frameRatio(300, 400)).toBe("3:4");
     expect(lookWords({ style: { temperature: "warm", lightness: "dark", space: "airy", mood: "calm" } as never })).toEqual(["warm", "dark", "minimal"]);
     expect(lookWords({ inspiration: { lightness: "light", space: "airy" } })).toEqual(["bright", "minimal"]);
+  });
+  // 2026-12-01: both automatic photos on 山腰咖啡 came from one photographer's 「Revolver, Gastown」 set.
+  it("prefers another photographer or series; the same series only on the last try, never the same picture", () => {
+    const a = { id: "a", creator: "roland", title: "2025-07-19 Revolver, Gastown, Vancouver Pour over coffee" };
+    const b = { id: "b", creator: "roland", title: "2025-07-19 Revolver, Gastown, Vancouver Pour over coffee 2" };
+    const c = { id: "c", creator: "mika", title: "Morning pour over" };
+    const seen = new Set([series(a)]);
+    expect(choosePicture([b, c], new Set(["a"]), seen, false)).toBe(c);
+    expect(choosePicture([b], new Set(["a"]), seen, false)).toBeUndefined();
+    expect(choosePicture([b], new Set(["a"]), seen, true)).toBe(b);
+    expect(choosePicture([a], new Set(["a"]), new Set(), true)).toBeUndefined();
   });
 });

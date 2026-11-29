@@ -28,6 +28,14 @@ export async function post<T>(path: string, body: unknown, csrf: string, signal?
   return data as T;
 }
 
+/** A photographer's series: the same creator and the same start of the title. */
+export const series = (p: { creator?: string | null; title: string }) => (p.creator ?? "") + "|" + p.title.replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 18).toLowerCase();
+/** The first unused picture from a series not on the site yet; on the last try, any unused one. */
+export function choosePicture<P extends { id: string; creator?: string | null; title: string }>(list: readonly P[], used: ReadonlySet<string>, seen: ReadonlySet<string>, last: boolean): P | undefined {
+  const fresh = list.filter((p) => !used.has(p.id));
+  return fresh.find((p) => !seen.has(series(p))) ?? (last ? fresh[0] : undefined);
+}
+
 /** The search for a brief: its English words; none when the brief has none (nothing is guessed). */
 export function pictureQuery(brief: AssetBrief, skip = 0) {
   const words = (brief.query ?? "").toLowerCase().replace(/[^a-z0-9 ,'-]/g, " ").replace(/\s+/g, " ").trim();
@@ -99,6 +107,10 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
   // 2. Licensed pictures for the rest.
   const frames = empty.filter((n) => !placed.has(n.id) && ai[n.id]?.brief && !ai[n.id]!.brief!.mustBeReal && pictureQuery(ai[n.id]!.brief!)).slice(0, 6);
   const used = new Set<string>(Object.values(draft.metadata.assetCredits ?? {}).flatMap((c) => (c.source === "openverse" ? [c.id] : [])));
+  // Variety: a site filled from one photographer's series looks like one shoot repeated
+  // (2026-12-01: every frame came from the same 「Revolver, Gastown」 set). Another creator or series
+  // is preferred; the same one only when nothing else fits.
+  const seen = new Set<string>(Object.values(draft.metadata.assetCredits ?? {}).flatMap((c) => (c.source === "openverse" ? [series({ creator: c.creator, title: c.title })] : [])));
   if (frames.length) {
     let csrf: string | null = null;
     try { csrf = await token(signal); } catch (e) { stopped = e instanceof GenerationError ? e.code : "UNAVAILABLE"; }
@@ -114,11 +126,11 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
         let pick: FoundPicture | undefined;
         for (const query of tries) {
           const answer = await post<{ pictures?: FoundPicture[] }>("/api/generation/assets/search", { ...q, query, look: [...new Set([...q.look, ...look])].slice(0, 6) }, csrf!, signal);
-          pick = (answer.pictures ?? []).find((p) => !used.has(p.id));
+          pick = choosePicture(answer.pictures ?? [], used, seen, query === tries[tries.length - 1]);
           if (pick) break;
         }
         if (!pick) { none++; continue; }
-        used.add(pick.id);
+        used.add(pick.id); seen.add(series(pick));
         const got = await takePicture(pick.id, signal, csrf!);
         placed.set(n.id, got.ref);
         credits[got.ref] = got.credit;
