@@ -21,6 +21,9 @@ export function SiteToolbar({
   onPasteAll,
   brushing,
   sameKindCount = 0,
+  onDuplicate,
+  onRemove,
+  onAdd,
 }: {
   node: PageNode;
   stage: RefObject<HTMLElement | null>;
@@ -35,7 +38,12 @@ export function SiteToolbar({
   onPasteAll?: () => void;
   brushing?: boolean;
   sameKindCount?: number;
+  /** Element operations (patch.ts insert / duplicate / remove-node). */
+  onDuplicate?: () => void;
+  onRemove?: () => void;
+  onAdd?: (kind: "heading" | "paragraph" | "button" | "card" | "image") => void;
 }) {
+  const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   // Whether the element already reads as bold on the page (headings usually do; serif themes do not).
@@ -119,6 +127,24 @@ export function SiteToolbar({
         <span className="site-tb-brush" role="group" aria-label="樣式">
           <button type="button" aria-pressed={brushing} title="複製這個元件的樣式，再點別的元件套用（Esc 取消）" onClick={onCopyStyle}>{brushing ? "點要套用的元件" : "複製樣式"}</button>
           {sameKindCount > 0 && <button type="button" title="整個網站同一種元件都換成這個樣式" onClick={onPasteAll}>套用到全部同類（{sameKindCount}）</button>}
+        </span>
+      )}
+      {(onDuplicate || onRemove || onAdd) && (
+        <span className="site-tb-nodes" role="group" aria-label="元件">
+          {onAdd && (
+            <span className="site-tb-add">
+              <button type="button" aria-expanded={adding} title="在這個元件後面加一個新元件" onClick={() => setAdding((v) => !v)}>新增</button>
+              {adding && (
+                <span className="site-tb-add-menu" role="menu" aria-label="新增元件">
+                  {([["heading", "標題"], ["paragraph", "文字"], ["button", "按鈕"], ["card", "卡片"], ["image", "圖片"]] as const).map(([k, label]) => (
+                    <button key={k} type="button" role="menuitem" onClick={() => { setAdding(false); onAdd(k); }}>{label}</button>
+                  ))}
+                </span>
+              )}
+            </span>
+          )}
+          {onDuplicate && <button type="button" title="在後面複製一個一樣的" onClick={onDuplicate}>複製</button>}
+          {onRemove && <button type="button" className="site-tb-remove" title="刪除這個元件（可撤銷）" onClick={onRemove}>刪除</button>}
         </span>
       )}
       {note}

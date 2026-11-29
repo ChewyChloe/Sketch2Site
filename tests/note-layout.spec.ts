@@ -27,7 +27,7 @@ async function openSite(page: Page, width: number) {
   }), fixture.before);
   await page.reload();
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
-  await page.getByRole("button", { name: "預覽", exact: true }).click();
+  await page.getByRole("button", { name: "網站", exact: true }).click();
   return page.getByTestId("preview-frame");
 }
 

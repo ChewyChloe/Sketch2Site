@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+import { buildSite, useTemplate } from "./helpers/workbench";
+// 網站 editing: add, copy and delete elements on the responsive site; the draft follows, and
+// switching 草稿 / 網站 / 預覽 or reloading loses nothing.
+test("add, copy and delete on the site; the draft keeps them; 預覽 shows no tools", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
+  await page.goto("/?draft");
+  await useTemplate(page, "巷口咖啡小店");
+  await buildSite(page);
+  await page.getByRole("button", { name: "使用此版本" }).click();
+  const frame = page.getByTestId("preview-frame");
+  const cards = frame.locator(".role-features .page-card");
+  const before = await cards.count();
+  await cards.first().click();
+  const bar = page.getByRole("toolbar", { name: "直接修改這個元件" });
+  await bar.getByRole("button", { name: "複製", exact: true }).click();
+  await expect(cards).toHaveCount(before + 1);
+  await bar.getByRole("button", { name: "刪除", exact: true }).click();
+  await expect(cards).toHaveCount(before);
+  await cards.first().click();
+  await bar.getByRole("button", { name: "新增", exact: true }).click();
+  await page.getByRole("menuitem", { name: "標題" }).click();
+  await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
+  await frame.screenshot({ path: "test-results/site-edit-nodes.png" });
+  // The draft has the new heading too.
+  await page.getByRole("button", { name: "草稿", exact: true }).click();
+  await expect(page.locator('[data-testid="canvas-node"].heading').filter({ hasText: "新的標題" })).toHaveCount(1);
+  // Back on the site, and after a reload: still there, no stale banner.
+  await page.getByRole("button", { name: "網站", exact: true }).click();
+  await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("草稿");
+  await page.getByRole("button", { name: "網站", exact: true }).click();
+  await expect(frame.getByRole("heading", { name: "新的標題" })).toBeVisible();
+  await expect(page.getByText("草稿有新的變更，網站還沒更新")).toBeHidden();
+  // 預覽: the site alone.
+  await page.getByRole("button", { name: "預覽", exact: true }).click();
+  await expect(page.getByRole("main", { name: "網站預覽" })).toBeVisible();
+  await expect(page.locator(".visual-tools")).toBeHidden();
+  await frame.getByRole("heading", { name: "新的標題" }).click();
+  await expect(page.getByRole("toolbar", { name: "直接修改這個元件" })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/clean-preview.png" });
+});

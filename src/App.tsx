@@ -23,6 +23,7 @@ import { DesignedTooltips } from "./Tooltips";
 import { ShortcutsPanel } from "./ShortcutsPanel";
 import { AccountButton } from "./AccountButton";
 import { DraftAiEdit } from "./DraftAiEdit";
+import { applySiteEditToDraft } from "./draftAiEdit";
 import { InspectorSection } from "./InspectorSection";
 import { PanelResizer } from "./PanelResizer";
 import { Select } from "./Select";
@@ -32,7 +33,7 @@ import { CopySuggest } from "./CopySuggest";
 import { textCss, mediaKinds, mediaKindLabels, mediaAssetRefs, type MediaKind, type TextStyle } from "./pageSpec";
 import { MediaView } from "./MediaRuntime";
 import { carryLocks } from "./sectionLock";
-import { PageSchema } from "./pageSpec";
+import { allSections, PageSchema } from "./pageSpec";
 import { MediaControls } from "./MediaControls";
 import { alignSelection, distribute, fitHeights, reorder, snapBox, spacingAround, spacingTo, toggleLock, type AlignMode, type Guide, type LayerMove } from "./layoutTools";
 import { frameIds, frameLabels, frameRatios, type FrameId, type ImageLook } from "./pageSpec";
@@ -472,7 +473,15 @@ export default function App() {
     const ids = new Set(draft.nodes.map((n) => n.id));
     // Only a site generated from this draft writes back (not a loaded file or sample).
     if (![...indexNodes(after).keys()].some((id) => ids.has(id))) return;
-    const next = syncSiteChange(draft, before, after);
+    // Elements added or removed on the site become draft elements too (draftAiEdit.ts), so the
+    // draft and a later 更新網站 keep them; everything else syncs as before.
+    const idsOf = (page: typeof before) => JSON.stringify([...indexNodes(page).keys()].sort());
+    let next: CanvasSpec | null;
+    if (idsOf(before) !== idsOf(after)) {
+      const touched = allSections(after).filter((s) => JSON.stringify(s) !== JSON.stringify(allSections(before).find((b) => b.id === s.id))).map((s) => s.id);
+      const mapped = applySiteEditToDraft(draft, before, after, touched);
+      next = mapped.draft === draft ? syncSiteChange(draft, before, after) : mapped.draft;
+    } else next = syncSiteChange(draft, before, after);
     if (!next) return;
     // Edits made on the site don't make the site outdated.
     const inSync = draftInSync(draft);
@@ -927,6 +936,8 @@ export default function App() {
   const selection = () => (selectedIds.length ? selectedIds : selected ? [selected] : []);
   // AI 修改 on the draft (DraftAiEdit): open for the current selection, closed when it changes.
   const [aiEditOpen, setAiEditOpen] = useState(false);
+  // 預覽: the site alone (no editing tools); 網站 is the same site with every tool.
+  const [cleanView, setCleanView] = useState(false);
   const selectionKey = (selectedIds.length ? selectedIds : selected ? [selected] : []).join(",");
   useEffect(() => { setAiEditOpen(false); }, [selectionKey]);
   const layerWords: Record<LayerMove, string> = { front: "移到最上層", forward: "上移一層", backward: "下移一層", back: "移到最下層" };
@@ -1740,26 +1751,20 @@ node ? (
         <div className="toolbar-actions">
           {/* The steps belong to a project; the home page has its own "開始畫草稿". */}
           <div className="workspace-modes" role="group" aria-label="工作區模式" hidden={mode === "home"}>
+            {/* Three places, no steps: the draft canvas, the site (responsive editing) and the site alone. */}
             <button
               aria-label="草稿"
-              aria-pressed={mode === "draft"&&!motionFull}
+              aria-pressed={mode === "draft"}
               disabled={accepting}
               onClick={() => {
                 setCandidate(null);
                 setMode("draft");setMotionFull(false);
               }}
             >
-              <span className="neo-step">1.</span> 視覺畫布
+              草稿
             </button>
-            <button aria-label="動畫素材庫" aria-pressed={mode==='draft'&&motionFull} disabled={accepting} onClick={()=>{setMode('draft');setMotionFull(true);setPanel(true);setTab('animations');}}><span className="neo-step">2.</span> 動畫素材庫</button>
-            <button
-              aria-label="預覽"
-              aria-pressed={mode === "preview"}
-              disabled={accepting}
-              onClick={() => openPreview()}
-            >
-              <span className="neo-step">3.</span> 預覽
-            </button>
+            <button aria-label="網站" aria-pressed={mode === "preview" && !cleanView} disabled={accepting} onClick={() => { setCleanView(false); openPreview(); }}>網站</button>
+            <button aria-label="預覽" aria-pressed={mode === "preview" && cleanView} disabled={accepting} onClick={() => { setCleanView(true); openPreview(); }}>預覽</button>
           </div>
           {mode === "draft" && (
             <button
@@ -1935,14 +1940,14 @@ node ? (
             display: mode === "preview" && !candidate ? "flex" : "none",
           }}
         >
-          {siteOutdated(spec) && !generating && (
+          {siteOutdated(spec) && !generating && !cleanView && (
             <div className="site-update-bar" role="status">
               <span>草稿有新的變更，網站還沒更新</span>
               <button type="button" className="primary" onClick={() => void generate()}>更新網站</button>
               <small>你在網站上的修改會保留</small>
             </div>
           )}
-          <Preview ref={previewRef} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
+          <Preview ref={previewRef} clean={cleanView} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
         </div>
         {mode === "home" && (
           <HomePage
@@ -2034,6 +2039,8 @@ node ? (
                   >
                     格式刷
                   </button>
+                  {/* Motion is a design tool, not a step: the full library opens over the draft. */}
+                  <button type="button" aria-label="動畫素材庫" aria-pressed={motionFull} onClick={() => { setMotionFull((v) => !v); setPanel(true); setTab("animations"); }}>動畫素材庫</button>
                   <button
                     type="button"
                     className="see-phone"

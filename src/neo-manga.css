@@ -1337,3 +1337,14 @@ body{background:var(--neo-cream)}
 .draft-ai-result footer button { min-height: 36px; padding: 0 14px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .draft-ai-result footer button.primary { background: #10e560; }
 @media (max-width: 760px) { .draft-ai { left: 8px; right: 8px; bottom: 96px; width: auto; } }
+/* 預覽: the site alone. Every editing layer is hidden; the site keeps its own links and motion. */
+.preview-workspace.is-clean :is(.visual-tools, .preview-inspector, .site-toolbar, .note-tray, .note-marker, .note-bubble, .site-update-bar, .annotation-layer, .selection-outline, .note-chip) { display: none !important; }
+.preview-workspace.is-clean .preview-body { grid-template-columns: minmax(0, 1fr) !important; }
+/* Site toolbar: add / copy / delete, as quiet text buttons; the add menu drops below. */
+.site-tb-nodes { display: inline-flex; align-items: center; gap: 2px; padding-left: 6px; border-left: 1px solid #e2e1d9; }
+.site-tb-nodes button { min-height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 700; color: #0d0e11; cursor: pointer; }
+.site-tb-nodes button:hover, .site-tb-nodes button:focus-visible { background: #eef6f0; }
+.site-tb-nodes .site-tb-remove { color: #a3271f; }
+.site-tb-add { position: relative; }
+.site-tb-add-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2; display: grid; min-width: 96px; padding: 4px; border: 1.5px solid #0d0e11; border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 #0d0e11; }
+.site-tb-add-menu button { justify-content: flex-start; text-align: left; }

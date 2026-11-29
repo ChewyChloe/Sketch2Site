@@ -157,6 +157,30 @@ export const PatchSchema = z.discriminatedUnion("operation", [
     .strict(),
   z
     .object({
+      // The author deletes an element (not a whole section) on the site.
+      operation: z.literal("remove-node"),
+      targetId,
+      payload: z.object({}).strict(),
+    })
+    .strict(),
+  z
+    .object({
+      // The author duplicates an element: a copy right after it, with new ids.
+      operation: z.literal("duplicate-node"),
+      targetId,
+      payload: z.object({ newIds: z.array(z.string().uuid()).min(1).max(60) }).strict(),
+    })
+    .strict(),
+  z
+    .object({
+      // The author adds a new element into a group; targetId is the group.
+      operation: z.literal("insert-node"),
+      targetId,
+      payload: z.object({ index: z.number().int().min(0).max(200), node: PageNodeSchema }).strict(),
+    })
+    .strict(),
+  z
+    .object({
       operation: z.literal("remove-effect"),
       targetId,
       payload: z.object({ effectId: z.enum(effectIds) }).strict(),
@@ -204,10 +228,12 @@ export type PatchError =
   | "PROPERTY_NOT_ALLOWED"
   | "EFFECT_CONFLICT"
   | "SCOPE_VIOLATION"
+  | "TOO_LARGE"
   | "LOCKED";
 export const patchMessages: Record<PatchError, string> = {
   INVALID_PATCH: "數值不對，請檢查後再試",
   INVALID_PAGE: "這樣改不了，頁面沒有變動",
+  TOO_LARGE: "這一頁的元件已經太多，先刪掉一些再新增",
   STALE_REVISION: "頁面已更新，請重新選取後再套用",
   TARGET_NOT_FOUND: "找不到指定元素，請重新選取",
   PROPERTY_NOT_ALLOWED: "此元素不支援這項修改",
@@ -362,6 +388,9 @@ function authorized(patch: Patch, change: Change): boolean {
       return change.property === "artPlan";
     case "replace-section":
     case "move-node":
+    case "remove-node":
+    case "duplicate-node":
+    case "insert-node":
       return false; // their changes are checked as a whole in validateScope
     case "set-section-layout":
       return change.property === "sectionLayout";
@@ -404,6 +433,18 @@ export function validateScope(
   };
   const moved = new Set(patches.filter((p) => p.operation === "move-node").map((p) => p.targetId));
   if (moved.size) return sameNodesMoved(before, after, moved) && patches.every((p) => p.operation === "move-node");
+  // Adding, copying or deleting elements: once the new elements are taken out of the result
+  // and the deleted ones out of the original, nothing else may differ.
+  if (patches.some((p) => ["remove-node", "duplicate-node", "insert-node"].includes(p.operation))) {
+    if (!patches.every((p) => ["remove-node", "duplicate-node", "insert-node"].includes(p.operation))) return false;
+    const old = new Set(indexNodes(before).keys()), now = new Set(indexNodes(after).keys());
+    const removed = new Set(patches.filter((p) => p.operation === "remove-node").map((p) => p.targetId));
+    const strip = (page: PageSpec, drop: (id: string) => boolean): PageSpec => {
+      const walk = (n: PageNode): PageNode => (n.children ? { ...n, children: n.children.filter((c) => !drop(c.id)).map(walk) } : n);
+      return { ...page, sections: page.sections.map(walk), ...(page.subpages ? { subpages: page.subpages.map((v) => ({ ...v, sections: v.sections.map(walk) })) } : {}) };
+    };
+    return JSON.stringify(strip(before, (id) => removed.has(id))) === JSON.stringify(strip(after, (id) => !old.has(id))) && [...removed].every((id) => !now.has(id));
+  }
   // An arrangement kept automatically from the draft follows the author's edit inside it
   // (normalizeDraftLayouts): that follow-up is not a change of its own.
   const auto = new Set(allSections(before).filter((x) => x.sectionLayout?.source === "draft").map((x) => x.id));
@@ -615,6 +656,7 @@ function updateNode(node: PageNode, p: Patch): PageNode | PatchError {
     }
     case "replace-section": return node;
     case "move-node": return node;
+    case "remove-node": case "duplicate-node": case "insert-node": return node;
     case "set-lock": return node.type === "section" ? (Object.values(p.payload.lock).some(Boolean) ? { ...node, lock: p.payload.lock } : (({ lock: _l, ...rest }) => (void _l, rest))(node)) : "PROPERTY_NOT_ALLOWED";
     case "remove-effect": return !node.effects.some(e=>e.presetId===p.payload.effectId)?"EFFECT_CONFLICT":{...node,effects:node.effects.filter(e=>e.presetId!==p.payload.effectId)};
   }
@@ -676,6 +718,45 @@ export function applyPatchBatch(
       const swap = (n: PageNode) => (n.id === p.targetId ? p.payload.section : n);
       candidate = { ...candidate, sections: candidate.sections.map(swap), ...(candidate.subpages ? { subpages: candidate.subpages.map((x) => ({ ...x, sections: x.sections.map(swap) })) } : {}) };
       if (!PageSchema.safeParse(candidate).success) return fail("INVALID_PAGE");
+      continue;
+    }
+    if (p.operation === "remove-node" || p.operation === "duplicate-node" || p.operation === "insert-node") {
+      const where = sectionContaining(candidate, target.id);
+      if (!where || allSections(candidate).some((sec) => sec.id === target.id)) return fail("PROPERTY_NOT_ALLOWED");
+      // Any lock on the section keeps its elements as they are.
+      if (where.lock && Object.values(where.lock).some(Boolean)) return fail("LOCKED");
+      // A new element uses only the site's own pictures and links (or the built-in sample).
+      if (p.operation === "insert-node") {
+        const own = pagePools(original), next = pagePools({ ...candidate, sections: [{ ...where, children: [p.payload.node] }], subpages: undefined });
+        if ([...next.pictures].some((x) => !own.pictures.has(x) && x !== "/assets/workspace.svg") || [...next.links].some((x) => !own.links.has(x))) return fail("SCOPE_VIOLATION");
+      }
+      let edited: PageNode | null = null;
+      const fresh = p.operation === "duplicate-node" ? [...p.payload.newIds] : [];
+      const copy = (n: PageNode): PageNode => {
+        const id = fresh.shift();
+        if (!id) throw new Error("ids");
+        // A deep copy: the page check refuses objects shared between two places.
+        const own = structuredClone(n);
+        return { ...own, id, effects: own.effects.map((e) => ({ ...e, targetId: id })), ...(n.children ? { children: n.children.map(copy) } : {}) };
+      };
+      const walk = (n: PageNode): PageNode => {
+        if (!n.children) return n;
+        if (p.operation === "insert-node" && n.id === target.id) { edited = n; const children = [...n.children]; children.splice(Math.min(p.payload.index, children.length), 0, structuredClone(p.payload.node)); return { ...n, children }; }
+        const at = n.children.findIndex((c) => c.id === target.id);
+        if (at >= 0 && p.operation !== "insert-node") {
+          edited = n;
+          const children = [...n.children];
+          if (p.operation === "remove-node") { if (children.length < 2) return n; children.splice(at, 1); }
+          else { try { children.splice(at + 1, 0, copy(children[at])); } catch { return n; } }
+          return { ...n, children };
+        }
+        return { ...n, children: n.children.map(walk) };
+      };
+      const next = { ...candidate, sections: candidate.sections.map(walk), ...(candidate.subpages ? { subpages: candidate.subpages.map((v) => ({ ...v, sections: v.sections.map(walk) })) } : {}) };
+      if (!edited || JSON.stringify(next) === JSON.stringify(candidate)) return fail("PROPERTY_NOT_ALLOWED");
+      candidate = next;
+      const parsed = PageSchema.safeParse(candidate);
+      if (!parsed.success) return fail(parsed.error.issues.some((i) => i.message === "頁面資料過大或層級過深") ? "TOO_LARGE" : "INVALID_PAGE");
       continue;
     }
     if (p.operation === "move-node") {

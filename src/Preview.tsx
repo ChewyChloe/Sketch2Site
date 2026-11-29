@@ -97,7 +97,7 @@ export type PreviewHandle = {
   ): Promise<{ ok: boolean; error?: string }>;
 };
 import { DeviceToggle } from "./DeviceToggle";
-export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false }: { ref?: Ref<PreviewHandle>; brief?: NoteBrief; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
+export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false, clean = false }: { ref?: Ref<PreviewHandle>; brief?: NoteBrief; /** 預覽: the site alone, no editing tools, nothing selectable. */ clean?: boolean; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
   const pendingEdits = useRef(false);
   const resetProperties = useRef<() => void>(() => {});
   const selectionHead = useRef<string[]>([]);
@@ -412,8 +412,11 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
+  // Entering 預覽 drops any selection (no selection box, toolbar or note box on the site alone).
+  useEffect(() => { if (clean) { setSelected(null); setMode("browse"); } }, [clean]); // eslint-disable-line react-hooks/exhaustive-deps
   function select(id: string) {
     if (
+      clean ||
       !ready ||
       loadError ||
       !indexNodes(current.current.history.present).has(id)
@@ -427,6 +430,35 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     }
     if (!setSelected(id)) return;
     setNotice("");
+  }
+  /** The group an element sits in, and its place there. */
+  function placeOf(id: string): { parent: PageNode; index: number } | null {
+    let found: { parent: PageNode; index: number } | null = null;
+    const walk = (n: PageNode) => { n.children?.forEach((c, i) => { if (c.id === id) found = { parent: n, index: i }; else walk(c); }); };
+    allSections(current.current.history.present).forEach(walk);
+    return found;
+  }
+  function duplicateNode(node: PageNode) {
+    const count = (n: PageNode): number => 1 + (n.children ?? []).reduce((a, c) => a + count(c), 0);
+    const newIds = Array.from({ length: count(node) }, () => crypto.randomUUID());
+    if (patch([{ operation: "duplicate-node", targetId: node.id, payload: { newIds } }], [node.id])) { setSelected(newIds[0]); setNotice("已複製，可按「撤銷修改」復原"); }
+  }
+  function removeNode(node: PageNode) {
+    const at = placeOf(node.id);
+    if (patch([{ operation: "remove-node", targetId: node.id, payload: {} }], [node.id])) { setSelected(at?.parent.id ?? null); setNotice("已刪除，可按「撤銷修改」復原"); }
+  }
+  function addNode(after: PageNode, kind: "heading" | "paragraph" | "button" | "card" | "image") {
+    const at = placeOf(after.id);
+    if (!at) return;
+    const style = { gap: "medium" as const, padding: kind === "card" ? "medium" as const : "none" as const, align: after.style?.align ?? "start" as const, tone: "plain" as const, width: "full" as const };
+    const id = crypto.randomUUID(), page = current.current.history.present;
+    const fresh: PageNode =
+      kind === "heading" ? { id, type: "heading", level: 2, content: "新的標題", style, effects: [] }
+      : kind === "paragraph" ? { id, type: "paragraph", content: "在這裡寫內容", style, effects: [] }
+      : kind === "button" ? { id, type: "button", content: "了解更多", href: "#" + page.sections[0].id, style, effects: [] }
+      : kind === "card" ? { id, type: "card", style, effects: [], children: [{ id: crypto.randomUUID(), type: "paragraph", content: "卡片標題", style: { ...style, padding: "none" }, effects: [] }, { id: crypto.randomUUID(), type: "paragraph", content: "補充說明", style: { ...style, padding: "none" }, effects: [] }] }
+      : { id, type: "image", src: "/assets/workspace.svg", alt: "新的圖片", style, effects: [] };
+    if (patch([{ operation: "insert-node", targetId: at.parent.id, payload: { index: at.index + 1, node: fresh } }], [at.parent.id])) { setSelected(id); setNotice("已新增，可按「撤銷修改」復原"); }
   }
   function patch(
     patches: unknown[],
@@ -765,7 +797,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     </>
   );
   return (
-    <main className="preview-workspace" aria-label="網頁預覽">
+    <main className={"preview-workspace" + (clean ? " is-clean" : "")} aria-label={clean ? "網站預覽" : "網站編輯"}>
       {timeline && <VersionTimeline current={session.history.present} onRestore={restoreVersion} onClose={() => setTimeline(false)} />}
       {compare && (
         <CompareView
@@ -1146,6 +1178,9 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                 sameKindCount={sameKind(page, node).length}
                 onPasteAll={() => pasteStyle(copyStyle(node), sameKind(page, node))}
                 noteLabel={"註解：說說這個" + (annotationNames[node.type] ?? "元件") + "要怎麼改"}
+                onDuplicate={() => duplicateNode(node)}
+                onRemove={() => removeNode(node)}
+                onAdd={(kind) => addNode(node, kind)}
               />
             )}
             {mode === "browse" && ready && !loadError && node && (

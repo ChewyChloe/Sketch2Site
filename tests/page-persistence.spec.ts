@@ -324,7 +324,7 @@ test("關閉 Chromium 程序後使用同一隔離 profile 可恢復已保存頁�
   }
   async function openPersistent(p: Page) {
     await p.goto("http://127.0.0.1:5173/?draft");
-    await p.getByRole("button", { name: "預覽", exact: true }).click();
+    await p.getByRole("button", { name: "網站", exact: true }).click();
     await expect(p.locator(".rendered-page h1")).toBeVisible();
   }
 });

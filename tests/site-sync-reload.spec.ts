@@ -24,14 +24,14 @@ test("no stale banner after reload, page tabs and text fitting; a real draft edi
   await page.getByRole("button", { name: "草稿", exact: true }).click();
   await page.getByRole("tab", { name: "第 2 頁" }).click();
   await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "預覽", exact: true }).click();
+  await page.getByRole("button", { name: "網站", exact: true }).click();
   await page.waitForTimeout(800);
   await expect(banner).toBeHidden();
   // Reload twice: nothing the person did, so no banner.
   for (let i = 0; i < 2; i++) {
     await page.reload();
     await expect(page.getByRole("status")).toContainText("草稿");
-    await page.getByRole("button", { name: "預覽", exact: true }).click();
+    await page.getByRole("button", { name: "網站", exact: true }).click();
     await expect(page.locator(".preview-frame .rendered-page:visible").first()).toBeVisible();
     await page.waitForTimeout(1200);
     await expect(banner).toBeHidden();
@@ -39,6 +39,6 @@ test("no stale banner after reload, page tabs and text fitting; a real draft edi
   // A real change in the draft does show it.
   await page.getByRole("button", { name: "草稿", exact: true }).click();
   await page.getByRole("button", { name: "新增區塊：行動呼籲" }).click();
-  await page.getByRole("button", { name: "預覽", exact: true }).click();
+  await page.getByRole("button", { name: "網站", exact: true }).click();
   await expect(banner).toBeVisible();
 });
