@@ -1309,3 +1309,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - React 匯出三站：DONE。版本還原：DONE。
 - Openverse、靈感網站擷取：BLOCKED（環境限流／連線）。
 - 測試：單元 903 PASS、伺服器 145 PASS、build PASS、秘密掃描 PASS；E2E 完整回歸 445 PASS、8 skipped，3 項因本輪預期變更而失敗（卡片點擊位置、參考圖評分隱藏），修正測試後重跑相關 8 個 spec 18 項 PASS。
+
+## 部署狀態（2026-11-29）
+
+- Preview：DONE。958aab1 由 GitHub Actions 部署（run 46271740506），https://claude-gallant-cerf-2vjpdm.sketch2site.pages.dev。瀏覽器檢查 PASS：首頁、範本草稿、本機生成並使用、字型全部載入、手機寬度不橫向捲動、AI 路由未登入回 OWNER_REQUIRED、主控台無錯誤。
+- Preview 驗收中發現並修正：小字型被內嵌成 data: URL，被網站 CSP 擋下（958aab1）。
+- Production：暫緩（使用者要求核心六項驗收後再部署）。一度觸發的 run 46271944197 已在測試階段取消，部署步驟未執行，正式站未變動。
