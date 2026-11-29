@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { ImageSourceError, imageModels, imageReserveUsd, logoUrl, searchLogos, searchUnsplash, useUnsplash } from "./imageProviders";
+import { ImageSourceError, imageModels, imageReserveUsd, logoUrl, searchLogos } from "./imageProviders";
 import { openverseAccess } from "./openverse";
 
 // The free picture-source routes, shared by the local server (api.ts) and the Worker
 // (sitesWorker.ts). Both call this only after the owner, origin and CSRF checks.
 
 export type ImageSourceConfig = {
-  unsplashKey?: string;
   logoPublishableKey?: string;
   logoSecretKey?: string;
   /** OpenAI Images: on only when enabled and its pricing reviewed (the key is the AI key). */
@@ -18,9 +17,9 @@ export function imageSourceConfig(env: Record<string, unknown>): ImageSourceConf
   const model = str("SKETCH_IMAGE_MODEL") ?? "gpt-image-2";
   const images = env.SKETCH_AI_IMAGES_ENABLED === "true" && env.SKETCH_IMAGE_PRICING_REVIEWED === "true" && (imageModels as readonly string[]).includes(model) ? { model: model as (typeof imageModels)[number] } : undefined;
   const pk = str("LOGO_DEV_PUBLISHABLE_KEY");
-  return { unsplashKey: str("UNSPLASH_ACCESS_KEY"), logoPublishableKey: pk && /^pk_[A-Za-z0-9_-]{8,80}$/.test(pk) ? pk : undefined, logoSecretKey: str("LOGO_DEV_SECRET_KEY"), images };
+  return { logoPublishableKey: pk && /^pk_[A-Za-z0-9_-]{8,80}$/.test(pk) ? pk : undefined, logoSecretKey: str("LOGO_DEV_SECRET_KEY"), images };
 }
-export const imageRoutePaths = ["/api/generation/assets/providers", "/api/generation/assets/unsplash/search", "/api/generation/assets/unsplash/use", "/api/generation/assets/logo/search", "/api/generation/assets/logo/use"] as const;
+export const imageRoutePaths = ["/api/generation/assets/providers", "/api/generation/assets/logo/search", "/api/generation/assets/logo/use"] as const;
 
 const codeOf = (e: unknown) => {
   const c = e instanceof ImageSourceError ? e.code : e instanceof z.ZodError ? "INVALID" : "UNAVAILABLE";
@@ -34,15 +33,9 @@ export async function imageSourceRoute(path: string, body: unknown, cfg: ImageSo
       // What is set up, never a secret: the logo key is publishable (meant for the browser's <img>).
       return { status: 200, body: {
         openverse: { access: openverseAccess },
-        unsplash: !!cfg.unsplashKey,
         logos: { show: !!cfg.logoPublishableKey, search: !!cfg.logoSecretKey && !!cfg.logoPublishableKey },
         images: cfg.images ? { model: cfg.images.model, estimates: Object.fromEntries((["1024x1024", "1536x1024", "1024x1536"] as const).flatMap((size) => (["low", "medium"] as const).map((quality) => [`${size}:${quality}`, imageReserveUsd({ size, quality })]))) } : null,
       } };
-    }
-    if (path === "/api/generation/assets/unsplash/search") return { status: 200, body: { photos: await searchUnsplash(body, cfg.unsplashKey, fetcher) } };
-    if (path === "/api/generation/assets/unsplash/use") {
-      const id = z.object({ id: z.string() }).strict().parse(body).id;
-      return { status: 200, body: { photo: await useUnsplash(id, cfg.unsplashKey, fetcher) } };
     }
     if (path === "/api/generation/assets/logo/search") {
       if (!cfg.logoPublishableKey) throw new ImageSourceError("NOT_CONFIGURED");

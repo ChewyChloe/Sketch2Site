@@ -313,7 +313,7 @@ export default function App() {
     // Canvas images, the brand logo, and (only while the brand kit is open) the other local images.
     [...spec.nodes.flatMap((n) => [...(n.assetId ? [n.assetId] : []), ...mediaAssetRefs(n.media)]), ...(regionPreview?.spec.nodes.flatMap((n) => (n.assetId ? [n.assetId] : [])) ?? []), ...(brandOpen || spec.nodes.find((n) => n.id === selected)?.media ? localImages : []), ...[spec.metadata.brand?.logo, spec.metadata.brand?.logoAlt, spec.metadata.brand?.icon].filter((r): r is string => Boolean(r))],
   );
-  // Unsplash and Logo.dev pictures show from their own hosts (address from the draft's credits).
+  // Logo.dev logos (and Unsplash photos placed before 2026-11-30) show from their own hosts (address from the draft's credits).
   const credits = spec.metadata.assetCredits;
   const imageUrls = useMemo(() => ({ ...remoteUrlsOf(credits), ...localUrls }), [credits, localUrls]);
   if (canvasHead.current !== spec) {

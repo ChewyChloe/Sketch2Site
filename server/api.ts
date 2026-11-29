@@ -65,7 +65,7 @@ type Options = {
   /** Case discovery on design galleries (free, no AI); the test server passes a stand-in. */
   discover?: (words: string, sources: DiscoverySource[]) => Promise<Discovery>;
   /** Licensed pictures (Openverse, free, no key): search and download by id. */
-  /** Unsplash, Logo.dev and OpenAI Images (imageRoutes.ts); keys stay here. */
+  /** Logo.dev and OpenAI Images (imageRoutes.ts); keys stay here. */
   imageSources?: ImageSourceConfig;
   /** The OpenAI key for OpenAI Images (same server-side key as the AI). */
   imageKey?: string;
@@ -278,7 +278,7 @@ export function createGenerationServer(options: Options = {}) {
       if (!provider?.searchInspiration) return failure(res, 503, "NOT_CONFIGURED");
       return paid("inspiration-search", input.requestId, rate(30000, 2000) + 0.03, (signal) => provider.searchInspiration!(input.query, input.seen, signal), (r) => ({ keywords: r.keywords, cases: r.cases, searchCalls: r.searchCalls }));
     }
-    // Unsplash, Logo.dev (free; keys stay here) and what is set up.
+    // Logo.dev (free; keys stay here) and what is set up.
     if ((imageRoutePaths as readonly string[]).includes(req.url ?? "")) {
       let parsed: unknown = {};
       try { parsed = body ? JSON.parse(body) : {}; } catch { return failure(res, 400, "INVALID_INPUT"); }

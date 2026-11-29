@@ -10,21 +10,12 @@ import type { AssetCredit } from "./smartFill";
 
 export type Providers = {
   openverse: { access: "registered" | "anonymous" };
-  unsplash: boolean;
   logos: { show: boolean; search: boolean };
   images: { model: string; estimates: Record<string, number> } | null;
 };
-export type UnsplashPhoto = { id: string; width: number; height: number; alt: string; color: string | null; thumbUrl: string; imageUrl: string; photographer: string; photographerUrl: string; photoUrl: string };
 export type Brand = { name: string; domain: string; imageUrl: string };
 
 export const providers = async (signal?: AbortSignal) => post<Providers>("/api/generation/assets/providers", {}, await token(signal), signal);
-export const searchUnsplash = async (query: string, orientation: "landscape" | "portrait" | "squarish" | null, page = 1, signal?: AbortSignal) =>
-  (await post<{ photos: UnsplashPhoto[] }>("/api/generation/assets/unsplash/search", { query, orientation, page }, await token(signal), signal)).photos;
-/** The owner chose this photo: the server reports the download and returns the hotlink and credit. */
-export async function useUnsplash(id: string, signal?: AbortSignal): Promise<{ ref: string; credit: AssetCredit }> {
-  const { photo: p } = await post<{ photo: UnsplashPhoto }>("/api/generation/assets/unsplash/use", { id }, await token(signal), signal);
-  return { ref: "unsplash:" + p.id, credit: { source: "unsplash", id: p.id, title: (p.alt || "Unsplash photo").slice(0, 120), creator: p.photographer.slice(0, 80), creatorUrl: p.photographerUrl, landingUrl: p.photoUrl, imageUrl: p.imageUrl, license: "unsplash" } };
-}
 export const searchBrands = async (query: string, signal?: AbortSignal) => (await post<{ brands: Brand[] }>("/api/generation/assets/logo/search", { query }, await token(signal), signal)).brands;
 export const logoFor = async (domain: string, signal?: AbortSignal) => post<{ domain: string; imageUrl: string }>("/api/generation/assets/logo/use", { domain }, await token(signal), signal);
 export const logoCredit = (b: { name?: string; domain: string; imageUrl: string }): { ref: string; credit: AssetCredit } =>

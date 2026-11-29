@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { GenerationError } from "./generation";
-import { generatePicture, imageSizeFor, logoCredit, logoExists, logoFor, openverseThumb, providers as readProviders, rankForFrame, searchBrands, searchUnsplash, useUnsplash, type Brand, type Providers, type UnsplashPhoto } from "./imageSources";
+import { generatePicture, imageSizeFor, logoCredit, logoExists, logoFor, openverseThumb, providers as readProviders, searchBrands, type Brand, type Providers } from "./imageSources";
 import { post, takePicture, token, type FoundPicture } from "./pictureSearch";
 import { licenseNames, type AssetCredit } from "./smartFill";
 import { useEscapeToClose } from "./useEscape";
@@ -10,7 +10,7 @@ import { useEscapeToClose } from "./useEscape";
 // the frame (its drawn shape stays; crop and focus as usual) with its credit, as one undo step.
 // Only sources that are set up are shown.
 
-type Tab = "openverse" | "unsplash" | "logo" | "ai" | "upload";
+type Tab = "openverse" | "logo" | "ai" | "upload";
 const ratios = ["21:9", "16:9", "3:2", "4:3", "1:1", "4:5", "3:4", "9:16"] as const;
 const closestRatio = (w: number, h: number) => ratios.reduce((best, r) => { const [a, b] = r.split(":").map(Number); const [x, y] = best.split(":").map(Number); return Math.abs(Math.log(a / b / (w / h))) < Math.abs(Math.log(x / y / (w / h))) ? r : best; }, "3:2" as (typeof ratios)[number]);
 const englishWords = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ,'-]/g, " ").replace(/\s+/g, " ").trim();
@@ -37,7 +37,6 @@ export function ImagePicker({ frame, query, alt, kind, onPlace, onUpload, onClos
   const [busy, setBusy] = useState("");
   const [words, setWords] = useState(englishWords(query ?? ""));
   const [open, setOpen] = useState<{ list: FoundPicture[]; skip: number } | null>(null);
-  const [photos, setPhotos] = useState<UnsplashPhoto[] | null>(null);
   const [brandWords, setBrandWords] = useState("");
   const [brands, setBrands] = useState<(Brand & { real: boolean | null })[] | null>(null);
   const [prompt, setPrompt] = useState(alt);
@@ -48,13 +47,12 @@ export function ImagePicker({ frame, query, alt, kind, onPlace, onUpload, onClos
 
   useEffect(() => {
     let live = true;
-    readProviders().then((p) => { if (live) setReady(p); }).catch(() => { if (live) setReady({ openverse: { access: "anonymous" }, unsplash: false, logos: { show: false, search: false }, images: null }); });
+    readProviders().then((p) => { if (live) setReady(p); }).catch(() => { if (live) setReady({ openverse: { access: "anonymous" }, logos: { show: false, search: false }, images: null }); });
     first.current?.focus();
     return () => { live = false; };
   }, []);
   const tabs: [Tab, string][] = [
     ["openverse", "免費圖庫"],
-    ...(ready?.unsplash ? [["unsplash", "Unsplash"] as [Tab, string]] : []),
     ...(ready?.logos.show ? [["logo", "品牌標誌"] as [Tab, string]] : []),
     ...(ready?.images ? [["ai", "AI 生成"] as [Tab, string]] : []),
     ["upload", "上傳"],
@@ -72,17 +70,6 @@ export function ImagePicker({ frame, query, alt, kind, onPlace, onUpload, onClos
   const placeOpen = (p: FoundPicture) => run("place", async () => {
     const got = await takePicture(p.id);
     onPlace(got.ref, got.credit, `已放入 ${licenseNames[p.license]} 圖片（Openverse）`);
-  });
-  const searchPhotos = () => run("search", async () => {
-    if (englishWords(words).length < 2) { setNote("請用英文關鍵字搜尋，例如 coffee cup"); return; }
-    const r = frame.w / frame.h;
-    const list = await searchUnsplash(englishWords(words).slice(0, 80), r > 1.2 ? "landscape" : r < 0.83 ? "portrait" : "squarish");
-    setPhotos(rankForFrame(list, frame));
-    if (!list.length) setNote("沒找到，換個關鍵字試試");
-  });
-  const placePhoto = (p: UnsplashPhoto) => run("place", async () => {
-    const got = await useUnsplash(p.id);
-    onPlace(got.ref, got.credit, `已放入 ${p.photographer} 在 Unsplash 的照片；網站會標示攝影者`);
   });
   const findBrands = () => run("search", async () => {
     const w = brandWords.trim().toLowerCase();
@@ -136,23 +123,6 @@ export function ImagePicker({ frame, query, alt, kind, onPlace, onUpload, onClos
             ))}
           </ul>}
           {open && open.list.length > 0 && open.list.length < 18 && <button type="button" className="picker-more" disabled={!!busy} onClick={() => void searchOpen(open.list.length)}>更多</button>}
-        </>}
-        {shown === "unsplash" && <>
-          <form className="picker-search" onSubmit={(e) => { e.preventDefault(); void searchPhotos(); }}>
-            <input aria-label="英文關鍵字" placeholder="英文關鍵字，例如 morning cafe" value={words} onChange={(e) => setWords(e.target.value)} />
-            <button type="submit" disabled={!!busy}>{busy === "search" ? "搜尋中…" : "搜尋"}</button>
-          </form>
-          <p className="picker-source">Unsplash 授權：可免費用於網站。照片從 Unsplash 載入，網站底部會標示攝影者。</p>
-          {photos && photos.length > 0 && <ul className="picker-grid" aria-label="Unsplash 結果">
-            {photos.map((p) => (
-              <li key={p.id}>
-                <button type="button" disabled={!!busy} onClick={() => void placePhoto(p)} aria-label={`使用 ${p.photographer} 的照片`} style={{ background: p.color ?? undefined }}>
-                  <img src={p.thumbUrl} alt={p.alt} loading="lazy" referrerPolicy="no-referrer" />
-                </button>
-                <small><a href={p.photographerUrl} target="_blank" rel="noopener noreferrer">{p.photographer}</a>・{p.width}×{p.height}</small>
-              </li>
-            ))}
-          </ul>}
         </>}
         {shown === "logo" && <>
           <form className="picker-search" onSubmit={(e) => { e.preventDefault(); void findBrands(); }}>

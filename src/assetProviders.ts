@@ -34,7 +34,6 @@ export const assetProviders: AssetProvider[] = [
   },
   { id: "licensed-search", name: "Pexels", ready: false, purpose: "免費圖庫（目前暫停核發 API Key）", service: "Pexels API", cost: "免費", permissions: "需要 API Key", alternative: "Openverse", keeps: "攝影師、來源" },
   { id: "licensed-search", name: "Pixabay", ready: false, purpose: "免費圖庫", service: "Pixabay API", cost: "免費", permissions: "需要 API Key", alternative: "Openverse", keeps: "作者、來源" },
-  { id: "licensed-search", name: "Unsplash", ready: false, purpose: "免費圖庫", service: "Unsplash API", cost: "免費，正式版需審核", permissions: "需要 API Key", alternative: "Openverse", keeps: "攝影師、來源" },
   {
     id: "ai-image", name: "AI 生成圖片", ready: false,
     purpose: "只用在裝飾、質感、插畫或示意，不能冒充真的商品、店面或人",

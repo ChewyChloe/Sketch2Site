@@ -200,7 +200,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       const shots = await captureAll(parsed.data.urls, (u) => captureWithBrowserRendering(u, { CF_ACCOUNT_ID: typeof env.CF_ACCOUNT_ID === 'string' ? env.CF_ACCOUNT_ID : undefined, CF_BROWSER_TOKEN: typeof env.CF_BROWSER_TOKEN === 'string' ? env.CF_BROWSER_TOKEN : undefined, BROWSER: browser }), { concurrency: 1 });
       return json({ shots });
     }
-    // Unsplash and Logo.dev (free; their keys stay in this Worker's environment) and what is set up.
+    // Logo.dev (free; its keys stay in this Worker's environment) and what is set up.
     if (request.method === 'POST' && (imageRoutePaths as readonly string[]).includes(url.pathname)) {
       if (request.headers.get('origin') !== url.origin) return fail('ORIGIN_INVALID');
       if (!c.apiKey) return fail('NOT_CONFIGURED', 503);

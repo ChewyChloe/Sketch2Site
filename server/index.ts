@@ -24,7 +24,7 @@ const server = createGenerationServer({
   // Licensed pictures: Openverse anonymous search (free, no key), CC0 and public domain only.
   pictures: { search: (q) => searchPictures(q), fetch: (id) => fetchPicture(id) },
   searchCallUsd: 0.01,
-  // Unsplash, Logo.dev and (when enabled and reviewed) OpenAI Images; keys from this process only.
+  // Logo.dev and (when enabled and reviewed) OpenAI Images; keys from this process only.
   imageSources: imageSourceConfig(process.env),
   imageKey: config.enabled ? config.apiKey : undefined,
   budgetUsd: config.budgetUsd,

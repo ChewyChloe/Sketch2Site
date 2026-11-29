@@ -2,8 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { exportSite } from "./helpers/workbench";
 // 找圖片 through the real local server routes (owner session, CSRF, checks, credits) with the test
-// server's stand-ins for Unsplash, Logo.dev and OpenAI Images (Mock: no network, no key, no cost).
-// Picture hosts are answered locally. Shows: ranking for the frame, hotlinked Unsplash photo with its
+// server's stand-ins for Logo.dev and OpenAI Images (Mock: no network, no key, no cost). Unsplash
+// was removed (2026-11-30): a project that already has an Unsplash photo still shows it with its
+// credit. Picture hosts are answered locally. Shows: ranking for the frame, that old photo with its
 // credit on the site, a real logo only (no monogram), a generated picture only after confirming the
 // estimate, the drawn frame kept, and the credits in the React export.
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -11,10 +12,11 @@ const node = (n: number, type: string, x: number, y: number, width: number, heig
   ({ id: id(n), type, x, y, width, height, content, effects: [], parentId: null, assetId: null, zIndex: n, ...extra });
 const draft = {
   schemaVersion: 1, constraints: [],
-  metadata: { name: "山腰咖啡", width: 1440, height: 1200, layoutMode: "keep" },
+  metadata: { name: "山腰咖啡", width: 1440, height: 1200, layoutMode: "keep", assetCredits: { "unsplash:mockwide2": { source: "unsplash", id: "mockwide2", title: "Mock photo mockwide2", creator: "Mock Photographer 2", creatorUrl: "https://unsplash.com/@mock2?utm_source=sketch2site&utm_medium=referral", landingUrl: "https://unsplash.com/photos/mockwide2?utm_source=sketch2site&utm_medium=referral", imageUrl: "https://images.unsplash.com/photo-mockwide2?ixid=mock123&w=1080&fit=max", license: "unsplash" } } },
   nodes: [
     node(1, "heading", 80, 60, 800, 90, "山腰咖啡"),
-    node(2, "image", 80, 200, 640, 360, "窗邊的咖啡", { assetId: "/assets/workspace.svg" }),
+    // Placed with Unsplash before it was removed: kept, shown from Unsplash, credited.
+    node(2, "image", 80, 200, 640, 360, "窗邊的咖啡", { assetId: "unsplash:mockwide2" }),
     node(3, "image", 760, 200, 240, 120, "合作夥伴標誌", { assetId: "/assets/workspace.svg" }),
     node(4, "image", 1040, 200, 300, 300, "店裡的一角", { assetId: "/assets/workspace.svg" }),
     node(5, "text", 80, 620, 600, 80, "每天早上八點開門。"),
@@ -41,27 +43,18 @@ async function pickerFor(page: Page, alt: string) {
   return page.getByRole("dialog", { name: "找圖片" });
 }
 
-test("找圖片: Unsplash, a logo and a generated picture, each with its credit, frame kept, in the site and the export", async ({ page }) => {
+test("找圖片: an old Unsplash photo kept, a logo and a generated picture, each with its credit, frame kept, in the site and the export", async ({ page }) => {
   test.setTimeout(180_000);
   const generations: string[] = [];
   page.on("request", (r) => { if (r.url().endsWith("/api/generation/assets/image")) generations.push(r.postData() ?? ""); });
   await open(page);
 
-  // Unsplash: ranked for a 16:9 frame (the wide photo first), hotlinked, credited.
-  let picker = await pickerFor(page, "窗邊的咖啡");
-  await expect(picker.getByRole("tablist", { name: "圖片來源" }).getByRole("tab")).toHaveText(["免費圖庫", "Unsplash", "品牌標誌", "AI 生成", "上傳"]);
-  await expect(picker).toContainText("相框 640×360");
-  await picker.getByRole("tab", { name: "Unsplash" }).click();
-  await picker.getByLabel("英文關鍵字").fill("morning cafe");
-  await picker.getByRole("button", { name: "搜尋" }).click();
-  const results = picker.getByRole("list", { name: "Unsplash 結果" }).locator(":scope > li");
-  await expect(results).toHaveCount(3);
-  await expect(results.first()).toContainText("4000×2250");
-  await picker.screenshot({ path: "test-results/image-picker-unsplash.png" });
-  await results.first().getByRole("button").click();
-  await expect(picker).toBeHidden();
-  await expect(page.getByRole("status").last()).toContainText("Unsplash");
+  // The old Unsplash photo still shows on the canvas; the picker no longer offers Unsplash.
   await expect(frame(page, "窗邊的咖啡").locator("img")).toHaveAttribute("src", /^https:\/\/images\.unsplash\.com\/photo-mockwide2\?ixid=mock123/);
+  let picker = await pickerFor(page, "窗邊的咖啡");
+  await expect(picker.getByRole("tablist", { name: "圖片來源" }).getByRole("tab")).toHaveText(["免費圖庫", "品牌標誌", "AI 生成", "上傳"]);
+  await expect(picker).toContainText("相框 640×360");
+  await picker.getByRole("button", { name: "關閉" }).click();
 
   // Logo.dev: a domain with no real logo is refused (no monogram); a real one is placed.
   picker = await pickerFor(page, "合作夥伴標誌");
@@ -150,7 +143,7 @@ test("找圖片, free library: English words, results for the frame's shape, a l
   // Keyboard: the source tabs move with the arrow keys.
   await picker.getByRole("tab", { name: "免費圖庫" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(picker.getByRole("tab", { name: "Unsplash" })).toBeFocused();
+  await expect(picker.getByRole("tab", { name: "品牌標誌" })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await results.first().getByRole("button").click();
   await expect(picker).toBeHidden();
