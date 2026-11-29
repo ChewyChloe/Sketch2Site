@@ -1,5 +1,5 @@
 import { hasImplicitLayoutLock } from "./sectionLayout";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteHabit, readHabits, saveHabit, type Habit } from "./habits";
 import { allSections, conceptIds, parallaxConcepts, conceptText, pickableThemes, themeIds, themeLabels, type ConceptId, type PageSpec, type ThemeId } from "./pageSpec";
 import { PageRenderer } from "./PageRenderer";
@@ -73,6 +73,9 @@ export default function CandidatePreview({
   useEffect(() => { if (!candidate.page.plan && !hasImplicitLayoutLock(candidate.page) && candidate.page.layoutFreedom !== "keep" && candidate.page.layoutFreedom !== "exact") setPlan(directions[0]?.plan ?? undefined); }, [directions, candidate.page]);
   const [variant, setVariant] = useState(0);
   const [compareOpen, setCompareOpen] = useState(true);
+  // 放大看 one direction (the whole page), or 並排比較 all three at a readable size.
+  const [big, setBig] = useState<number | null>(null);
+  const [sideBySide, setSideBySide] = useState(false);
   // 我的風格: saved looks offered again, never applied on their own.
   const [habits, setHabits] = useState<Habit[]>(readHabits);
   // What was learned from earlier choices (preferences.ts), shown so it can be reset.
@@ -139,7 +142,10 @@ export default function CandidatePreview({
     setVariant(0);
     setHabitVariant(null);
   };
-  const currentName = directions.find((d) => sameDirection(d, theme, concept, composition, plan))?.name ?? "我的風格";
+  // Directions that keep the layout can share theme and geometry and differ only in art, so the
+  // chosen one is tracked by name too.
+  const isCurrent = (d: (typeof directions)[number]) => sameDirection(d, theme, concept, composition, plan) && (implicitLayoutLock || d.name === (chosen ?? directions[0])?.name);
+  const currentName = directions.find(isCurrent)?.name ?? "我的風格";
   const keepHabit = (name: string) => {
     const v = habitVariant?.variant ?? variants[Math.max(variant, 0)];
     const saved = saveHabit({ name, direction: { ...current, name: currentName, why: "我存下來的風格" }, variant: v.brand, variantLabel: v.label, ...(brief?.ask ? { ask: brief.ask } : {}) });
@@ -147,6 +153,11 @@ export default function CandidatePreview({
     setSaving2(null);
   };
   const roles = new Set(allSections(candidate.page).map((s) => s.role));
+  const directionDetail = (d: (typeof directions)[number]) => [
+    d.compose ? `構圖：${composeLabels.hero[d.compose.hero]}・${composeLabels.gallery[d.compose.gallery]}` : d.plan ? `構圖：${planText[d.plan].name}` : "構圖：照你的草稿",
+    ...(d.art ? [describeArt(d.art).join("・")] : []),
+  ];
+  const bigPage = big !== null && directions[big] ? applyDirection(candidate.page, directions[big], undefined) : null;
   return (
     <main className="preview-workspace" aria-label="生成候選預覽">
       <div className="preview-tools">
@@ -270,17 +281,19 @@ export default function CandidatePreview({
       <section className="direction-compare" aria-label="比較三個方向">
         <div className="direction-compare-head">
           <h3>先選一個方向</h3>
-          <button type="button" className="direction-toggle" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)}>{compareOpen ? "收起方向" : "比較三個方向"}</button>
+          <span>
+            {compareOpen && <button type="button" className="direction-toggle" onClick={() => setSideBySide(true)}>並排比較</button>}
+            <button type="button" className="direction-toggle" aria-expanded={compareOpen} onClick={() => setCompareOpen((v) => !v)}>{compareOpen ? "收起方向" : "比較三個方向"}</button>
+          </span>
         </div>
         {/* Cards are not <button>s: each holds a small render of the site, which has its own buttons and links. */}
         {compareOpen && <div className="direction-cards" role="radiogroup" aria-label="三個方向">
           {directions.map((d, i) => (
-            <div key={d.name + i} role="radio" tabIndex={0} aria-label={d.name + "：" + d.why} aria-checked={sameDirection(d, theme, concept, composition, plan)} className="direction-card" onClick={() => chooseDirection(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseDirection(i); } }}>
+            <div key={d.name + i} role="radio" tabIndex={0} aria-label={d.name + "：" + d.why} aria-checked={isCurrent(d)} className="direction-card" onClick={() => chooseDirection(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseDirection(i); } }}>
               <span className="direction-thumb" aria-hidden="true" inert><span className="direction-thumb-page"><ThumbnailRender.Provider value={true}><PageRenderer input={thumbs[i]} /></ThumbnailRender.Provider></span></span>
               <strong>{d.name}</strong>
               <small>{d.why}</small>
-              {d.compose ? <small className="direction-plan">構圖：{composeLabels.hero[d.compose.hero]}・{composeLabels.gallery[d.compose.gallery]}</small> : d.plan && <small className="direction-plan">構圖：{planText[d.plan].name}</small>}
-              {d.art && <small className="direction-art">{describeArt(d.art).join("・")}</small>}
+              <button type="button" className="direction-zoom" aria-label={"放大看：" + d.name} onClick={(e) => { e.stopPropagation(); setBig(i); }}>放大看</button>
             </div>
           ))}
         </div>}
@@ -309,6 +322,35 @@ export default function CandidatePreview({
           )}
         </div>
         {habitNote && <p className="habit-note" role="status">{habitNote}</p>}
+        {big !== null && directions[big] && (
+          <div className="direction-big" role="dialog" aria-label={"放大看：" + directions[big].name}>
+            <header>
+              <div><strong>{directions[big].name}</strong><small>{directions[big].why}</small>
+                {directionDetail(directions[big]).map((t) => <small key={t} className="direction-detail">{t}</small>)}</div>
+              <span>
+                <button type="button" className="primary" onClick={() => { chooseDirection(big); setBig(null); }}>選這個方向</button>
+                <button type="button" onClick={() => setBig(null)}>關閉</button>
+              </span>
+            </header>
+            <div className="direction-big-page" inert><ThumbnailRender.Provider value={true}><PageRenderer input={bigPage!} /></ThumbnailRender.Provider></div>
+          </div>
+        )}
+        {sideBySide && (
+          <div className="direction-big direction-side" role="dialog" aria-label="並排比較三個方向">
+            <header><strong>並排比較</strong><button type="button" onClick={() => setSideBySide(false)}>關閉</button></header>
+            <div className="direction-side-cols">
+              {directions.map((d, i) => (
+                <section key={d.name + i} aria-label={d.name}>
+                  <ScaledPage page={thumbs[i]} />
+                  <strong>{d.name}</strong>
+                  <small>{d.why}</small>
+                  {directionDetail(d).map((t) => <small key={t} className="direction-detail">{t}</small>)}
+                  <button type="button" className={isCurrent(d) ? "primary" : undefined} onClick={() => { chooseDirection(i); setSideBySide(false); }}>{isCurrent(d) ? "目前這個" : "選這個方向"}</button>
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
         {habits.length > 0 && (
           <div className="theme-picker habit-picker" role="group" aria-label="我的風格">
             <span>我的風格</span>
@@ -322,5 +364,25 @@ export default function CandidatePreview({
         )}
       </section>
     </main>
+  );
+}
+
+/** A 1440px-wide page scaled to fit its box (並排比較). */
+function ScaledPage({ page }: { page: Parameters<typeof PageRenderer>[0]["input"] }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(0.25);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => setScale((el.clientWidth || 360) / 1440);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span ref={box} className="direction-side-thumb" inert>
+      <span className="direction-side-page" style={{ transform: `scale(${scale})` }}><ThumbnailRender.Provider value={true}><PageRenderer input={page} /></ThumbnailRender.Provider></span>
+    </span>
   );
 }
