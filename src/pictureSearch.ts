@@ -1,5 +1,6 @@
 import { GenerationError, generationCodes } from "./generation";
-import { importImage } from "./assets";
+import { importImage, listAssetRefs, readAsset } from "./assets";
+import type { Taste } from "./taste";
 import { isBlank, type AssetBrief, type AssetCredit } from "./smartFill";
 import type { CanvasSpec } from "./spec";
 import type { PageNode, PageSpec } from "./pageSpec";
@@ -51,38 +52,89 @@ export async function takePicture(id: string, signal?: AbortSignal, csrf?: strin
   return { ref: asset.ref, credit: { source: "openverse", id: p.id, title: p.title.slice(0, 120), creator: p.creator, creatorUrl: p.creatorUrl, license: p.license, licenseVersion: p.licenseVersion, licenseUrl: p.licenseUrl, landingUrl: p.landingUrl, provider: p.provider.slice(0, 30) } };
 }
 
+/** The look words a picture search adds from the owner's taste (reference pictures, inspiration board). */
+export function lookWords(aesthetic?: Taste): string[] {
+  const out: string[] = [];
+  const st = aesthetic?.style, h = aesthetic?.inspiration;
+  if (st?.temperature === "warm") out.push("warm");
+  if (st?.temperature === "cool") out.push("cool");
+  if ((st?.lightness ?? h?.lightness) === "dark") out.push("dark");
+  if ((st?.lightness ?? h?.lightness) === "light") out.push("bright");
+  if ((st?.space ?? h?.space) === "airy") out.push("minimal");
+  if (st?.mood === "natural") out.push("natural");
+  return [...new Set(out)].slice(0, 4);
+}
+const ratios = ["21:9", "16:9", "3:2", "4:3", "1:1", "4:5", "3:4", "9:16"] as const;
+/** The listed ratio closest to a drawn frame. */
+export function frameRatio(w: number, h: number): AssetBrief["ratio"] {
+  return ratios.reduce((best, r) => { const [a, b] = r.split(":").map(Number), [x, y] = best.split(":").map(Number); return Math.abs(Math.log(a / b / (w / h))) < Math.abs(Math.log(x / y / (w / h))) ? r : best; }, "3:2" as (typeof ratios)[number]) as AssetBrief["ratio"];
+}
+export type Upload = { ref: string; width: number; height: number };
+
 /**
- * 智慧補全, pictures: each empty frame whose brief allows a stand-in (not a real shop, product,
- * person or work) gets the best licensed picture, if one is good enough. One at a time, stopping
- * when Openverse asks to slow down. Returns the draft with pictures and credits, and what was done.
+ * 智慧補全 and 自由創作, pictures. For each empty frame (never a locked one, never one with the
+ * author's picture; the starter's sample photos count as empty):
+ * 1. A frame that must show the author's own shop, product, people or work gets one of the author's
+ *    uploaded photos that no element uses yet, closest in shape; nothing else is put there.
+ * 2. Other frames get the best licensed picture (Openverse, CC0 / public domain) for the brief, in
+ *    the frame's drawn shape, with the owner's taste as look words; a picture is never used twice.
+ * One request at a time; it stops at Openverse's limit (no repeats after a 429). Nothing paid runs
+ * here. Returns the draft with pictures and credits, and what was done.
  */
-export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only?: Set<string>) {
+export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only?: Set<string>, opts: { uploads?: Upload[]; aesthetic?: Taste } = {}) {
   const ai = draft.metadata.aiContent ?? {};
-  const frames = draft.nodes.filter((n) => n.type === "image" && (!only || only.has(n.id)) && isBlank(n, draft) && ai[n.id]?.brief && !ai[n.id]!.brief!.mustBeReal && pictureQuery(ai[n.id]!.brief!)).slice(0, 6);
+  const empty = draft.nodes.filter((n) => n.type === "image" && (!only || only.has(n.id)) && isBlank(n, draft));
   const placed = new Map<string, string>(), credits: Record<string, AssetCredit> = {};
-  let none = 0, stopped: string | null = null;
-  if (!frames.length) return { draft, placed, none, stopped };
-  let csrf: string;
-  try { csrf = await token(signal); } catch (e) { return { draft, placed, none, stopped: e instanceof GenerationError ? e.code : "UNAVAILABLE" }; }
-  const used = new Set<string>();
-  for (const n of frames) {
-    try {
-      const pick = (await searchPictures(ai[n.id]!.brief!, 0, signal, csrf)).find((p) => !used.has(p.id));
-      if (!pick) { none++; continue; }
-      used.add(pick.id);
-      const got = await takePicture(pick.id, signal, csrf);
-      placed.set(n.id, got.ref);
-      credits[got.ref] = got.credit;
-    } catch (e) {
-      stopped = e instanceof GenerationError ? e.code : "UNAVAILABLE";
-      if (stopped === "LIMIT" || signal?.aborted) break;
+  let none = 0, own = 0, stopped: string | null = null;
+  // 1. The author's unused uploads, for frames that need the real thing.
+  const inUse = new Set(draft.nodes.map((n) => n.assetId).filter(Boolean) as string[]);
+  const free = (opts.uploads ?? []).filter((u) => !inUse.has(u.ref));
+  for (const n of empty.filter((n) => ai[n.id]?.brief?.mustBeReal)) {
+    if (!free.length) break;
+    const want = n.width / Math.max(1, n.height);
+    free.sort((a, b) => Math.abs(Math.log(a.width / a.height / want)) - Math.abs(Math.log(b.width / b.height / want)));
+    const pick = free.shift()!;
+    placed.set(n.id, pick.ref); own++;
+  }
+  // 2. Licensed pictures for the rest.
+  const frames = empty.filter((n) => !placed.has(n.id) && ai[n.id]?.brief && !ai[n.id]!.brief!.mustBeReal && pictureQuery(ai[n.id]!.brief!)).slice(0, 6);
+  const used = new Set<string>(Object.values(draft.metadata.assetCredits ?? {}).flatMap((c) => (c.source === "openverse" ? [c.id] : [])));
+  if (frames.length) {
+    let csrf: string | null = null;
+    try { csrf = await token(signal); } catch (e) { stopped = e instanceof GenerationError ? e.code : "UNAVAILABLE"; }
+    const look = lookWords(opts.aesthetic);
+    for (const n of csrf ? frames : []) {
+      const brief = { ...ai[n.id]!.brief!, ratio: frameRatio(n.width, n.height) };
+      try {
+        const q = pictureQuery(brief)!;
+        const answer = await post<{ pictures?: FoundPicture[] }>("/api/generation/assets/search", { ...q, look: [...new Set([...q.look, ...look])].slice(0, 6) }, csrf!, signal);
+        const pick = (answer.pictures ?? []).find((p) => !used.has(p.id));
+        if (!pick) { none++; continue; }
+        used.add(pick.id);
+        const got = await takePicture(pick.id, signal, csrf!);
+        placed.set(n.id, got.ref);
+        credits[got.ref] = got.credit;
+      } catch (e) {
+        stopped = e instanceof GenerationError ? e.code : "UNAVAILABLE";
+        if (stopped === "LIMIT" || signal?.aborted) break;
+      }
     }
   }
-  if (!placed.size) return { draft, placed, none, stopped };
+  if (!placed.size) return { draft, placed, none, own, stopped };
   return {
     draft: { ...draft, nodes: draft.nodes.map((n) => (placed.has(n.id) ? { ...n, assetId: placed.get(n.id)! } : n)), metadata: { ...draft.metadata, assetCredits: { ...(draft.metadata.assetCredits ?? {}), ...credits } } } as CanvasSpec,
-    placed, none, stopped,
+    placed, none, own, stopped,
   };
+}
+
+/** The author's uploaded photos with their sizes (for 智慧補全 to prefer them). */
+export async function uploadsForFill(): Promise<Upload[]> {
+  try {
+    const refs = await listAssetRefs();
+    const out: Upload[] = [];
+    for (const ref of refs.slice(0, 20)) { const a = await readAsset(ref).catch(() => null); if (a) out.push({ ref, width: a.width, height: a.height }); }
+    return out;
+  } catch { return []; }
 }
 
 /** The same pictures on the generated site (same element ids) with their credits. */

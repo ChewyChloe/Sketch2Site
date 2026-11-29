@@ -63,7 +63,7 @@ import { listProjects, openProject, createProject, renameProject, duplicateProje
 import type { PageSpec } from "./pageSpec";
 import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
-import { fillPictures, pageWithPictures } from "./pictureSearch";
+import { fillPictures, uploadsForFill, pageWithPictures } from "./pictureSearch";
 import { ImageBriefCard } from "./ImageBriefCard";
 import { DrawToGenerate } from "./DrawToGenerate";
 import { previewRegions, type RegionPreview } from "./regionRequest";
@@ -423,8 +423,11 @@ export default function App() {
           // 智慧補全: empty frames get licensed pictures (Openverse) before the site is shown.
           if (got.filledDraft) {
             setPictureNote("正在找合適的授權圖片…");
-            const pics = await fillPictures(got.filledDraft, controller.signal);
-            setPictureNote(pics.placed.size ? `放入了 ${pics.placed.size} 張授權圖片（CC0／公有領域）` : pics.stopped === "LIMIT" ? "圖庫暫時限制查詢，空的圖片框先留著" : pics.none ? "沒找到夠合適的圖片，空的圖片框先留著" : "");
+            const pics = await fillPictures(got.filledDraft, controller.signal, undefined, { uploads: await uploadsForFill(), aesthetic: tasteOf(spec.metadata) });
+            const licensed = pics.placed.size - pics.own;
+            const done = [pics.own ? `${pics.own} 張你上傳的照片（請確認放對）` : "", licensed ? `${licensed} 張授權圖片（CC0／公有領域）` : ""].filter(Boolean).join("、");
+            const left = pics.stopped === "LIMIT" ? "圖庫暫時限制查詢，其餘的圖片框先留著" : pics.none ? `${pics.none} 個圖片框沒找到合適的圖，可以上傳、按「找圖片」或用 AI 生成` : "";
+            setPictureNote([done && "放入了 " + done, left].filter(Boolean).join("；"));
             if (pics.placed.size) result = { ...got, filledDraft: pics.draft, page: pageWithPictures(got.page, pics.placed, pics.draft.metadata.assetCredits ?? {}) };
           }
         } catch (e) {

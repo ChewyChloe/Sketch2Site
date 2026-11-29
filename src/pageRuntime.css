@@ -2200,3 +2200,10 @@
 /* The credit line image services ask for: small, quiet, at the very end of the page. */
 .rendered-page .page-credits { margin: 0; padding: 12px clamp(16px, 4vw, 48px) 20px; font-size: 12px; line-height: 1.5; opacity: .7; text-align: center; }
 .rendered-page .page-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* A brand logo from Logo.dev is always shown whole: its pixels cannot be read cross-origin to tell
+   it is a graphic, so it is marked by where it comes from. */
+.rendered-page .page-image:has(> img[src^="https://img.logo.dev/"]) img, .rendered-page .page-image img[src^="https://img.logo.dev/"] { object-fit: contain !important; background: transparent !important; }
+/* A trademark is shown as its owner made it: no theme tint, duotone or photo filter. */
+.rendered-page.rendered-page.rendered-page img[src^="https://img.logo.dev/"] { filter: none !important; mix-blend-mode: normal !important; opacity: 1 !important; }
+.rendered-page.rendered-page.rendered-page .page-image:has(> img[src^="https://img.logo.dev/"])::before, .rendered-page.rendered-page.rendered-page .page-image:has(> img[src^="https://img.logo.dev/"])::after { content: none !important; }

@@ -23,7 +23,8 @@ const textual = new Set(["heading", "text", "button", "card"]);
 export function isBlank(n: CanvasNode, canvas?: CanvasSpec) {
   if (n.locked) return false;
   // An empty frame holds the placeholder graphic (the editor shows it as 空相框).
-  if (n.type === "image") return !n.assetId || n.assetId === localAssets[0];
+  // Built-in sample photos are the starter's stand-ins, not the author's pictures: still to fill.
+  if (n.type === "image") return !n.assetId || n.assetId === localAssets[0] || n.assetId.startsWith("/assets/samples/");
   if (!textual.has(n.type)) return false;
   const t = n.content.trim();
   if (t === "") return true;
