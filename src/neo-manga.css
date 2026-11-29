@@ -1048,7 +1048,9 @@ body{background:var(--neo-cream)}
 .version-meta{margin:10px 0 6px;color:#55534d;font-size:13px}
 .version-actions{display:flex;gap:8px;margin-bottom:10px}
 .version-large{max-height:60vh;overflow:auto;border:1.5px solid #0d0e11;border-radius:14px;background:#fff}
-.version-open{display:block;min-width:0;overflow:hidden}
+.version-open-wrap{position:relative;display:block;min-width:0}
+.version-open{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:10px}
+.version-open:focus-visible{outline:3px solid #10e560;outline-offset:2px}
 @media (max-width:640px){.version-list li{grid-template-columns:minmax(0,1fr)}.version-thumb{width:100%;height:120px}.version-thumb-page{transform:scale(.3)}.version-save{flex-direction:column}}
 /* The tray keeps its header and buttons; only the list scrolls when space is short. */
 .note-tray header, .note-tray footer { flex: none; }
@@ -1290,3 +1292,7 @@ body{background:var(--neo-cream)}
 .node.region-changed { outline: calc(2px / var(--s, 1)) dashed #c58a00; outline-offset: calc(3px / var(--s, 1)); }
 .region-tool[aria-pressed="true"] { background: #10e560; color: #0d0e11; }
 .region-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: #10e560; color: #0d0e11; font-size: 11px; font-weight: 900; }
+/* Site text toolbar: when it wraps, tools flow from the start (no lone 清除格式 at the far right);
+   on tablets the two labelled tools show their icon only (names stay for screen readers). */
+.site-toolbar .tt-clear { margin-left: 0; }
+@media (max-width: 1000px) { .site-toolbar .tt-clear .tt-label, .site-toolbar .tt-spacing .tt-label { display: none; } }

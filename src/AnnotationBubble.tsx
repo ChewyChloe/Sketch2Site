@@ -180,7 +180,7 @@ export function AnnotationBubble({
         ))}
       </div>
       <p className={"note-status" + (status && !status.ok ? " bad" : "")} role="status" aria-live="polite">
-        {status ? status.message + (status.ok && !status.message.startsWith("已暫存") && !status.message.startsWith("這句交給 AI") ? " 可按「撤銷修改」復原" : "") : onStage ? "箭頭馬上改；「暫存」先記下，看不懂的會交給 AI" : "要改文字請用引號：改成「新的標題」"}
+        {status ? status.message + (status.ok && !status.message.startsWith("已暫存") && !status.message.startsWith("這句交給 AI") ? " 可按「撤銷修改」復原" : "") : onStage ? (onAskAi ? "箭頭馬上改；「暫存」先記下，看不懂的交給 AI" : "箭頭馬上改；「暫存」先記下，之後一起改") : "要改文字請用引號：改成「新的標題」"}
       </p>
     </div>
   );

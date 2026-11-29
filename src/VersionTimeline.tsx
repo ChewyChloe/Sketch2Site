@@ -86,9 +86,12 @@ export function VersionTimeline({ current, onRestore, onClose }: { current: Page
               <ol className="version-list" aria-label="版本時間軸">
                 {versions.map((v) => (
                   <li key={v.id}>
-                    <button type="button" className="version-open" onClick={() => setOpen(v)} aria-label={"預覽 " + v.label}>
+                    {/* The thumbnail is a real page (it has its own buttons), so it sits beside the
+                        button that opens the version, never inside it. */}
+                    <span className="version-open-wrap">
                       <Thumb page={v.page} />
-                    </button>
+                      <button type="button" className="version-open" onClick={() => setOpen(v)} aria-label={"預覽 " + v.label} />
+                    </span>
                     <div className="version-info">
                       {editing === v.id ? (
                         <input
