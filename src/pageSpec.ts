@@ -279,6 +279,24 @@ export type TextStyle = z.infer<typeof TextStyleSchema>;
  * CSS for a text style. `fluid` scales the size with the page width (site),
  * otherwise it is exact (editor canvas). Values come only from the schema.
  */
+/**
+ * The text properties the author (or an AI change they accepted) set explicitly. The site marks
+ * them (data-ts) and repeats the values as variables, so the explicit-style layer in
+ * pageRuntime.css keeps them above any theme, concept or art-direction rule.
+ */
+export function explicitText(t: TextStyle | undefined, fluid = true): { keys: string; vars: Record<string, string | number> } | undefined {
+  const css = textCss(t, fluid);
+  if (!t || !css) return undefined;
+  const map: [keyof typeof css, string][] = [["color", "color"], ["textAlign", "align"], ["fontSize", "size"], ["fontFamily", "font"], ["fontWeight", "weight"], ["fontStyle", "italic"], ["lineHeight", "leading"], ["letterSpacing", "tracking"]];
+  const vars: Record<string, string | number> = {}, keys: string[] = [];
+  for (const [prop, key] of map) {
+    const v = css[prop];
+    if (v === undefined) continue;
+    vars["--ts-" + key] = v as string | number;
+    keys.push(key);
+  }
+  return keys.length ? { keys: keys.join(" "), vars } : undefined;
+}
 export function textCss(t: TextStyle | undefined, fluid = true) {
   if (!t) return undefined;
   const deco = [t.underline ? "underline" : "", t.strike ? "line-through" : ""].filter(Boolean).join(" ");

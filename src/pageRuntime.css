@@ -573,7 +573,7 @@
   radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
   color-mix(in srgb, var(--accent) 6%, var(--panel, #fff)); border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line, #ddd)); }
 .page-image-placeholder svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-.page-image-placeholder span { font-size: 14px; font-weight: 600; letter-spacing: .02em; opacity: .85; padding: 0 12px; text-align: center; }
+.page-image-placeholder span { font-size: 14px; font-weight: 600; letter-spacing: .02em; opacity: .85; padding: 0 12px; text-align: center; white-space: normal !important; overflow-wrap: anywhere; max-width: 100%; }
 .rendered-page .role-gallery .page-image-placeholder { aspect-ratio: 4 / 3; }
 @container (max-width: 800px) { .rendered-page .role-hero .page-grid { grid-template-columns: minmax(0, 1fr); } }
 .rendered-page .role-hero h1.page-heading.is-long { font-size: clamp(30px, 3.5cqi, 48px); }
@@ -1507,7 +1507,24 @@
 /* Layer order. design-patch comes first: for !important declarations the first layer wins, so an
    explicit design patch (designPatch.ts) is never overridden by a theme, concept, composition or
    art-direction rule. */
-@layer design-patch, section-layout, editorial-composition;
+@layer explicit-style, design-patch, section-layout, editorial-composition;
+/* What the author set on one element (text toolbar, inspector, an accepted AI change) is drawn as
+   set. For !important rules the first layer wins over every later layer and over every unlayered
+   theme, concept and art-direction rule, so these values cannot be overridden by a style. Card
+   text styles reach the card's own lines through inheritance. */
+@layer explicit-style {
+  .rendered-page [data-ts~="color"] { color: var(--ts-color) !important; }
+  .rendered-page [data-ts~="align"] { text-align: var(--ts-align) !important; }
+  .rendered-page [data-ts~="size"] { font-size: var(--ts-size) !important; }
+  .rendered-page [data-ts~="font"] { font-family: var(--ts-font) !important; }
+  .rendered-page [data-ts~="weight"] { font-weight: var(--ts-weight) !important; }
+  .rendered-page [data-ts~="italic"] { font-style: var(--ts-italic) !important; }
+  .rendered-page [data-ts~="leading"] { line-height: var(--ts-leading) !important; }
+  .rendered-page [data-ts~="tracking"] { letter-spacing: var(--ts-tracking) !important; }
+  .rendered-page .page-card[data-ts~="color"] :is(.page-paragraph, .page-heading):not([data-ts~="color"]) { color: inherit !important; }
+  .rendered-page .page-card[data-ts~="align"] :is(.page-paragraph, .page-heading):not([data-ts~="align"]) { text-align: inherit !important; }
+  .rendered-page .page-card[data-ts~="font"] :is(.page-paragraph, .page-heading):not([data-ts~="font"]) { font-family: inherit !important; }
+}
 @layer design-patch {
   .rendered-page [data-space-pad] { padding-block: var(--space-pad) !important; }
   .rendered-page [data-space-gap] { row-gap: var(--space-gap) !important; column-gap: var(--space-gap) !important; }

@@ -36,6 +36,7 @@ import {
   frameRatios,
   lookStyle,
   textCss,
+  explicitText,
   brandCss,
   shortNavLabel,
   parallaxConcepts,
@@ -548,6 +549,7 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
     ...(node.space?.padBlock !== undefined && { "--space-pad": node.space.padBlock + "px" }),
     ...(node.space?.gap !== undefined && { "--space-gap": node.space.gap + "px" }),
     ...textCss(node.text),
+    ...explicitText(node.text)?.vars,
   } as CSSProperties;
   return (
     <Tag
@@ -567,6 +569,7 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       data-section-mobile={arrangement && "mobile" in arrangement ? arrangement.mobile : undefined}
       data-section-bleed={node.sectionLayout?.fullBleed ? "" : undefined}
       data-text-style={node.text ? "" : undefined}
+      data-ts={explicitText(node.text)?.keys}
       data-breathing-pulse={breathing?.validatedControls.pulse === "heartbeat" ? "" : undefined}
       data-pause-hover={breathing?.validatedControls.pauseOnHover===true}
       tabIndex={(lift||glow)&&node.type!=="button"?0:undefined}

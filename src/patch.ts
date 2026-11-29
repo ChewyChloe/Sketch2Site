@@ -659,8 +659,10 @@ export function applyPatchBatch(
       // Only the site's own pictures and links.
       const own = pagePools(original), next = pagePools({ ...candidate, sections: [p.payload.section], subpages: undefined });
       if ([...next.pictures].some((x) => !own.pictures.has(x)) || [...next.links].some((x) => !own.links.has(x))) return fail("SCOPE_VIOLATION");
-      // A rewrite may not touch what the author locked, nor change the lock itself.
-      if (JSON.stringify(target.sectionLayout) !== JSON.stringify(p.payload.section.sectionLayout)) return fail("LOCKED");
+      // A rewrite may not touch what the author locked, nor change the lock itself. An explicit
+      // arrangement stays unless a note asked for a new one (never removed, never on a locked layout).
+      const layoutChanged = JSON.stringify(target.sectionLayout) !== JSON.stringify(p.payload.section.sectionLayout);
+      if (layoutChanged && (target.lock?.layout || !p.payload.section.sectionLayout?.arrangement)) return fail("LOCKED");
       if (JSON.stringify(target.lock ?? {}) !== JSON.stringify(p.payload.section.lock ?? {}) || lockViolation(target, p.payload.section)) return fail("LOCKED");
       const swap = (n: PageNode) => (n.id === p.targetId ? p.payload.section : n);
       candidate = { ...candidate, sections: candidate.sections.map(swap), ...(candidate.subpages ? { subpages: candidate.subpages.map((x) => ({ ...x, sections: x.sections.map(swap) })) } : {}) };

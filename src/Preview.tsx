@@ -1,4 +1,5 @@
 import SectionLayoutPicker from "./SectionLayoutPicker";
+import { drawnSignature, verifyRendered } from "./noteLayout";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
 import { SiteCheckPanel } from "./SiteCheckPanel";
 import { critique, drawnLook, type CriticResult } from "./visualCritic";
@@ -1171,18 +1172,28 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
             onRemove={(key) => setNotes((list) => list.filter((n) => n.key !== key))}
             onEdit={(key, text) => setNotes((list) => list.map((n) => (n.key === key ? { ...n, text } : n)))}
             onClear={() => setNotes([])}
-            onApply={(patches, scope) => {
+            onApply={async (patches, scope, expects) => {
               const before = current.current.history.present;
-              const ok = Boolean(patch(patches, scope));
-              if (ok) {
-                const after = current.current.history.present;
-                setNotice("已套用註解的修改，按一次「撤銷修改」就能全部復原");
-                void addVersion(sectionLabel(before, scope), "notes", after).catch(() => undefined);
-                // What the AI changed, side by side, right away (only the sections it touched).
-                const touched = after.sections.filter((x) => scope.includes(x.id) || x.children?.some(function has(c): boolean { return scope.includes(c.id) || !!c.children?.some(has); })).map((x) => x.id);
-                if (before !== after) setCompare({ before, after, sections: touched });
+              const stage = stageRef.current;
+              const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId) : null]));
+              if (!patch(patches, scope)) return false;
+              const after = current.current.history.present;
+              // Done only when the drawn page shows it: wait for the page to draw, then look.
+              if (stage && expects.length) {
+                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                const failed = verifyRendered(stage, expects, drawn);
+                if (failed.length) {
+                  travel("undo");
+                  setNotice(failed.map((f) => `第 ${f.n} 則沒有改成：${f.reason}`).join("；") + "。已復原，可以換個說法再試");
+                  return false;
+                }
               }
-              return ok;
+              setNotice("已套用註解的修改，按一次「撤銷修改」就能全部復原");
+              void addVersion(sectionLabel(before, scope), "notes", after).catch(() => undefined);
+              // What the AI changed, side by side, right away (only the sections it touched).
+              const touched = after.sections.filter((x) => scope.includes(x.id) || x.children?.some(function has(c): boolean { return scope.includes(c.id) || !!c.children?.some(has); })).map((x) => x.id);
+              if (before !== after) setCompare({ before, after, sections: touched });
+              return true;
             }}
           />
         )}

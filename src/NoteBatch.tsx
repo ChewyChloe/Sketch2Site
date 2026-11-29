@@ -4,6 +4,7 @@ import { GenerationError, generationCodes } from "./generation";
 import { RewriteResponseSchema, sectionOf } from "./sectionRewrite";
 import { allSections, type PageNode, type PageSpec } from "./pageSpec";
 import { clarifyNote, type Clarify } from "./clarify";
+import { layoutAsk, pinLayout, type RenderExpect } from "./noteLayout";
 
 // Batch notes: leave notes on several parts of the site, then send them together.
 // Each note is read locally first (free). Notes it does not fully understand go to the AI in
@@ -17,7 +18,8 @@ const short = (v?: string) => (v && v.trim() ? v.trim().slice(0, 20) : undefined
 export type StagedNote = { key: string; nodeId: string; text: string };
 // shared: the AI rewrote this note's section together with an earlier note's (one patch for both).
 // ask: the note does not say what to change; the person picks from concrete choices first.
-export type NoteOutcome = { n: number; note: StagedNote; by: "local" | "ai" | "ask" | "none"; summary: string; patches: unknown[]; scope: string[]; shared?: boolean; ask?: Clarify };
+// expect: what the drawn page must show after applying for this note to count as done.
+export type NoteOutcome = { n: number; note: StagedNote; by: "local" | "ai" | "ask" | "none"; summary: string; patches: unknown[]; scope: string[]; shared?: boolean; ask?: Clarify; expect?: RenderExpect };
 export type RewriteAnswer = { sections: PageNode[]; notes: { n: number; summary: string; question?: string; options?: string[] }[] };
 
 const typeNames: Record<string, string> = { heading: "標題", paragraph: "文字", button: "按鈕", card: "卡片", image: "圖片", form: "表單", media: "媒體", grid: "網格", section: "區塊", stack: "群組" };
@@ -107,13 +109,22 @@ export async function processNotes(
       const answer = await ask(page, toAi.map((o) => ({ n: o.n, nodeId: o.note.nodeId, note: o.note.text.slice(0, 300) })), signal, brief);
       for (const o of toAi) {
         const sectionId = sectionOf(page, o.note.nodeId)!.id;
-        const section = answer.sections.find((s) => s.id === sectionId);
+        let section = answer.sections.find((s) => s.id === sectionId);
         const reply = answer.notes.find((x) => x.n === o.n), said = reply?.summary;
         if (reply?.question && reply.options?.length) { o.by = "ask"; o.ask = { question: reply.question, options: reply.options }; o.summary = reply.question; continue; }
         if (!section || JSON.stringify(section) === JSON.stringify(sectionOf(page, sectionId))) { o.summary = said ? "AI：" + said : "AI 沒有改這則，換個說法試試"; continue; }
         o.by = "ai";
         o.scope = [sectionId];
         o.summary = said ?? "改好了這一區";
+        o.expect = { n: o.n, sectionId };
+        // An asked-for arrangement becomes the section's explicit layout (above the theme).
+        const asked = layoutAsk(o.note.text);
+        if (asked) {
+          // The lock is the author's, on the section as it is now (not the AI's copy).
+          const pin = pinLayout({ ...section, lock: sectionOf(page, sectionId)?.lock }, asked);
+          if ("issue" in pin) o.summary += `；但排列沒改：${pin.issue}`;
+          else { section = pin.section; o.expect.columns = pin.columns; }
+        }
         const first = toAi.find((x) => sectionOf(page, x.note.nodeId)?.id === sectionId);
         if (first === o) o.patches = [{ operation: "replace-section", targetId: sectionId, payload: { section } }];
         else o.shared = true;
@@ -184,7 +195,8 @@ export function NoteTray({
   brief?: NoteBrief;
   onRemove: (key: string) => void;
   onClear: () => void;
-  onApply: (patches: unknown[], scope: string[]) => boolean;
+  /** Applies, then checks the drawn page; resolves false (and nothing stays changed) when it did not come out as asked. */
+  onApply: (patches: unknown[], scope: string[], expects: RenderExpect[]) => Promise<boolean>;
   /** Replaces a note's words (after answering a question about it). */
   onEdit?: (key: string, text: string) => void;
 }) {
@@ -216,10 +228,11 @@ export function NoteTray({
     setResult(out);
     setPhase("review");
   };
-  const apply = () => {
+  const apply = async () => {
     const patches = usable.flatMap((o) => o.patches), scope = [...new Set(usable.flatMap((o) => o.scope))];
     if (!patches.length) return;
-    if (!onApply(patches, scope)) { setError("這些修改套用不了，頁面沒有變動"); return; }
+    setError("");
+    if (!(await onApply(patches, scope, usable.flatMap((o) => (o.expect ? [o.expect] : []))))) { setError("這些修改沒有照說的出現在畫面上，已復原"); return; }
     setPhase("list");
     setResult(null);
     onClear();
@@ -260,7 +273,7 @@ export function NoteTray({
         {phase === "review" ? (
           <>
             <button type="button" onClick={() => { setPhase("list"); setResult(null); }}>回去修改</button>
-            <button type="button" className="primary" disabled={!usable.length} onClick={apply}>套用 {usable.length} 則</button>
+            <button type="button" className="primary" disabled={!usable.length} onClick={() => void apply()}>套用 {usable.length} 則</button>
           </>
         ) : (
           <>
