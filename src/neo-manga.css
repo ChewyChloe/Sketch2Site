@@ -1360,3 +1360,6 @@ form.batch-ai { margin: 12px 0 8px; }
 .selection-summary li { border-bottom: 1px solid #e2e1d9; }
 .selection-summary button { display: block; width: 100%; margin: 0; padding: 10px 4px; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit; font-size: 14px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
 .selection-summary button:hover, .selection-summary button:focus-visible { background: #f4f3ee; }
+.site-measure { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 30; }
+.site-measure line { stroke: #e5397d; stroke-width: 1.5; }
+.site-measure text { font: 700 12px/1 system-ui, sans-serif; fill: #e5397d; paint-order: stroke; stroke: #fff; stroke-width: 3px; }

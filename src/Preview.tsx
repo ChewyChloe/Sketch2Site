@@ -1,4 +1,5 @@
 import SectionSpacing from "./SectionSpacing";
+import { SiteMeasure } from "./SiteMeasure";
 import SectionLayoutPicker from "./SectionLayoutPicker";
 import { drawnSignature, verifyRendered } from "./noteLayout";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
@@ -1202,6 +1203,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               />
             )}
             {notes.length > 0 && <NoteMarkers notes={notes} stage={stageRef} page={page} />}
+            {mode === "browse" && !clean && <SiteMeasure stage={stageRef} selectedId={selected} />}
             {regionAsk && mode === "select" && (() => {
               const where = regionAsk.share < 0.34 ? "上方" : regionAsk.share > 0.66 ? "下方" : "中間";
               const send = () => {

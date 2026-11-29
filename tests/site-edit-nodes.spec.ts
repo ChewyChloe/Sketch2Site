@@ -76,3 +76,27 @@ test("間距與寬度: room, width and alignment change the rendered section, ab
   await page.getByRole("button", { name: "撤銷修改", exact: true }).click();
   await expect.poll(async () => (await box()).align).toBe(before.align);
 });
+
+test("Alt shows the room between the selected element and the one under the pointer", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
+  await page.goto("/?draft");
+  await useTemplate(page, "巷口咖啡小店");
+  await buildSite(page);
+  await page.getByRole("button", { name: "使用此版本" }).click();
+  const frame = page.getByTestId("preview-frame");
+  const cards = frame.locator(".role-features .page-card");
+  await cards.first().click();
+  const a = (await cards.first().boundingBox())!, b = (await cards.nth(1).boundingBox())!;
+  await page.keyboard.down("Alt");
+  await page.mouse.move(b.x + b.width / 2, b.y + 10);
+  const label = page.locator(".site-measure text").first();
+  await expect(label).toBeVisible();
+  const gap = Math.round(b.y >= a.y + a.height ? b.y - (a.y + a.height) : b.x - (a.x + a.width));
+  expect(Math.abs(Number(await label.textContent()) - gap)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "test-results/site-measure.png" });
+  await page.keyboard.up("Alt");
+  await expect(page.locator(".site-measure")).toHaveCount(0);
+});
