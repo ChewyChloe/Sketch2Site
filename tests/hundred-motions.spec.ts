@@ -74,6 +74,6 @@ test("the library hosts the full runtime for each new preset and replays the fea
     await expect(card.locator(selector)).toBeAttached();
   }
   const deck = page.locator('.sidebar [data-effect-id="feature-deck"]');
-  await deck.getByRole("button", { name: "重播聚焦展列示意" }).click();
+  await deck.getByRole("button", { name: "重播聚焦展列" }).click();
   await expect(deck.getByRole("img", { name: /2 \/ 3/ })).toHaveCount(1);
 });

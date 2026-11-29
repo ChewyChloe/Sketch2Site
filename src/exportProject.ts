@@ -164,7 +164,7 @@ export async function exportProjectFiles(
   for (const ref of refs)
     if (isLocalAsset(ref)) {
       const image = await readAsset(ref);
-      if (!image) throw new Error("找不到本機圖片，請重新匯入");
+      if (!image) throw new Error("找不到這張圖片，請重新匯入");
       files.push({
         path: "public" + ref,
         content: new Uint8Array(await image.blob.arrayBuffer()),

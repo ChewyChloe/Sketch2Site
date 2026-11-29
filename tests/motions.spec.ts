@@ -171,7 +171,7 @@ for (const width of [1440, 768, 375])
         await openPanel(page, '動畫');
         await expect(page.locator('#preview-inspector [data-effect-id]')).toHaveCount(100);
         await page.screenshot({ path: `test-results/motions-gallery-${width}.png` });
-        await page.getByRole('button', { name: '重播物理標籤場示意' }).click();
+        await page.getByRole('button', { name:'重播物理標籤場' }).click();
         const asset = page.locator('#preview-inspector [data-effect-id="physics-tag-field"]');
         await expect(asset.locator(".rendered-page")).toHaveCSS("transform","none");
         await expect(asset.locator('canvas')).toBeVisible();

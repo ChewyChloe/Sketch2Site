@@ -15,9 +15,11 @@ for(const width of [1440,768,375])test(`native library review: readable, directl
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  const panelWidth=(await page.locator('#preview-inspector').boundingBox())!.width;
  if(width===1440){expect(panelWidth).toBe(560);expect((await page.locator('.preview-scroll').boundingBox())!.width).toBeGreaterThan(panelWidth);}
+ // Auto replay remounts one visible sample every 1.3 s; switch it off so only the manual replay is measured.
+ await library.getByText('預覽設定',{exact:true}).click();await library.getByRole('checkbox',{name:'畫面上的範例輪流自動重播'}).uncheck();await library.getByText('預覽設定',{exact:true}).click();
  const fade=library.locator('[data-effect-id="fade-in"]'),slide=library.locator('[data-effect-id="slide-up"]');
  const before=await slide.locator('[data-page-id]').first().getAttribute('data-page-id');
- const size=await fade.boundingBox();await fade.getByRole('button',{name:'重播淡入示意'}).click();expect((await fade.boundingBox())!.height).toBe(size!.height);
+ const size=await fade.boundingBox();await fade.getByRole('button',{name:'重播淡入'}).click();expect((await fade.boundingBox())!.height).toBe(size!.height);
  expect(await slide.locator('[data-page-id]').first().getAttribute('data-page-id')).toBe(before);
  for(const button of await library.locator('.asset-actions button').all())expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
  await page.screenshot({path:`test-results/library-readable-${width}.png`});
@@ -39,8 +41,8 @@ for(const width of [1440,768,375])test(`native library review: readable, directl
 test('hover demos respond to keyboard trials and previews never navigate away',async({page})=>{
  await page.goto('/?draft');await expect(page.getByRole('status')).toContainText('草稿已就緒');await openWebsiteWorkspace(page);await openPanel(page,'動畫');
  const library=page.locator('#preview-inspector .animation-library'),lift=library.locator('[data-effect-id="hover-lift"]'),glow=library.locator('[data-effect-id="hover-glow"]');
- await lift.getByRole('button',{name:'體驗懸停浮起示意'}).click();await expect(lift.locator('.effect-lift')).toBeFocused();await expect.poll(()=>lift.locator('.effect-lift').evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
- await glow.getByRole('button',{name:'體驗懸停光暈示意'}).click();await expect(glow.locator('.effect-glow')).toBeFocused();await expect.poll(()=>glow.locator('.effect-glow').evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+ await lift.getByRole('button',{name:'體驗懸停浮起'}).click();await expect(lift.locator('.effect-lift')).toBeFocused();await expect.poll(()=>lift.locator('.effect-lift').evaluate(el=>getComputedStyle(el).transform)).not.toBe('none');
+ await glow.getByRole('button',{name:'體驗懸停光暈'}).click();await expect(glow.locator('.effect-glow')).toBeFocused();await expect.poll(()=>glow.locator('.effect-glow').evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
  const popups:string[]=[];page.on('popup',p=>popups.push(p.url()));const url=page.url();await glow.getByRole('link').click();expect(page.url()).toBe(url);expect(popups).toEqual([]);
- await page.emulateMedia({reducedMotion:'reduce'});await lift.getByRole('button',{name:'體驗懸停浮起示意'}).click();await expect(lift.locator('.effect-lift')).toHaveCSS('transform','none');
+ await page.emulateMedia({reducedMotion:'reduce'});await lift.getByRole('button',{name:'體驗懸停浮起'}).click();await expect(lift.locator('.effect-lift')).toHaveCSS('transform','none');
 });

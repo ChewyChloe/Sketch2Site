@@ -213,7 +213,7 @@ export async function readAsset(ref: string) {
     value = await new Promise((resolve, reject) => {
       const r = db.transaction("assets").objectStore("assets").get(ref);
       r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(new AssetError("無法讀取本機圖片"));
+      r.onerror = () => reject(new AssetError("讀不到這張圖片，請重新匯入"));
     });
   } finally {
     db.close();
@@ -231,7 +231,7 @@ export async function listAssetRefs(): Promise<string[]> {
             (v): v is string => typeof v === "string" && isLocalAsset(v),
           ),
         );
-      r.onerror = () => reject(new AssetError("無法讀取本機素材"));
+      r.onerror = () => reject(new AssetError("讀不到這個素材，請重新匯入"));
     });
   } finally {
     db.close();

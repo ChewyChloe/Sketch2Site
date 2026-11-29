@@ -328,7 +328,7 @@ function LoadedImage({ node }: { node: PageNode }) {
   if (resolved === null)
     return (
       <div className="page-image-error" role="status">
-        找不到本機圖片，請重新匯入
+        找不到這張圖片，請重新匯入
       </div>
     );
   return failed ? (

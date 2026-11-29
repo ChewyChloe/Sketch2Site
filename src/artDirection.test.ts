@@ -61,7 +61,7 @@ describe("AI visual critic", () => {
     expect(r.patches).toEqual([{ operation: "set-style", targetId: hero.id, payload: { tone: hero.style.tone === "soft" ? "plain" : "soft" } }]);
     expect(r.findings[1].fixed).toBe(false);
     // Advice no patch can express is kept as advice, never marked as applied.
-    expect(r.advice).toEqual([{ kind: "photo-treatment", change: "保留咖啡照片原色", applied: false, reason: expect.stringContaining("沒有修改它的 Patch") }]);
+    expect(r.advice).toEqual([{ kind: "photo-treatment", change: "保留咖啡照片原色", applied: false, reason: expect.stringContaining("要你自己調整") }]);
   });
 });
 

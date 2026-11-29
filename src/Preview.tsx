@@ -97,7 +97,7 @@ export type PreviewHandle = {
   ): Promise<{ ok: boolean; error?: string }>;
 };
 import { DeviceToggle } from "./DeviceToggle";
-export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange }: { ref?: Ref<PreviewHandle>; brief?: NoteBrief; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
+export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false }: { ref?: Ref<PreviewHandle>; brief?: NoteBrief; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
   const pendingEdits = useRef(false);
   const resetProperties = useRef<() => void>(() => {});
   const selectionHead = useRef<string[]>([]);
@@ -555,7 +555,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     if (!root || !check || check.ai?.state === "busy") return;
     setCheck({ ...check, ai: { state: "busy" } });
     const image = await pageSnapshot(root);
-    if (!image) { setCheck({ ...check, ai: { state: "error", message: "這個瀏覽器畫不出頁面，請改用本機檢查" } }); return; }
+    if (!image) { setCheck({ ...check, ai: { state: "error", message: "這個瀏覽器擷取不了畫面，AI 看不到這一版" } }); return; }
     try {
       const r = await aiPost<{ overall: string; critic: AiCriticResult }>("/api/generation/critic", { requestId: crypto.randomUUID(), image, page: current.current.history.present });
       // The AI's findings replace the local ones; its fixes still go through the same one-step apply.
@@ -786,7 +786,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
           onExportAnyway={() => { setCheck(null); void exportNow(); }}
           critic={check.critic}
           criticApplied={check.applied}
-          onAskAi={() => void askAiCritic()}
+          onAskAi={aiReady ? () => void askAiCritic() : undefined}
           ai={check.ai}
           criticResults={check.results}
           onCompareCritic={check.pages ? () => { const pages = check.pages!; setCheck(null); setCompare({ before: pages.before, after: pages.after }); } : undefined}
@@ -1155,7 +1155,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                 stage={stageRef}
                 onApply={(patches, scope) => Boolean(patch(patches, scope))}
                 onStage={(text) => { setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: node.id, text }]); return notes.length + 1; }}
-                onAskAi={async (text) => { if (!(await aiConfigured())) return false; setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: node.id, text }]); setSendNotes((t) => t + 1); return true; }}
+                onAskAi={aiReady ? async (text) => { setNotes((list) => [...list, { key: crypto.randomUUID(), nodeId: node.id, text }]); setSendNotes((t) => t + 1); return true; } : undefined}
                 chip={false}
                 openToken={noteToken}
               />
@@ -1634,13 +1634,3 @@ options={effectIds.filter((id) => motionCatalog[id].status === "DONE").map((id) 
   );
 }
 
-/** Asked only when a note needs the AI: no request while just browsing the site. */
-async function aiConfigured(): Promise<boolean> {
-  if (import.meta.env.VITE_SITES_FRONTEND_ONLY === "true") return false;
-  try {
-    const c = (await (await fetch("/api/generation/status", { credentials: "same-origin", cache: "no-store" })).json()) as { configured?: boolean };
-    return c.configured === true;
-  } catch {
-    return false;
-  }
-}

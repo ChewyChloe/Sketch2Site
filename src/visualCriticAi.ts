@@ -72,14 +72,14 @@ export type AiCriticResult = CriticResult & {
   advice: { kind: (typeof adviceKinds)[number]; change: string; applied: false; reason: string }[];
 };
 const adviceLimit: Record<(typeof adviceKinds)[number], string> = {
-  "photo-treatment": "照片處理寫在美術方向（artDirection.detail），目前沒有修改它的 Patch",
-  "type-system": "字體系統寫在美術方向與品牌設定，目前沒有修改它的 Patch",
-  composition: "構圖寫在頁面層（compose），目前沒有修改它的 Patch",
-  "color-palette": "配色來自主題與品牌色，Patch 只能換整個主題，不能細調",
-  "brand-mark": "品牌字標由美術方向決定，目前沒有修改它的 Patch",
-  "mobile-layout": "手機版型寫在美術方向，目前沒有修改它的 Patch",
-  content: "內容文字要作者確認，AI 看畫面不改寫內容",
-  other: "沒有對應的 Patch",
+  "photo-treatment": "照片的色調要你自己調整",
+  "type-system": "字體要在品牌設定裡自己換",
+  composition: "整頁構圖要你自己調整",
+  "color-palette": "配色只能整套換主題，細部要在品牌設定裡調",
+  "brand-mark": "品牌字標要你自己調整",
+  "mobile-layout": "手機版的排法要你自己調整",
+  content: "文字內容要你自己確認，AI 不會直接改寫",
+  other: "這一項要你自己調整",
 };
 
 export const issueTitle: Record<(typeof criticIssues)[number], string> = {

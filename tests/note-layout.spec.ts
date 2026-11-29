@@ -8,7 +8,7 @@ import fixture from "./fixtures/rewrite-walkthrough.json" with { type: "json" };
 async function openSite(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route(/\/api\/generation\/ready$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
+  await page.route(/\/api\/generation\/ready$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: true }) }));
   await page.route(/\/api\/generation\/status$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: true, csrfToken: "a".repeat(64) }) }));
   await page.route(/\/api\/generation\/rewrite$/, async (r) => {
     const req = JSON.parse(r.request().postData() ?? "{}");

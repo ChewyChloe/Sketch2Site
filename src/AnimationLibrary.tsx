@@ -196,7 +196,7 @@ export function AnimationLibrary({
       </div>
       <div className="motion-library-filters">
         {!draft && <input type="search" aria-label="搜尋動畫" placeholder="搜尋：打字、彈跳、圖片、hover…" value={query} onChange={e=>setQuery(e.target.value)}/>}
-        <label>描述想要的動畫（本機規則推薦）<input value={description} maxLength={160} onChange={event=>setDescription(event.target.value)} /></label>
+        <label>描述想要的動畫<input value={description} maxLength={160} onChange={event=>setDescription(event.target.value)} /></label>
         <button type="button" disabled={!description.trim()} onClick={()=>{clearAll();setRecommend(true);setSort("default");}}>推薦動畫</button>
         {recommend&&<button type="button" onClick={()=>setRecommend(false)}>返回全部動畫</button>}
         <div className="lib-only" role="group" aria-label="顯示範圍">
@@ -258,7 +258,7 @@ export function AnimationLibrary({
                 onFocusCapture={() => setActive(id)}
                 onBlurCapture={(e) => {if(!e.currentTarget.contains(e.relatedTarget as Node))setActive(null);}}
               >
-                <div className="asset-preview" role="group" aria-label={effectLabels[id]+"效果示意"} onClickCapture={e=>{if((e.target as Element).closest("a"))e.preventDefault();}}>
+                <div className="asset-preview" role="group" aria-label={effectLabels[id]+"效果預覽"} onClickCapture={e=>{if((e.target as Element).closest("a"))e.preventDefault();}}>
                   <span className="asset-category">{motionCatalog[id].category}</span>{([...signatureMotionIds,...referenceMotionIds] as readonly string[]).includes(id)&&<span className="asset-new">NEW</span>}
                   <div className="asset-sample">
                     {cinematicMotionIds.includes(id as typeof cinematicMotionIds[number])?<CinematicSample key={replay[id]??0} id={id as typeof cinematicMotionIds[number]} replay={replay[id]??0} text={previewText.trim()} controls={tuned[id]}/>:<EffectSample key={replay[id]??0} id={id} active={active === id} text={previewText.trim()||undefined} controls={tuned[id]} />}
@@ -282,7 +282,7 @@ export function AnimationLibrary({
                   <span className="asset-name"><strong>{effectLabels[id]}</strong><span>{motionCatalog[id].nameEn}</span></span>
                   <span className="asset-apply">套用</span><WorkbenchIcon name="grip" />
                 </button>
-                <button type="button" className="motion-replay" aria-label={(["hover-lift","hover-glow"].includes(id)?"體驗":"重播")+effectLabels[id]+"示意"} onClick={(e)=>{
+                <button type="button" className="motion-replay" aria-label={(["hover-lift","hover-glow"].includes(id)?"體驗":"重播")+effectLabels[id]} onClick={(e)=>{
                   const asset=e.currentTarget.closest(".animation-asset");
                   setActive(id);setReplay(values=>({...values,[id]:(values[id]??0)+1}));
                   if (id === "disclosure-panel" && tuned[id]?.presentation === "tabs") requestAnimationFrame(() => {

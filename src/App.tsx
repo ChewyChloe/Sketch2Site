@@ -1936,7 +1936,7 @@ node ? (
               <small>你在網站上的修改會保留</small>
             </div>
           )}
-          <Preview ref={previewRef} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
+          <Preview ref={previewRef} aiReady={aiReady} brief={spec.metadata.brief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
         </div>
         {mode === "home" && (
           <HomePage
@@ -2389,7 +2389,7 @@ node ? (
                           !imageUrls[n.assetId!] ? (
                             <span>
                               {imageUrls[n.assetId!] === null
-                                ? "找不到本機圖片，請重新匯入"
+                                ? "找不到這張圖片，請重新匯入"
                                 : "正在載入圖片…"}
                             </span>
                           ) : n.type === "image" && (n.assetId === localAssets[0] || brokenImages.has(n.id + n.assetId)) ? (

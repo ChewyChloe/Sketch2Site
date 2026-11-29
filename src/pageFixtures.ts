@@ -65,7 +65,7 @@ heroHeading.effects = [
 ];
 const image = node("image", {
   src: "/assets/workspace.svg",
-  alt: "網站工作台的布局示意",
+  alt: "網站工作台的版面",
   effects: [
     {
       effectId: "scale-in",

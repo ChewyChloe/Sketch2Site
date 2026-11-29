@@ -31,7 +31,7 @@ export function GenerationReview({ draft, aiReady, savedSite, onDraftChange, pen
   onDraftChange: (draft: CanvasSpec) => void;
 }) {
   const brief = draft.metadata.brief;
-  const automatic = aiReady && (draft.metadata.pages?.length ?? 0) < 2 ? "交由 AI 決定" : "由本機排版決定";
+  const automatic = aiReady && (draft.metadata.pages?.length ?? 0) < 2 ? "交由 AI 決定" : "由智慧排版決定";
   const referenceTheme = referenceHints(brief?.style, brief?.referencePurposes)?.direction;
   const pages = generationPages(draft);
   let multiPage: PageSpec | undefined;

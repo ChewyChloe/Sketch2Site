@@ -32,5 +32,5 @@ export function matchInteraction(b: InteractionBrief): InteractionMatch {
 export function interactionGap(b: InteractionBrief): string {
   if (matchInteraction(b).some((m) => m.score >= 5)) return "";
   const v = <D extends keyof typeof facetDimensions>(d: D, k: string) => (facetDimensions[d].values as Record<string, string>)[k];
-  return `動畫庫還沒有「${v("target", b.target)}・${v("trigger", b.trigger)}・${v("expression", b.expression)}」的效果；要擴充需經過 Schema、渲染、匯出與測試`;
+  return `動畫庫還沒有「${v("target", b.target)}・${v("trigger", b.trigger)}・${v("expression", b.expression)}」的效果`;
 }

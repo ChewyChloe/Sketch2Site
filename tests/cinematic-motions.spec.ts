@@ -354,7 +354,7 @@ test('the animation library previews and replays tuned disclosure tabs', async (
     await choose(asset.getByRole('combobox', { name: '內容切換' }), 'tabs');
     const tablist = asset.getByRole('tablist', { name: '內容分頁' });
     await expect(tablist.getByRole('tab', { name: '概覽' })).toHaveAttribute('aria-selected', 'true');
-    await asset.getByRole('button', { name: '重播詳情收合示意' }).click();
+    await asset.getByRole('button', { name:'重播詳情收合' }).click();
     await expect(tablist.getByRole('tab', { name: '細節' })).toHaveAttribute('aria-selected', 'true');
     await expect(asset.getByRole('tabpanel', { name: '細節' })).toContainText('閱讀作品細節');
 });
