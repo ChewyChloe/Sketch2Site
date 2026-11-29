@@ -609,3 +609,14 @@
 - [ ] 自由創作提議：重新整理後仍能看到；避免提議和既有區塊重複
 - [ ] AI 三個方向的差異度：用付費呼叫再驗一次（需另行核准）
 - [ ] 非保留構圖網站上的 Critic 版面修正：手機裁切重測（需另行核准）
+
+## 核心修正（2026-11-29 起）
+
+- DONE：圖框比例保留
+- PARTIAL：AI 修改操作契約（待真實模型驗收）
+- PARTIAL：參考圖保存（保存與分析快取 DONE；影響修改／Critic NOT STARTED）
+- NOT STARTED：靈感看板保存、提議保存
+- NOT STARTED：圖片素材系統（Openverse、Unsplash、Logo.dev、OpenAI Images）
+- NOT STARTED：真實網頁靈感搜尋
+- NOT STARTED：三個網站完整驗收（需核准付費）
+- PARTIAL：介面控制元件（頁籤、裝置、屬性面板 DONE；生成設定、素材分類、動畫分類待做）

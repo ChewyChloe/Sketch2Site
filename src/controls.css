@@ -45,12 +45,37 @@
 .device-toggle button[aria-pressed=true] { background: var(--ctl-hover) !important; color: var(--ctl-ink) !important; }
 .device-toggle .device-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---- Locks: small flat toggles, no card around them ---- */
-.section-lock { padding: 0 !important; border: 0 !important; border-radius: 0 !important; gap: 6px !important; }
-.section-lock > strong { font-size: 12px; font-weight: 600; color: inherit; }
-.section-lock button { min-height: 28px !important; padding: 0 9px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 12.5px !important; font-weight: 500 !important; }
+/* ---- Section settings: one column of rows, same inset as the panel, a single divider between ---- */
+.preview-inspector .section-layout-picker { padding: 0 !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--ctl-line) !important; border-radius: 0 !important; background: none !important; }
+.preview-inspector .section-layout-picker > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0; list-style: none; font-size: 13px; font-weight: 600; cursor: pointer; }
+.preview-inspector .section-layout-picker > summary::-webkit-details-marker { display: none; }
+.preview-inspector .section-layout-picker > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border-right: 1.5px solid var(--ctl-muted); border-bottom: 1.5px solid var(--ctl-muted); transform: rotate(-45deg); transition: transform .15s; }
+.preview-inspector .section-layout-picker[open] > summary::after { transform: rotate(45deg); }
+.preview-inspector .section-layout-picker[open] { padding-bottom: 12px !important; }
+.preview-inspector .section-layout-picker > summary:focus-visible { outline: 2px solid var(--ctl-ink); outline-offset: 2px; border-radius: 4px; }
+
+/* ---- Locks: four equal toggles in a 2×2 grid, no card around them ---- */
+.section-lock { display: grid !important; gap: 8px !important; margin: 0 0 4px !important; padding: 12px 0 14px !important; border: 0 !important; border-bottom: 1px solid var(--ctl-line) !important; border-radius: 0 !important; }
+.section-lock > strong { font-size: 13px; font-weight: 600; color: inherit; }
+.section-lock > div { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px !important; }
+.section-lock button { justify-content: flex-start; gap: 4px !important; min-height: 30px !important; padding: 0 6px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; font-size: 12px !important; font-weight: 500 !important; white-space: nowrap; }
+.section-lock button svg { width: 13px !important; height: 13px !important; flex: none; }
 .section-lock button:hover { background: var(--ctl-hover); }
 .section-lock button[aria-pressed="true"] { background: var(--ctl-ink) !important; border-color: var(--ctl-ink) !important; color: #fff !important; }
+.section-lock small { font-size: 12px; color: var(--ctl-muted); }
+
+/* Layout choices: compact tiles with a thin outline; the chosen one is marked by the ink outline only. */
+.preview-inspector .section-layout-options { gap: 6px !important; margin-block: 4px 10px !important; }
+.preview-inspector .section-layout-options button { gap: 2px !important; padding: 8px !important; min-height: 0 !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; box-shadow: none !important; outline: 0 !important; }
+.preview-inspector .section-layout-options button:hover { background: var(--ctl-hover) !important; }
+.preview-inspector .section-layout-options button[aria-pressed="true"] { border-color: var(--ctl-ink) !important; box-shadow: inset 0 0 0 1px var(--ctl-ink) !important; }
+.preview-inspector .section-layout-options svg { width: 44px !important; margin-bottom: 4px; opacity: .45; }
+.preview-inspector .section-layout-options strong { font-size: 12.5px; font-weight: 600; }
+.preview-inspector .section-layout-options small { font-size: 11px; line-height: 1.4; color: var(--ctl-muted); }
+.preview-inspector .section-layout-picker > button { min-height: 28px !important; padding: 0 10px !important; border: 1px solid var(--ctl-line) !important; border-radius: 6px !important; background: #fff !important; box-shadow: none !important; font-size: 12.5px !important; font-weight: 500 !important; }
+.preview-inspector .section-layout-picker > button[aria-pressed="true"] { border-color: var(--ctl-ink) !important; }
+.preview-inspector .section-layout-picker > label:not(.field) { display: flex !important; align-items: center; gap: 8px; font-size: 13px; }
+.preview-inspector .section-layout-picker input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--ctl-ink); }
 
 /* Tabs sit on the panel's own inset; the divider runs the full width beneath them. */
 .preview-inspector .inspector-tabs { padding-inline: 16px !important; }

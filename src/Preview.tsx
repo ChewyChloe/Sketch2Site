@@ -1461,7 +1461,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                             </button>
                           ))}
                         </div>
-                        <small>鎖住的部分，AI 修改和重新生成都不會動到；你自己仍然可以改</small>
+                        <small>鎖住的部分 AI 不會改，你仍可自己改</small>
                       </div>
                       </>
                     );

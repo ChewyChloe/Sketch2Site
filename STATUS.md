@@ -1,3 +1,13 @@
+## 核心修正：比例、AI 契約、參考圖保存、介面（2026-11-29 第十六段，付費 AI 呼叫 0）
+
+- DONE：圖框保留畫的比例（bc79041）。400×280、16:9、1:1、直式、混合一排、截圖、自訂焦點、透明標誌，從草稿到網站到匯出都測過。frame-ratio.spec PASS。
+- PARTIAL：AI 修改改用操作契約（19a8389）。strict schema、範圍、鎖定、逐項要求、畫面驗證都有測試。還沒用真實模型驗收，需要你另外核准費用。
+- PARTIAL：參考圖保存。圖片存在本機 IndexedDB，紀錄跟著專案；關閉面板、重新整理、復原都不會不見。每張的用途分開保存。同樣的圖和用途不會再問 AI 一次。reference-persist.spec 2 項 PASS，referenceStore 單元測試 3 項 PASS。
+  - 未完成：參考圖影響 AI 修改與 Visual Critic、靈感看板保存、自由創作提議保存。
+- DONE：設計工具「屬性」分頁整理。區塊布局、間距與寬度改成平的列，箭頭在右邊；四個鎖定改成 2×2，不再超出面板；布局選項改成細框小卡。截圖：docs/ui-controls-20261129/inspector-section-*.png。
+- 測試：單元測試 914 PASS；相關 E2E（參考圖、生成計畫、儲存、專案、多頁、靈感、P6、區塊布局、網站編輯、動畫庫）PASS。完整 E2E 這一段 NOT TESTED。
+- Production：暫緩，未部署。
+
 ## 正式產品驗收：回歸、同步、工具列、介面清查、AI 驗收計畫（2026-11-29 第十五段，付費 AI 呼叫 0）
 - 回歸：fb902c6 完整 E2E 447 passed、0 failed、8 skipped。
   - 第一次跑時，shard 11 有 3 項失敗（reference-motions，各約 0.2 秒）。原因是我在同一時間結束了測試用的開發伺服器，不是程式問題；同一快照重跑 shard 11：22 passed、6 skipped。
