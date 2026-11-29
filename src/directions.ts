@@ -159,25 +159,39 @@ export function firstTwo(page: PageSpec): PageSpec {
 const lightOf = (theme: ThemeId, concept?: string): Lightness =>
   theme === "midnight" || concept === "darkroom" ? "dark" : concept === "poster" || concept === "generative-grid" ? "bold" : concept === "archive" || theme === "forest" ? "editorial" : "light";
 /** The page as built becomes the first direction; two clearly different ones join it. */
-// Style variants use the calm themes only: no gradient washes, arch crops or night/high-contrast
-// palettes forced in to make the three look different. The page's own theme stays first.
-const calmThemes = ["classic", "forest", "ocean"] as const;
 /**
- * 保留構圖 / 保留位置: three versions of the same composition. Only colour, type and finish
- * change; no concept or composition plan (those rearrange the page), and the author's brand
- * still wins in applyDirection.
+ * 保留構圖 / 保留位置: the layout skeleton is the author's; the art is the AI's. A direction keeps
+ * its theme and art direction (type, spacing, photo treatment, ornament, rhythm, motion) and loses
+ * only what moves things: the design concept, the composition plan and full-bleed pictures.
  */
+export function keepLayout(d: Direction): Direction {
+  const art = d.art ? { ...d.art, imagery: d.art.imagery === "full-bleed" ? "framed" as const : d.art.imagery } : d.art;
+  return { ...d, concept: "none", composition: "tidy", plan: null, compose: null, art };
+}
+// Three art directions for the same layout when no AI directions came back: different type,
+// spacing, photo treatment and finish on the page's own palette (the brand still wins).
+const keepArts: { name: string; why: string; art: NonNullable<Direction["art"]> }[] = [
+  { name: "雜誌襯線", why: "襯線大標、寬鬆留白、細線分隔", art: { thesis: "安靜的雜誌感", typeSystem: "editorial-serif", space: "generous", imagery: "framed", signature: "rule-lines", accent: "one-accent", motion: { hero: "fade-in", headings: null, actions: "hover-lift", images: "image-reveal" }, detail: { scale: "editorial", crop: "landscape", photo: "natural", mobile: "image-first", ornament: "hairline", rhythm: "quiet", mark: "none" } } },
+  { name: "清楚黑體", why: "緊湊黑體、編號標題、一條色帶", art: { thesis: "直接清楚的資訊", typeSystem: "grotesk", space: "balanced", imagery: "contained", signature: "oversized-numbers", accent: "one-accent", motion: { hero: "slide-up", headings: "accent-stroke", actions: "press-feedback", images: "blur-in" }, detail: { scale: "poster", crop: "square", photo: "warm", mobile: "column", ornament: "numbers", rhythm: "band", mark: "footer-wordmark" } } },
+];
 export function styleDirections(page: PageSpec): Direction[] {
-  const base = (page.theme && (pickableThemes as readonly string[]).includes(page.theme) ? page.theme : "classic") as (typeof pickableThemes)[number];
-  const themes = [base, ...calmThemes.filter((t) => t !== base)].slice(0, 3);
-  return themes.map((theme, i) => ({
-    name: i === 0 ? "原本的樣子" : themeLabels[theme].replace(/色$/, "") + "配色",
-    why: i === 0 ? "照你的版面，配色不變" : "同一個版面，換成" + themeLabels[theme] + "的顏色",
-    concept: "none" as const, theme, composition: "tidy" as const, plan: null, compose: null,
-  }));
+  const theme = (page.theme && (pickableThemes as readonly string[]).includes(page.theme) ? page.theme : "classic") as (typeof pickableThemes)[number];
+  return [
+    { name: "原本的樣子", why: "照你的版面與目前的美術設定", concept: "none", theme, composition: "tidy", plan: null, compose: null },
+    ...keepArts.map((k) => ({ name: k.name, why: k.why, concept: "none" as const, theme, composition: "tidy" as const, plan: null, compose: null, art: k.art })),
+  ];
+}
+/** Directions for a kept layout: the AI's own (geometry removed) when they still differ, else local ones. */
+export function keptDirections(page: PageSpec, fromAi?: Direction[] | null): Direction[] {
+  if (fromAi?.length === 3) {
+    const ds = fromAi.map(keepLayout);
+    const keys = new Set(ds.map((d) => d.theme + JSON.stringify(d.art ?? null)));
+    if (keys.size === 3) return ds;
+  }
+  return styleDirections(page);
 }
 export function directionsFor(page: PageSpec, brief?: { mood?: string; ask?: Ask } | null): Direction[] {
-  if (page.layoutFreedom === "keep" || page.layoutFreedom === "exact") return styleDirections(page);
+  if (page.layoutFreedom === "keep" || page.layoutFreedom === "exact") return keptDirections(page);
   const current: Direction = {
     name: page.concept ? conceptText[page.concept].name : themeLabels[page.theme ?? "classic"] + (page.composition === "editorial" ? "編排" : "整齊"),
     why: page.concept ? conceptText[page.concept].idea : "照你的描述選的色調，每一段" + (page.composition === "editorial" ? "排法不同" : "整齊排好"),

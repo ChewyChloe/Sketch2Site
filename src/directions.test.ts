@@ -18,7 +18,8 @@ describe("directions", () => {
     expect(cleanDirections([{ ...mockDirections[0], name: "<b>x</b>" }, mockDirections[1], mockDirections[2]])).toBeNull();
   });
   it("starts from the page as built and adds two clearly different ones", () => {
-    const page = club();
+    // 重新構圖: layout directions (a kept layout gets art directions instead, see compositionPlan.test).
+    const page = { ...club(), layoutFreedom: "recompose" as const };
     const dirs = directionsFor(page, null);
     expect(dirs).toHaveLength(3);
     expect(dirs[0].theme).toBe(page.theme);

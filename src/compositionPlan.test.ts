@@ -29,21 +29,29 @@ describe("independent composition for each candidate", () => {
       expect(localDirections(page).map((d) => d.plan).every(Boolean)).toBe(true);
     }
   });
-  it("保留構圖: the three candidates are one composition in three colourings (no plan, no concept)", () => {
+  it("保留構圖: three art directions on one composition (no plan, no concept, no full-bleed)", () => {
     for (const draft of starterDrafts()) {
       expect(draft.metadata.layoutMode).toBe("keep");
       const page = createSiteCandidate(draft).page;
       expect(page.layoutFreedom).toBe("keep");
       const ds = directionsFor(page);
       expect(ds).toHaveLength(3);
-      expect(ds.every((d) => !d.plan && d.concept === "none" && d.composition === "tidy")).toBe(true);
-      expect(new Set(ds.map((d) => d.theme)).size).toBe(3);
-      // No high-contrast black-and-white or night theme forced in to make the three differ.
-      expect(ds.slice(1).some((d) => d.theme === "mono" || d.theme === "midnight")).toBe(false);
+      expect(ds.every((d) => !d.plan && d.concept === "none" && d.composition === "tidy" && d.art?.imagery !== "full-bleed")).toBe(true);
+      // Different art, not just different colours: type systems differ.
+      expect(new Set(ds.map((d) => d.art?.typeSystem ?? "page")).size).toBe(3);
       const chosen = applyDirection(page, ds[2], undefined);
       expect(chosen.plan).toBeUndefined();
       expect(chosen.sections.map((x) => JSON.stringify(x))).toEqual(page.sections.map((x) => JSON.stringify(x)));
     }
+  });
+  it("保留構圖 keeps the AI's own art directions, minus anything that moves the layout", async () => {
+    const { keptDirections } = await import("./directions");
+    const page = createSiteCandidate(starterDrafts()[0]).page;
+    const art = (typeSystem: "grotesk" | "editorial-serif" | "quiet-sans") => ({ thesis: "測試", typeSystem, space: "balanced" as const, imagery: "full-bleed" as const, signature: "none" as const, accent: "one-accent" as const, motion: { hero: null, headings: null, actions: null, images: null } });
+    const ai = [["poster", "ocean", "grotesk"], ["exhibition", "midnight", "editorial-serif"], ["none", "forest", "quiet-sans"]].map(([concept, theme, t], i) => ({ name: "方向" + i, why: "說明", concept, theme, composition: "editorial", plan: "focus", compose: null, art: art(t as "grotesk") })) as never;
+    const ds = keptDirections(page, ai);
+    expect(ds.map((d) => d.theme)).toEqual(["ocean", "midnight", "forest"]);
+    expect(ds.every((d) => d.concept === "none" && d.composition === "tidy" && !d.plan && d.art?.imagery === "framed")).toBe(true);
   });
   it("AI directions without plans, or with a repeated plan, still end up with three different ones", () => {
     const base = { why: "說明", concept: "none", composition: "tidy" } as const;

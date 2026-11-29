@@ -952,15 +952,15 @@ body{background:var(--neo-cream)}
 .note-bubble .note-target { background: #0d0e11; color: var(--neo-green, #10e560); padding: 3px 10px; }
 .note-bubble .note-close { min-width: 30px; min-height: 30px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; }
 .note-bubble .note-close:hover { background: #f1f1ec; }
-.note-bubble form.note-pill { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px 5px 5px 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #f7f6f2; }
-.note-bubble form.note-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neo-green, #10e560) 45%, transparent); }
-.note-bubble .note-pill input { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 15px; }
-.note-bubble .note-pill input:focus-visible { outline: none; }
+:is(.note-bubble, .draft-ai) form.note-pill { display: flex; align-items: center; gap: 4px; min-height: 50px; padding: 5px 5px 5px 18px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #f7f6f2; }
+:is(.note-bubble, .draft-ai) form.note-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neo-green, #10e560) 45%, transparent); }
+:is(.note-bubble, .draft-ai) .note-pill input { flex: 1; min-width: 0; min-height: 38px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 15px; }
+:is(.note-bubble, .draft-ai) .note-pill input:focus-visible { outline: none; }
 .note-bubble .note-pill .note-stage { min-height: 32px; padding: 0 12px; border: 0; background: transparent; font-size: 13px; font-weight: 800; color: #0d0e11; }
 .note-bubble .note-pill .note-stage:hover:not(:disabled) { background: #e9e8e2; }
-.note-bubble .note-send { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #0d0e11; color: var(--neo-green, #10e560); display: inline-grid; place-items: center; cursor: pointer; }
-.note-bubble .note-send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.note-bubble .note-send:disabled { background: #c9c8c1; color: #fff; cursor: default; }
+:is(.note-bubble, .draft-ai) .note-send { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #0d0e11; color: var(--neo-green, #10e560); display: inline-grid; place-items: center; cursor: pointer; }
+:is(.note-bubble, .draft-ai) .note-send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+:is(.note-bubble, .draft-ai) .note-send:disabled { background: #c9c8c1; color: #fff; cursor: default; }
 .note-bubble .note-chips { margin-top: 10px; }
 /* ---- Section lock: switches in the site panel, a quiet mark on locked sections in the preview ---- */
 .section-lock { display: grid; gap: 8px; margin: 4px 0 14px; padding: 12px; border: 1.5px solid #2c3031; border-radius: 14px; }
@@ -1321,3 +1321,19 @@ body{background:var(--neo-cream)}
 .note-state.is-none { color: #a3372a; }
 /* The group's level is shown by the dot only; text stays dark (a global .error class is red). */
 .check-group, .check-group h3, .check-group strong, .check-group summary { color: #0d0e11; }
+/* AI 修改 on the draft: a quiet text button at the end of the toolbar, then a small panel at the
+   bottom left (where 修改結果 sits on the site) with the rounded field and a flat result list. */
+.text-toolbar .tt-ai { min-height: 36px; padding: 0 12px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #10e560; color: #0d0e11; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.text-toolbar .tt-ai[aria-pressed="true"] { background: #0d0e11; color: #fff; }
+.draft-ai-bar { padding: 6px; gap: 6px; }
+.draft-ai { position: fixed; left: 16px; bottom: 16px; z-index: 45; width: min(380px, calc(100% - 32px)); max-height: min(70vh, 520px); overflow: auto; padding: 12px 14px 14px; border: 2px solid #0d0e11; border-radius: 18px; background: #fff; box-shadow: 4px 4px 0 #0d0e11; }
+.draft-ai header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.draft-ai header strong { font-size: 14px; }
+.draft-ai-msg { margin: 8px 0 0; color: #33322e; font-size: 13px; line-height: 1.5; }
+.draft-ai-result h3 { margin: 12px 0 0; padding-bottom: 6px; border-bottom: 1px solid #0d0e11; font-size: 13px; }
+.draft-ai-result ol { margin: 0; padding: 0; list-style: none; }
+.draft-ai-result li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #ecebe4; font-size: 13px; }
+.draft-ai-result footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.draft-ai-result footer button { min-height: 36px; padding: 0 14px; border: 1.5px solid #0d0e11; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.draft-ai-result footer button.primary { background: #10e560; }
+@media (max-width: 760px) { .draft-ai { left: 8px; right: 8px; bottom: 96px; width: auto; } }

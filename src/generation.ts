@@ -387,6 +387,15 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
           const text = boxOf([...section.intro, ...section.outro]);
           const pictures = boxOf(section.aside);
           const side = pictures.length && text.length ? pictureSide(pictures[0], text) : "end";
+          // A picture above or below the text that sits with other pictures is one group in the
+          // draft (three photos under a title): it joins them, in the draft's reading order.
+          if ((side === "above" || side === "below") && group && section.layout === "grid" && aside.length && section.items.length && [...section.aside, ...section.items].every((i) => byId.get(i.sourceId)?.type === "image")) {
+            const all = [...section.aside, ...section.items].sort((a, b) => { const x = byId.get(a.sourceId)!, y = byId.get(b.sourceId)!; return x.y - y.y || x.x - y.x; });
+            const built = new Map([...aside, ...items].map((n) => [n.id, n]));
+            group.children = all.map((i) => built.get(i.sourceId)!);
+            section = { ...section, items: all, aside: [] };
+            aside.length = 0;
+          }
           // Items keep the draft's row width (2×2 stays two across, three in a row stay three).
           const cols = columnsOf(boxOf(section.items));
           if (group && section.layout === "grid") group.columns = cols;
@@ -401,7 +410,9 @@ export function materialize(canvasInput: unknown, output: unknown): PageSpec {
             if (group && section.layout === "grid" && items.length >= 2 && cols >= 2)
               layout = { arrangement: { mode: "grid", columns: cols as 2 | 3, gap: section.gap, mobile: "stack" }, fullBleed: false, source: "draft" };
           }
-          const built = make("section", { role: section.role, style: { ...defaultStyle, padding: "large", gap: section.gap, tone: section.tone }, children: [make("container", { style: stackStyle("large"), children })] });
+          // The AI's section art stays (measure, focus, rhythm, headline); the picture's position is the draft's.
+          const keptArt = section.artPlan && aside.length <= 1 ? { ...section.artPlan, imagePosition: side === "start" || side === "end" ? "beside" as const : "below" as const } : undefined;
+          const built = make("section", { role: section.role, style: { ...defaultStyle, padding: "large", gap: section.gap, tone: section.tone }, children: [make("container", { style: stackStyle("large"), children, ...(keptArt ? { artPlan: keptArt } : {}) })] });
           return layout && !sectionLayoutIssue(built, layout) ? { ...built, sectionLayout: layout } : built;
         }
         const art = canvas.metadata.layoutMode === "reflow"

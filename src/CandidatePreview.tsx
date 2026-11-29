@@ -10,7 +10,7 @@ import { composeLabels, planText, type PlanId } from "./compositionPlan";
 import { applyArt, describeArt } from "./artDirection";
 import type { Direction } from "./directions";
 import { describeTaste, preferredPlans, recordTaste, resetTaste } from "./preferences";
-import { applyDirection, directionsFor, firstTwo, sameDirection, variantAccent, variantsFor, type Ask, type Variant } from "./directions";
+import { applyDirection, directionsFor, keptDirections, firstTwo, sameDirection, variantAccent, variantsFor, type Ask, type Variant } from "./directions";
 export default function CandidatePreview({
   candidate,
   previewOnly=false,
@@ -61,7 +61,7 @@ export default function CandidatePreview({
   const directions = useMemo(() => {
     // Keeping the author's layout: style variants only, whatever the AI suggested.
     const kept = candidate.page.layoutFreedom === "keep" || candidate.page.layoutFreedom === "exact";
-    const ds = !kept && candidate.directions ? candidate.directions : directionsFor(candidate.page, brief);
+    const ds = kept ? keptDirections(candidate.page, candidate.directions) : candidate.directions ?? directionsFor(candidate.page, brief);
     // Learned taste (this device only) puts the most chosen geometry on the first direction;
     // the three stay different. Without any taste the AI's or the material's order stands.
     const learned = describeTaste().length > 0;

@@ -163,10 +163,12 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
     if (r.role !== "hero" && s.role !== "hero" && !["footer", "menu"].includes(s.role) && !["footer", "menu"].includes(r.role)) s.role = r.role;
     s.tone = s.role === "hero" ? s.tone : r.tone;
     const ids = [...s.intro, ...s.items, ...s.outro, ...s.aside].map(item => item.sourceId);
-    // 保留構圖 / 保留位置: the model may name and colour sections, never rearrange them.
+    // The section's art (measure, focus, rhythm, headline) is the AI's in every mode; in
+    // 保留構圖 the picture's side still comes from the draft (generation.ts).
+    if (r.artPlan && !(canvas?.metadata.layoutMode === "reflow" && requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids)?.arrangement)) s.artPlan = r.artPlan;
+    // 保留構圖 / 保留位置: the model may name, colour and style sections, never rearrange them.
     if (canvas && freedomOf(canvas) !== "recompose") continue;
     if (canvas?.metadata.layoutMode === "reflow" && requestedSectionLayout(canvas.metadata.siteOverrides?.items, ids)?.arrangement) continue;
-    if (r.artPlan) s.artPlan = r.artPlan;
     // A grid needs repeated items; FAQs and contact forms always read as a list (paid test finding).
     if (r.layout === "grid" && s.items.length >= 2 && s.role !== "faq" && s.role !== "contact") {
       s.layout = "grid";
@@ -182,7 +184,7 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
   const directions = cleanDirections(refine.directions);
   // A design concept brings its own arrangement: only when the author lets the AI recompose.
   const recompose = !canvas || freedomOf(canvas) === "recompose";
-  const next = { ...plan, theme: refine.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions && recompose ? { directions } : {}) };
+  const next = { ...plan, theme: refine.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions ? { directions } : {}) };
   const parsed = LayoutV2Schema.safeParse(next);
   return parsed.success ? (parsed.data as LayoutV2) : plan;
 }

@@ -22,6 +22,7 @@ import { NavPanel } from "./NavPanel";
 import { DesignedTooltips } from "./Tooltips";
 import { ShortcutsPanel } from "./ShortcutsPanel";
 import { AccountButton } from "./AccountButton";
+import { DraftAiEdit } from "./DraftAiEdit";
 import { InspectorSection } from "./InspectorSection";
 import { PanelResizer } from "./PanelResizer";
 import { Select } from "./Select";
@@ -924,6 +925,10 @@ export default function App() {
     if(change(deleteNodes(spec,free))){setSelected(null);report(free.length<ids.length?'已刪除，鎖定的元件留著':'已刪除選取元件，可還原');}
   }
   const selection = () => (selectedIds.length ? selectedIds : selected ? [selected] : []);
+  // AI 修改 on the draft (DraftAiEdit): open for the current selection, closed when it changes.
+  const [aiEditOpen, setAiEditOpen] = useState(false);
+  const selectionKey = (selectedIds.length ? selectedIds : selected ? [selected] : []).join(",");
+  useEffect(() => { setAiEditOpen(false); }, [selectionKey]);
   const layerWords: Record<LayerMove, string> = { front: "移到最上層", forward: "上移一層", backward: "下移一層", back: "移到最下層" };
   function layer(move: LayerMove) {
     const ids = selection();
@@ -2048,9 +2053,13 @@ node ? (
               </div>
               <div ref={ttSlot} className={"text-toolbar-slot" + (ttPos ? " is-placed" : "") + (moving ? " is-moving" : "")} style={ttPos ? ({ "--tt-top": ttPos.top + "px", "--tt-left": ttPos.left + "px", "--tt-max": ttPos.max + "px" } as CSSProperties) : undefined}>{(() => {
                 const targets = textTargets();
-                // Floats over the canvas only while text is selected (or a photo is being cropped).
+                // Floats over the canvas while something is selected (or a photo is being cropped).
                 if (cropping) return <div className="text-toolbar is-idle" role="note">拖曳移動照片、滾輪縮放，按「完成」套用</div>;
-                if (!targets.length) return null;
+                const picked = selection();
+                const aiButton = mode === "draft" && picked.length > 0 && !generating && (
+                  <button type="button" className="tt-ai" aria-pressed={aiEditOpen} title="說說想怎麼改，AI 直接改草稿上的元件" onClick={() => setAiEditOpen((v) => !v)}>AI 修改</button>
+                );
+                if (!targets.length) return picked.length && aiButton ? <div className="text-toolbar draft-ai-bar" role="toolbar" aria-label="元件工具">{aiButton}</div> : null;
                 const first = targets[0];
                 return (
                   <TextToolbar
@@ -2059,9 +2068,20 @@ node ? (
                     count={targets.length}
                     themeColors={[...(spec.metadata.brand?.primary ? [spec.metadata.brand.primary] : []), ...(spec.metadata.brand?.colors ?? [])]}
                     onChange={(patch) => styleText(patch)}
+                    extra={aiButton}
                   />
                 );
               })()}</div>
+              {aiEditOpen && mode === "draft" && selection().length > 0 && (
+                <DraftAiEdit
+                  draft={spec}
+                  nodeIds={selection()}
+                  label={selection().length > 1 ? `${selection().length} 個元件` : ({ heading: "標題", text: "文字", button: "按鈕", card: "卡片", image: "圖片", form: "表單", media: "媒體" } as Record<string, string>)[spec.nodes.find((n) => n.id === selection()[0])?.type ?? ""] ?? "元件"}
+                  brief={spec.metadata.brief}
+                  onClose={() => setAiEditOpen(false)}
+                  onApply={(next, summary) => { if (change(next)) { report("已套用 AI 修改：" + summary + "，可按「還原」復原"); setAiEditOpen(false); } }}
+                />
+              )}
               <div className="page-tabs" role="tablist" aria-label="網站頁面">
                 {(pagesList ?? [{ id: "single", name: "首頁" }]).map((p) => {
                   const active = (currentPage ?? "single") === p.id;

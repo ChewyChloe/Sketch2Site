@@ -53,7 +53,7 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-export function TextToolbar({ style, type, count, onChange, themeColors }: { style: TextStyle; type: string; count: number; onChange: (patch: Partial<TextStyle> | null) => void; themeColors: string[] }) {
+export function TextToolbar({ style, type, count, onChange, themeColors, extra }: { style: TextStyle; type: string; count: number; onChange: (patch: Partial<TextStyle> | null) => void; themeColors: string[]; /** More actions at the end of the bar (e.g. AI 修改 on the draft). */ extra?: React.ReactNode }) {
   const size = style.size ?? defaultSize[type] ?? 18;
   const toggle = (key: "bold" | "italic" | "underline" | "strike") => onChange({ [key]: style[key] ? undefined : true });
   const aligns: [NonNullable<TextStyle["align"]>, string, string, string][] = [
@@ -126,6 +126,7 @@ export function TextToolbar({ style, type, count, onChange, themeColors }: { sty
         <button type="button" className="tt-reset" onClick={() => onChange({ lineHeight: undefined, letterSpacing: undefined })}>恢復預設間距</button>
       </Popover>
       <button type="button" className="tt-clear" aria-label="清除格式" title="清除這些文字的所有樣式" onClick={() => onChange(null)}><Icon d="M7 21h10M5 15l8-11 6 5-7 9H8zM9 10l6 5" /><span className="tt-label">清除格式</span></button>
+      {extra}
     </div>
   );
 }
