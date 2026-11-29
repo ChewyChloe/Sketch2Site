@@ -117,3 +117,16 @@ describe("the critic does not undo spacing the owner chose (real run, 2026-12-01
     expect(byId[`ai:too-sparse:${open.id}`].fixed).toBe(true);
   });
 });
+
+describe("the critic on a page that keeps the draft's composition (real run, 2026-12-01)", () => {
+  it("offers section spacing as advice with the reason, not as a fix that cannot show", () => {
+    const base = cafe();
+    const target = base.sections.find((s) => s.role !== "hero")!;
+    const ids = base.sections.flatMap(function all(n): string[] { return [n.id, ...(n.children ?? []).flatMap(all)]; });
+    const page = { ...base, draftLayout: { width: 1440, height: 2000, items: ids.slice(0, 1).map((id) => ({ id, x: 0, y: 0, width: 100, height: 100, zIndex: 1 })) } } as typeof base;
+    const r = criticResultFrom(page, answer({ findings: [{ issue: "too-sparse", targetId: target.id, fix: "less-padding", why: "介紹到作品之間留白過長" }] }));
+    const f = r.findings.find((x) => x.id === `ai:too-sparse:${target.id}`)!;
+    expect(f.fixed).toBe(false);
+    expect(f.why).toContain("保留草稿構圖");
+  });
+});

@@ -45,7 +45,8 @@ export function buildSearchRequest(query: InspirationQuery) {
   return {
     model: LUNA_MODEL, service_tier: "default" as const, store: false,
     reasoning: { effort: "low" as const }, max_output_tokens: 2000,
-    tools: [{ type: "web_search" as const }], tool_choice: "required" as const,
+    // At most 3 searches: the server reserves US$0.03 for search fees, so the reserve is a real bound.
+    tools: [{ type: "web_search" as const }], tool_choice: "required" as const, max_tool_calls: 3,
     include: ["web_search_call.action.sources" as const],
     input: [
       { role: "developer" as const, content: searchRules },

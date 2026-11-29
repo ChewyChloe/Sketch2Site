@@ -138,7 +138,7 @@ export async function processNotes(
         o.by = "ai";
         o.scope = [sectionId];
         o.summary = said ?? "改好了這一區";
-        o.expect = { n: o.n, sectionId };
+        o.expect = { n: o.n, sectionId, ids: (function all(x: PageNode): string[] { return [x.id, ...(x.children ?? []).flatMap(all)]; })(section).slice(1) };
         // Each requirement the AI listed becomes a check on the drawn page where it can be seen there.
         const reqs = (answer.requirements ?? []).filter((r) => r.n === o.n);
         const ids = (refs: string[]) => refs.map((r) => refsToIds.idOf(r)).filter((x): x is string => !!x);

@@ -39,3 +39,8 @@ it('free access check calls only the fixed model metadata endpoint',async()=>{
  const urls:string[]=[];const p=openAIProvider('synthetic-policy-key',LUNA_MODEL,async(url)=>{urls.push(String(url));return Response.json({id:LUNA_MODEL,object:'model'});});
  expect(await p.modelAvailable!(new AbortController().signal)).toBe(true);expect(urls).toEqual(['https://api.openai.com/v1/models/gpt-6-luna']);
 });
+it('web inspiration search runs at most 3 searches, matching the US$0.03 search reserve',async()=>{
+ const {buildSearchRequest}=await import('./inspirationProvider');
+ const r=buildSearchRequest({purpose:'個人作品集',mood:'安靜',words:'插畫',dimensions:['composition']} as never);
+ expect(r).toMatchObject({model:LUNA_MODEL,tools:[{type:'web_search'}],max_tool_calls:3,store:false});
+});

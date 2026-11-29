@@ -1254,7 +1254,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
             onApply={async (patches, scope, expects) => {
               const before = current.current.history.present;
               const stage = stageRef.current;
-              const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId) : null]));
+              const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId, x.ids) : null]));
               const widths = stage ? drawnWidths(stage, expects.flatMap((x) => [...(x.larger ?? []), ...(x.roomier ?? []).map((id) => "pad:" + id)])) : {};
               if (!patch(patches, scope)) return false;
               const after = current.current.history.present;

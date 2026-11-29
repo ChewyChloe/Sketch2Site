@@ -198,6 +198,23 @@ const S = {
     await web.screenshot({ path: `${outDir}inspire-board.png` }).catch(() => {});
     await page.keyboard.press("Escape");
   },
+  // 上網找靈感 with AI: web search (one paid call, at most 3 searches), then capture and analysis
+  // of what this sandbox can reach. Logs each stage's outcome.
+  async aiSearch() {
+    await open();
+    await page.getByRole("button", { name: /^描述網站/ }).click();
+    const panel = page.getByRole("dialog", { name: "描述你的網站" });
+    const web = panel.getByRole("region", { name: "上網找靈感" });
+    await web.scrollIntoViewIfNeeded();
+    const go = web.getByRole("button", { name: /^(上網找靈感|重新搜尋)$/ });
+    if (await go.isDisabled()) console.log("search button disabled:", (await web.innerText()).replace(/\s+/g, " ").slice(-200));
+    await go.click();
+    await page.waitForFunction(() => !/搜尋中|擷取畫面中|分析中/.test(document.querySelector("[aria-label='上網找靈感']")?.textContent ?? ""), null, { timeout: 300000 });
+    await page.waitForTimeout(1500);
+    await web.screenshot({ path: `${outDir}ai-search.png` });
+    console.log("ai search:", (await web.innerText()).replace(/\s+/g, " ").slice(0, 1800));
+    await page.keyboard.press("Escape");
+  },
   // 找圖片 on the draft frame whose alt is args[0]: AI 生成 with prompt args[1] (one picture, after the
   // estimate is confirmed), or a Logo.dev logo for domain args[1] when args[2] is "logo".
   async picture() {

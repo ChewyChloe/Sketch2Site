@@ -162,6 +162,9 @@ export function criticResultFrom(page: PageSpec, answer: CriticAnswer): AiCritic
   const nodes = new Map<string, PageNode>(), sectionOf = new Map<string, PageNode>();
   allSections(page).forEach((s) => { const mark = (n: PageNode) => { nodes.set(n.id, n); sectionOf.set(n.id, s); n.children?.forEach(mark); }; mark(s); });
   const locked = (id: string) => !!sectionOf.get(id)?.lock;
+  // Which elements sit on a page view drawn from the draft's placement.
+  const keptIds = new Set([{ sections: page.sections, draftLayout: page.draftLayout }, ...(page.subpages ?? [])].filter((v) => v.draftLayout).flatMap((v) => v.sections.flatMap(function all(n: PageNode): string[] { return [n.id, ...(n.children ?? []).flatMap(all)]; })));
+  const keptView = (id: string) => keptIds.has(id);
   const findings: CriticFinding[] = [];
   const seen = new Set<string>();
   const push = (id: string, title: string, why: string, targetId: string | undefined, made: Made) => {
@@ -175,18 +178,23 @@ export function criticResultFrom(page: PageSpec, answer: CriticAnswer): AiCritic
   const chosen = " （這裡的間距是指定過的，沒有自動改；要改請用「間距與寬度」）";
   const spaceKey = (fix: string) => (/padding|section-space/.test(fix) ? "padBlock" : /gap|inner-space/.test(fix) ? "gap" : null);
   const isChosen = (n: PageNode | undefined, fix: string) => { const k = spaceKey(fix); return !!n && !!k && n.space?.[k] !== undefined; };
+  // A page that keeps the draft's composition places every element itself: section spacing does not
+  // move anything there (2026-12-01: 「套用了，但沒有改善」 on 林小晴作品集), so it is advice, not a fix.
+  const kept = (n: PageNode | undefined, fix: string) => !!spaceKey(fix) && !!n && keptView(n.id);
+  const keptNote = " （這個網站保留草稿構圖，留白要在草稿上調）";
   for (const f of answer.findings) {
     const n = nodes.get(f.targetId);
     if (!n) continue;
     // A fix is applied only when it can address the problem it is for, on that kind of part.
     const fits = f.fix !== "none" && (fixFits[f.issue]?.(f.fix, n) ?? false);
-    const keep = fits && isChosen(n, f.fix);
-    const made = !fits || keep || locked(n.id) ? null : fixPatch[f.fix as Exclude<typeof f.fix, "none">](n);
-    push("ai:" + f.issue + ":" + n.id, issueTitle[f.issue], f.why + (f.fix !== "none" && !fits ? "（建議的修法對不上這個問題，沒有套用）" : keep ? chosen : ""), n.id, made);
+    const keep = fits && isChosen(n, f.fix), still = fits && kept(n, f.fix);
+    const made = !fits || keep || still || locked(n.id) ? null : fixPatch[f.fix as Exclude<typeof f.fix, "none">](n);
+    push("ai:" + f.issue + ":" + n.id, issueTitle[f.issue], f.why + (f.fix !== "none" && !fits ? "（建議的修法對不上這個問題，沒有套用）" : still ? keptNote : keep ? chosen : ""), n.id, made);
   }
   for (const f of answer.designFixes ?? []) {
     const n = nodes.get(f.targetId);
     if (n && locked(n.id)) { push(`ai:${f.issue}:${f.kind}:${n.id}`, issueTitle[f.issue], f.why, n.id, null); continue; }
+    if (kept(n, f.kind)) { push(`ai:${f.issue}:${f.kind}:${f.value}`, issueTitle[f.issue], f.why + keptNote, n?.id, null); continue; }
     if (isChosen(n, f.kind)) { push(`ai:${f.issue}:${f.kind}:${f.value}`, issueTitle[f.issue], f.why + chosen, n?.id, null); continue; }
     push(`ai:${f.issue}:${f.kind}:${f.value}`, issueTitle[f.issue], f.why, n?.id, designFixPatch(page, f, n));
   }

@@ -7,7 +7,8 @@ import type { FixProbe } from "./visualCritic";
 export type ProbeResult = { addressed: boolean; detail: string };
 
 const unlockedImages = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLImageElement>(".page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img")];
+  // Sections, or the draft's own placement on a page that keeps the draft's composition.
+  [...root.querySelectorAll<HTMLImageElement>(".page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img, .draft-placement > .page-image:not([data-locked]):not(:has(.page-frame)) img")];
 
 /** What the photo treatment looks like on the drawn page. */
 export function photoTreatment(root: HTMLElement) {

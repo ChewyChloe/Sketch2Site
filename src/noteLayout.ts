@@ -46,7 +46,9 @@ export function pinLayout(section: PageNode, ask: { columns?: number }): LayoutP
 /** What the rendered section must show for a note to count as done. */
 // larger: pictures that must be drawn larger than before; moving: elements that must carry a motion.
 // roomier: elements whose space above and below must grow.
-export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[]; roomier?: string[] };
+// ids: the section's elements, for a page drawn from the draft's own placement (保留構圖), where
+// sections are not drawn as boxes of their own.
+export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[]; roomier?: string[]; ids?: string[] };
 const padTop = (root: ParentNode, id: string) => { const el = root.querySelector<HTMLElement>(`[data-page-id="${id}"]`); return el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0; };
 /** Drawn widths of the elements a check will compare (taken before applying); "pad:<id>" keys hold the space above. */
 export function drawnWidths(root: ParentNode, ids: string[]) {
@@ -54,13 +56,19 @@ export function drawnWidths(root: ParentNode, ids: string[]) {
 }
 
 /** A section's drawn form, to tell whether applying changed anything on screen. */
-export function drawnSignature(root: ParentNode, sectionId: string): string | null {
+export function drawnSignature(root: ParentNode, sectionId: string, ids: readonly string[] = []): string | null {
   const el = root.querySelector<HTMLElement>(`[data-page-id="${sectionId}"]`);
-  if (!el) return null;
+  if (!el) {
+    const found = ids.map((id) => root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)).filter((e): e is HTMLElement => !!e);
+    if (!found.length) return null;
+    return found.map((e) => { const r = e.getBoundingClientRect(); return `${e.dataset.pageId}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}|${e.dataset.effects ?? ""}|${e.getAttribute("style") ?? ""}|${e.textContent}`; }).join(";");
+  }
   const boxes = [...el.querySelectorAll<HTMLElement>("[data-page-id]")].map((e) => { const r = e.getBoundingClientRect(); return `${e.dataset.pageId}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`; });
   return el.innerHTML.length + "|" + el.textContent + "|" + boxes.join(";");
 }
 
+/** Why an arrangement, size or spacing change does not show on a site that keeps the draft's composition. */
+export const keptReason = "這個網站保留草稿構圖，排列、大小和留白要在草稿上改（選取後按 AI 修改），再依草稿更新網站";
 /**
  * Checks the drawn page after applying: each section changed on screen, and an asked-for
  * arrangement really shows that many items side by side (phones stack them, as set).
@@ -70,8 +78,17 @@ export function verifyRendered(root: ParentNode, expects: RenderExpect[], before
   const failed: { n: number; reason: string; nothing?: boolean }[] = [];
   for (const x of expects) {
     const el = root.querySelector<HTMLElement>(`[data-page-id="${x.sectionId}"]`);
-    if (!el) { failed.push({ n: x.n, reason: "畫面上找不到這一區", nothing: true }); continue; }
-    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId)) { failed.push({ n: x.n, reason: "畫面上看不出改變", nothing: true }); continue; }
+    // A page drawn from the draft's placement (保留構圖): the section is its elements.
+    const kept = !el && !!x.ids?.some((id) => root.querySelector(`[data-page-id="${id}"]`));
+    if (!el && !kept) { failed.push({ n: x.n, reason: "畫面上找不到這一區", nothing: true }); continue; }
+    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId, x.ids)) { failed.push({ n: x.n, reason: kept && (x.columns !== undefined || x.larger?.length || x.roomier?.length) ? keptReason : "畫面上看不出改變", nothing: true }); continue; }
+    if (kept) {
+      // Positions come from the draft here, so arrangement, size and spacing are the draft's to change.
+      if (x.columns !== undefined || x.larger?.length || x.roomier?.length) failed.push({ n: x.n, reason: keptReason });
+      if (x.moving?.length && !x.moving.every((id) => /\b(fade-in|slide-up|scale-in|blur-in|stagger-reveal)\b/.test(root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.dataset.effects ?? ""))) failed.push({ n: x.n, reason: "動畫沒有加到每一個項目" });
+      continue;
+    }
+    if (!el) continue;
     // Each asked-for part is checked on its own, so a partial result says which part is missing.
     if (x.larger?.length) {
       const grew = x.larger.filter((id) => (root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0) > (widths[id] ?? Infinity) * 1.05);
