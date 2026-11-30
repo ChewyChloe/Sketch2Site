@@ -35,7 +35,8 @@
 .rendered-page.rendered-page[data-ad-type="grotesk"] .draft-placement > .page-heading:not([style*="font-family:"]) { font-weight: 900; letter-spacing: -0.02em; }
 .rendered-page.rendered-page[data-ad-type="mono-accent"] .draft-placement > :is(h2, h3).page-heading:not([style*="font-family:"]) { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
 .rendered-page[data-ad-photo="warm"] .draft-placement > .page-image:not(:has(.page-frame)) img { filter: sepia(0.14) saturate(0.92) contrast(1.02); }
-.rendered-page[data-ad-photo="mono"] .draft-placement > .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.06); }
+/* Black and white is not applied here: on a kept composition the pictures are the owner's own
+   (2026-12-01: a portfolio's work screenshots turned grey). */
 /* Signature devices on a kept composition: section headings carry the device, positions do not change. */
 .rendered-page[data-ad-ornament="index"] .draft-layout, .rendered-page[data-ad-signature="oversized-numbers"] .draft-layout { counter-reset: kept-index; }
 .rendered-page[data-ad-ornament="index"] .draft-placement > :is(h2, h3).page-heading::before {
@@ -43,10 +44,12 @@
   font: 500 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: 0.14em; color: var(--muted, currentColor); opacity: 0.8;
 }
 .rendered-page[data-ad-ornament="hairline"] .draft-placement > :is(h2, h3).page-heading { box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink, currentColor) 32%, transparent); padding-top: 0.28em; line-height: 1.1; }
-.rendered-page[data-ad-signature="oversized-numbers"] .draft-placement > :is(h2, h3).page-heading { position: relative; }
+.rendered-page[data-ad-signature="oversized-numbers"] .draft-placement > :is(h2, h3).page-heading { position: relative; isolation: isolate; }
+/* A ghost numeral behind the heading's first characters, not a stray figure beside it. */
 .rendered-page[data-ad-signature="oversized-numbers"] .draft-placement > :is(h2, h3).page-heading::after {
   counter-increment: kept-index; content: counter(kept-index, decimal-leading-zero);
-  position: absolute; right: 0; bottom: -0.08em; font-size: 2.6em; line-height: 0.8; font-weight: 200; letter-spacing: -0.04em; opacity: 0.16; pointer-events: none;
+  position: absolute; left: -0.06em; bottom: -0.12em; z-index: -1; font-size: 3.4em; line-height: 0.8; font-weight: 800; letter-spacing: -0.05em;
+  color: var(--accent, currentColor); opacity: 0.14; pointer-events: none;
 }
 
 /* ---------- Lists as typography ---------- */
@@ -115,3 +118,9 @@
 .rendered-page.rendered-page .extended-disclosure > .motion-toggle[aria-expanded="true"] > .motion-toggle-icon::after { rotate: 0deg; }
 .rendered-page.rendered-page .extended-disclosure > .motion-toggle:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-icon::after { transition: none; } }
+
+/* A list of an odd number of items in two columns leaves the last one alone on the left (the real
+   critic's remark on 山腰咖啡): the last item spans the row and closes the list. */
+@container (min-width: 801px) {
+  .rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]) :is([style*="--section-columns: 2"], [style*="--section-columns:2"], [style*="--page-columns: 2"], [style*="--page-columns:2"]):has(> .page-card:last-child:nth-child(odd)) > .page-card:last-child:not(:only-child) { grid-column: 1 / -1; }
+}

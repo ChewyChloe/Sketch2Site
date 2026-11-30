@@ -237,7 +237,25 @@ export async function listAssetRefs(): Promise<string[]> {
     db.close();
   }
 }
-export async function importImage(file: File) {
+// Which stored pictures the owner uploaded themselves. Only these may fill a frame that must show
+// the owner's real shop, people or work; a picture from a library or a generator, or one whose
+// origin is not recorded, never does (2026-12-01: a generated picture and two downloads were
+// placed as 「你上傳的照片」).
+const ownKey = "sketch2site.ownUploads";
+const ownList = (): string[] => { try { const v = JSON.parse(localStorage.getItem(ownKey) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
+export const isOwnUpload = (ref: string) => ownList().includes(ref);
+function markOwnUpload(ref: string, own: boolean) {
+  try { const list = ownList().filter((r) => r !== ref); localStorage.setItem(ownKey, JSON.stringify((own ? [...list, ref] : list).slice(-800))); } catch { /* storage off: nothing is treated as an upload */ }
+}
+/** Stores a picture. origin "upload" (the default) is the owner's own file; "other" is a download or a generated picture. */
+export async function importImage(file: File, origin: "upload" | "other" = "upload") {
+  const asset = await importImageBytes(file);
+  // The same bytes arriving from a library or a generator do not make them the owner's photo,
+  // and the owner uploading a file makes it theirs.
+  if (origin === "upload") markOwnUpload(asset.ref, true);
+  return asset;
+}
+async function importImageBytes(file: File) {
   if (!file.size || file.size > assetLimits.rawBytes) throw failure();
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Native file pickers may omit MIME or report legacy PNG/JPEG aliases.

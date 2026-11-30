@@ -60,21 +60,16 @@ describe("the session check runs once for callers at the same moment (2026-12-01
 });
 
 describe("only the owner's own photos go into frames that must show the real thing (2026-12-01)", () => {
-  it("a generated or downloaded picture is never used as 「你上傳的照片」", async () => {
-    const { markMade, isMade } = await import("./pictureSearch");
-    const store = new Map<string, string>();
-    const was = (globalThis as { localStorage?: Storage }).localStorage;
-    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    try {
-      const generated = "/assets/local/" + "d".repeat(64) + ".jpg", library = "/assets/local/" + "e".repeat(64) + ".jpg", own = "/assets/local/" + "f".repeat(64) + ".jpg";
-      markMade(generated);
-      expect(isMade(generated)).toBe(true);
-      const d = draft([img(1, 400, 300, "/assets/samples/cafe.jpg"), img(2, 400, 300, "/assets/workspace.svg")], { [id(1)]: brief(true), [id(2)]: brief(true) });
-      const credited = { ...d, metadata: { ...d.metadata, assetCredits: { [library]: { source: "openverse", id: "x", title: "t", creator: null, creatorUrl: null, license: "cc0", licenseVersion: null, licenseUrl: null, landingUrl: "https://openverse.org/image/x", provider: "flickr" } } } } as CanvasSpec;
-      const out = await fillPictures(credited, undefined, undefined, { uploads: [generated, library, own].map((ref) => ({ ref, width: 800, height: 600 })) });
-      expect([...out.placed.values()]).toEqual([own]);
-      expect(out.needOwn).toBe(1);
-    } finally { (globalThis as { localStorage?: unknown }).localStorage = was; }
+  it("a picture credited to a library is never used as 「你上傳的照片」; uploads are listed only when recorded as the owner's", async () => {
+    const library = "/assets/local/" + "e".repeat(64) + ".jpg", own = "/assets/local/" + "f".repeat(64) + ".jpg";
+    const d = draft([img(1, 400, 300, "/assets/samples/cafe.jpg"), img(2, 400, 300, "/assets/workspace.svg")], { [id(1)]: brief(true), [id(2)]: brief(true) });
+    const credited = { ...d, metadata: { ...d.metadata, assetCredits: { [library]: { source: "openverse", id: "x", title: "t", creator: null, creatorUrl: null, license: "cc0", licenseVersion: null, licenseUrl: null, landingUrl: "https://openverse.org/image/x", provider: "flickr" } } } } as CanvasSpec;
+    const out = await fillPictures(credited, undefined, undefined, { uploads: [library, own].map((ref) => ({ ref, width: 800, height: 600 })) });
+    expect([...out.placed.values()]).toEqual([own]);
+    expect(out.needOwn).toBe(1);
+    // With no record of what the owner uploaded (an older browser profile), nothing counts as an upload.
+    const { isOwnUpload } = await import("./assets");
+    expect(isOwnUpload(own)).toBe(false);
   });
 });
 

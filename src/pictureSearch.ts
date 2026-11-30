@@ -1,5 +1,5 @@
 import { GenerationError, generationCodes } from "./generation";
-import { importImage, listAssetRefs, readAsset } from "./assets";
+import { importImage, isOwnUpload, listAssetRefs, readAsset } from "./assets";
 import type { Taste } from "./taste";
 import { isBlank, type AssetBrief, type AssetCredit } from "./smartFill";
 import type { CanvasSpec } from "./spec";
@@ -92,8 +92,7 @@ export async function takePicture(id: string, signal?: AbortSignal, csrf?: strin
   const got = await post<{ picture: FoundPicture; type: string; data: string }>("/api/generation/assets/fetch", { id }, csrf ?? await token(signal), signal);
   if (!["image/jpeg", "image/png"].includes(got.type) || typeof got.data !== "string") throw new GenerationError("INVALID_OUTPUT");
   const bytes = Uint8Array.from(atob(got.data), (c) => c.charCodeAt(0));
-  const asset = await importImage(new File([bytes], "openverse." + (got.type === "image/png" ? "png" : "jpg"), { type: got.type }));
-  markMade(asset.ref);
+  const asset = await importImage(new File([bytes], "openverse." + (got.type === "image/png" ? "png" : "jpg"), { type: got.type }), "other");
   const p = got.picture;
   return { ref: asset.ref, credit: { source: "openverse", id: p.id, title: p.title.slice(0, 120), creator: p.creator, creatorUrl: p.creatorUrl, license: p.license, licenseVersion: p.licenseVersion, licenseUrl: p.licenseUrl, landingUrl: p.landingUrl, provider: p.provider.slice(0, 30) } };
 }
@@ -136,7 +135,7 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
   const inUse = new Set(draft.nodes.map((n) => n.assetId).filter(Boolean) as string[]);
   // Only the owner's own photos: nothing credited to a library or a generator.
   const credited = new Set(Object.keys(draft.metadata.assetCredits ?? {}));
-  const free = (opts.uploads ?? []).filter((u) => !inUse.has(u.ref) && !credited.has(u.ref) && !isMade(u.ref));
+  const free = (opts.uploads ?? []).filter((u) => !inUse.has(u.ref) && !credited.has(u.ref));
   for (const n of empty.filter((n) => ai[n.id]?.brief?.mustBeReal)) {
     if (!free.length) break;
     const want = n.width / Math.max(1, n.height);
@@ -163,20 +162,28 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
         // (Openverse matches long phrases poorly). Free requests, paced by the server; a limit stops it.
         const words = q.query.split(" ");
         const tries = [...new Set([q.query, words.slice(0, 3).join(" "), words.slice(0, 2).join(" ")])].filter((w) => w.length >= 2);
-        let pick: FoundPicture | undefined;
+        // Up to two candidates per frame: one that cannot be downloaded or is a blur all over is
+        // passed over for the next (never more, so a bad search does not become many requests).
+        let done = false, tried = 0;
         for (const query of tries) {
+          if (done || tried >= 2) break;
           const answer = await post<{ pictures?: FoundPicture[] }>("/api/generation/assets/search", { ...q, query, look: [...new Set([...q.look, ...look])].slice(0, 6) }, csrf!, signal);
-          pick = choosePicture(answer.pictures ?? [], used, seen, query === tries[tries.length - 1]);
-          if (pick) break;
+          const last = query === tries[tries.length - 1];
+          for (let pick = choosePicture(answer.pictures ?? [], used, seen, last); pick && tried < 2; pick = choosePicture(answer.pictures ?? [], used, seen, last)) {
+            used.add(pick.id); tried++;
+            let got: Awaited<ReturnType<typeof takePicture>>;
+            try { got = await takePicture(pick.id, signal, csrf!); }
+            catch (e) { if (e instanceof GenerationError && e.code === "LIMIT") throw e; continue; }
+            const detail = await storedDetail(got.ref);
+            if (detail !== null && detail < minDetail) continue;
+            seen.add(series(pick));
+            placed.set(n.id, got.ref);
+            credits[got.ref] = got.credit;
+            done = true;
+            break;
+          }
         }
-        if (!pick) { none++; continue; }
-        used.add(pick.id); seen.add(series(pick));
-        const got = await takePicture(pick.id, signal, csrf!);
-        // A picture that is a blur all over is not placed; the frame is offered other ways instead.
-        const detail = await storedDetail(got.ref);
-        if (detail !== null && detail < minDetail) { none++; continue; }
-        placed.set(n.id, got.ref);
-        credits[got.ref] = got.credit;
+        if (!done) none++;
       } catch (e) {
         stopped = e instanceof GenerationError ? e.code : "UNAVAILABLE";
         if (stopped === "LIMIT" || signal?.aborted) break;
@@ -193,19 +200,10 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
 }
 
 /** The author's uploaded photos with their sizes (for 智慧補全 to prefer them). */
-// Pictures this browser downloaded (Openverse) or generated (OpenAI Images) are not the owner's own
-// photos: a frame that must show the real shop, people or work never gets one (2026-12-01: a
-// generated picture was placed as 「你上傳的照片」).
-const madeKey = "sketch2site.madeAssets";
-export function markMade(ref: string) {
-  try { const list = JSON.parse(localStorage.getItem(madeKey) ?? "[]") as string[]; if (!list.includes(ref)) localStorage.setItem(madeKey, JSON.stringify([...list, ref].slice(-500))); } catch { /* storage off: credits still exclude it */ }
-}
-export function isMade(ref: string) {
-  try { return (JSON.parse(localStorage.getItem(madeKey) ?? "[]") as string[]).includes(ref); } catch { return false; }
-}
+/** The owner's own uploaded photos (assets.ts records which those are). */
 export async function uploadsForFill(): Promise<Upload[]> {
   try {
-    const refs = (await listAssetRefs()).filter((ref) => !isMade(ref));
+    const refs = (await listAssetRefs()).filter((ref) => isOwnUpload(ref));
     const out: Upload[] = [];
     for (const ref of refs.slice(0, 20)) { const a = await readAsset(ref).catch(() => null); if (a) out.push({ ref, width: a.width, height: a.height }); }
     return out;
