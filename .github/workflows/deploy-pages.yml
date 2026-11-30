@@ -101,6 +101,23 @@ jobs:
         run: |
           echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set; nothing was deployed."
           echo "Add them under Settings → Secrets and variables → Actions."
+      # A preview must never land as production: Cloudflare treats an upload whose branch name equals
+      # the project's production branch as a production deployment (this happened from 2026-11-29,
+      # when the project's production branch became this development branch).
+      - name: Refuse a preview that Cloudflare would publish as production
+        if: env.HAS_TOKEN == 'true' && env.TARGET != 'production'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          prod=$(curl -fsS -H "Authorization: Bearer ${CF_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/${PROJECT}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.production_branch||""))')
+          [ -n "$prod" ] || { echo "::error::Could not read the project's production branch; nothing was deployed."; exit 1; }
+          if [ "$prod" = "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Cloudflare's production branch is '${prod}', the branch being pushed. A preview upload would update ${SITE}. Nothing was deployed. See docs/DEPLOY_ISOLATION_20261201.md."
+            exit 1
+          fi
+          echo "Production branch is '${prod}'; '${GITHUB_REF_NAME}' deploys as a preview."
       - name: Deploy with Wrangler
         id: deploy
         if: env.HAS_TOKEN == 'true'
