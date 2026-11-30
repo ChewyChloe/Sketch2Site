@@ -54,7 +54,10 @@ function inspect() {
     const s = getComputedStyle(el);
     if (s.overflowX === "visible" && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) add("text-overflow", el, `${el.scrollWidth}>${el.clientWidth}`);
     const r = el.getBoundingClientRect();
-    if (r.right > rootBox.right + 2 || r.left < rootBox.left - 2) add("text-off-page", el, `${Math.round(r.left)}..${Math.round(r.right)}`);
+    // Inside a container that scrolls sideways (a gallery strip), text past the edge is reached by
+    // scrolling: not off the page (2026-12-01: strip captions were counted).
+    const scroller = (n) => { for (let p = n.parentElement; p && p !== root; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll") return true; } return false; };
+    if ((r.right > rootBox.right + 2 || r.left < rootBox.left - 2) && !scroller(el)) add("text-off-page", el, `${Math.round(r.left)}..${Math.round(r.right)}`);
   }
   // 2. Text over other text (not nested, not declared).
   const boxes = textEls.filter((el) => !intended(el, "overlap")).map((el) => [el, el.getBoundingClientRect()]);
