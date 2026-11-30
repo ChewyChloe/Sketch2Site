@@ -9,9 +9,9 @@
 | 步驟 | 狀態 | 怎麼確認的 |
 | --- | --- | --- |
 | A. GitHub main 指向 1d309ac | 完成（你） | `git fetch origin main` → 1d309ac |
-| B. Cloudflare production branch＝main、Production 與 Preview 自動部署關閉 | 完成（你） | 推送時工作流程會讀實際設定並記在 log（我沒有 Cloudflare token，無法直接讀） |
+| B. Cloudflare production branch＝main、Production 與 Preview 自動部署關閉 | 完成（你） | 工作流程 log：Production branch is 'main' |
 | C. GitHub 環境 production 必要審核人 | 未確認 | 建議設定；沒有它，Production 仍需手動執行、分支 main、輸入確認字串 |
-| D. 確認 | 進行中 | 線上仍是 1d309ac（index-O1VYF17y.js），AI 路由 OWNER_REQUIRED；推送後確認新部署是 Preview |
+| D. 確認 | 完成 | 推送後工作流程讀到 production branch＝main，部署為 Preview（run 26、27）；線上仍是 1d309ac |
 | Preview 的 D1、變數、登入來源 | 未設定 | 第 4 節，Preview 才能用真實 AI |
 
 ## 1. 隔離前的狀況（已查證）

@@ -5,7 +5,8 @@
 - DONE：部署隔離。
   - 你完成：GitHub main＝1d309ac（目前線上版本）；Cloudflare production branch＝main；Production 與 Preview 自動部署關閉。
   - 我完成：工作流程只從 main 手動部署 Production，Preview 上傳前、Production 上傳前都會讀 Cloudflare 的 production branch 再決定。
-  - 已確認：GitHub main 指向 1d309ac；線上仍是 1d309ac（index-O1VYF17y.js），AI 路由回 OWNER_REQUIRED。
+  - 已確認：GitHub main 指向 1d309ac；Cloudflare production branch＝main（工作流程從 API 讀到）；線上仍是 1d309ac（index-O1VYF17y.js）。
+  - Preview 已部署：https://claude-gallant-cerf-2vjpdm.sketch2site.pages.dev（50a8605），A、B、C 在 Preview 開啟確認。
   - 尚未設定（建議）：GitHub 環境 production 的必要審核人。
   - 詳見 docs/DEPLOY_ISOLATION_20261201.md。
 - DONE：專案檔下載／開啟（頁面選單），A、B、C 三個專案檔在 docs/demo-projects/。新瀏覽器開啟確認版本數與圖片。
