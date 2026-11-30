@@ -72,14 +72,14 @@ describe('Sites paid-test boundary (mock only)',()=>{
   await warmOwnerPreflight(s.req('/'),env,factory);await warmOwnerPreflight(s.req('/'),env,factory);
   expect(available).toHaveBeenCalledTimes(1);expect(count).toHaveBeenCalledTimes(1);expect(s.generate).not.toHaveBeenCalled();
   const proof=await env.DB!.prepare('SELECT outcome,input_tokens,reserved_micros FROM sketch_ai_preflight WHERE outcome = ?').bind('READY').first<{input_tokens:number;reserved_micros:number}>();
-  expect(proof).toMatchObject({input_tokens:1791,reserved_micros:2272});
+  expect(proof).toMatchObject({input_tokens:1791,reserved_micros:4320});
  });
  it('reserves the full worst-case cache write cost, never counts reasoning twice, and rejects 12h writes',()=>{
-  expect(reserveLunaMicros(1791)).toBe(2272);
-  expect(reserveLunaMicros(LUNA_MAX_INPUT_TOKENS)).toBe(3072);
+  expect(reserveLunaMicros(1791)).toBe(4320);
+  expect(reserveLunaMicros(LUNA_MAX_INPUT_TOKENS)).toBe(5120);
   expect(()=>reserveLunaMicros(8193)).toThrow();
   expect(lunaUsageUsd({inputTokens:1000,outputTokens:100,cachedInputTokens:200,cacheWrite30mTokens:300,cacheWrite12hTokens:0})).toBeCloseTo((500*.1+200*.01+300*.125+100*.5)/1e6);
-  expect(lunaUsageUsd({inputTokens:1000,outputTokens:LUNA_MAX_OUTPUT_TOKENS})).toBe((1000*.125+4096*.5)/1e6);
+  expect(lunaUsageUsd({inputTokens:1000,outputTokens:LUNA_MAX_OUTPUT_TOKENS})).toBe((1000*.125+8192*.5)/1e6);
   expect(()=>lunaUsageUsd({inputTokens:1000,outputTokens:100,cacheWrite12hTokens:1})).toThrow();
  });
 
@@ -408,7 +408,7 @@ describe('Cloudflare Pages runtime bindings', () => {
   s.env.SKETCH_AI_MAX_CALLS = '8';
   expect(await status(cold)).toMatchObject({ configured: true, remainingCalls: 6 });
   expect(await s.env.DB!.prepare('SELECT reserved_micros FROM sketch_ai_single_test WHERE id = ?')
-   .bind('sites-ai-single-test-v1').first()).toEqual({ reserved_micros: 2298 });
+   .bind('sites-ai-single-test-v1').first()).toEqual({ reserved_micros: 4346 });
  });
 
  it('uses cumulative reservations in both preflight and the atomic Pages insert', async () => {
@@ -427,7 +427,7 @@ describe('Cloudflare Pages runtime bindings', () => {
   expect((await send('')).status).toBe(429);
   expect(s.generate).toHaveBeenCalledTimes(1);
   const sum = await s.env.DB!.prepare('SELECT COUNT(*) AS calls, SUM(reserved_micros) AS micros FROM sketch_ai_single_test').bind().first();
-  expect(sum).toEqual({ calls: 1, micros: 2298 });
+  expect(sum).toEqual({ calls: 1, micros: 4346 });
  });
 
  it.each([

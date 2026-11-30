@@ -26,6 +26,8 @@ export const aspectTokens: Record<StrategyAspect, (keyof DesignTokens)[]> = {
   mobile: ["mobileColumns"],
   structure: [],
 };
+const composedAreas: string[] = ["hero", "gallery", "features"];
+const sectionOnly: StrategyAspect[] = ["color", "density", "arrangement"];
 /** Tokens a section may override (a short list keeps the model's answer small). */
 export const sectionTokenKeys = ["paper", "ink", "accent", "surface", "density", "typeScale", "align", "rules", "labels"] as const;
 
@@ -36,7 +38,7 @@ export const StrategyDecisionSchema = z
     // Where it applies: the whole site, or one section role.
     section: z.enum(sectionRoles).nullable(),
     // The decision in words (Traditional Chinese), e.g. 「價目像菜單看板一樣密」.
-    intent: text(24),
+    intent: text(32),
     // The tokens that carry it, filled in by the check (never by the model).
     keys: z.array(z.enum(strategyTokenKeys)).max(10).optional(),
   })
@@ -44,11 +46,11 @@ export const StrategyDecisionSchema = z
 export const DesignStrategySchema = z
   .object({
     // Kept short: three of these come back in one answer of at most 4,096 output tokens.
-    feeling: text(24),                  // what the site should feel like, its personality
-    firstGlance: text(24),              // what a visitor should see first
+    feeling: text(32),                  // what the site should feel like, its personality
+    firstGlance: text(32),              // what a visitor should see first
     decisions: z.array(StrategyDecisionSchema).min(2).max(5),
     // Common devices this site deliberately does not use, and why.
-    avoid: z.array(z.object({ what: text(12), why: text(24) }).strict()).max(2),
+    avoid: z.array(z.object({ what: text(16), why: text(32) }).strict()).max(2),
     // What the strategy wants that the renderer cannot draw (stated by the AI or found by the check).
     gaps: z.array(text(40)).max(6),
   })
@@ -94,12 +96,17 @@ export function checkStrategy(
       else unrendered.push({ decision: d, missing: ["compose"] });
       continue;
     }
+    // Arranging the opening, the gallery or the features is what the composition does.
+    if (d.aspect === "arrangement" && d.section && composedAreas.includes(d.section) && hasCompose) { rendered.push({ ...d, keys: [] }); continue; }
     const wanted = aspectTokens[d.aspect];
-    const sectionable = wanted.filter((k) => (sectionTokenKeys as readonly string[]).includes(k));
     const own = d.section ? sections.find((s) => s.section === d.section)?.tokens : undefined;
-    const keys = d.section && sectionable.length ? sectionable.filter((k) => set(own, k)) : wanted.filter((k) => set(site, k));
+    // Colour and density for one section claim it differs from the rest, so they need the
+    // section's own tokens (2026-12-01: 「價目更密」 with only the site's density). Type, shape,
+    // pictures and ornament reach the section's elements from the site's tokens too.
+    const ownOnly = d.section && sectionOnly.includes(d.aspect);
+    const keys = wanted.filter((k) => set(own, k) || (!ownOnly && set(site, k)));
     if (keys.length) rendered.push({ ...d, keys });
-    else unrendered.push({ decision: d, missing: d.section && sectionable.length ? sectionable : wanted });
+    else unrendered.push({ decision: d, missing: wanted });
   }
   const found = unrendered.map((u) => `「${u.decision.intent}」沒有對應的設定`.slice(0, 40));
   const gaps = [...strategy.gaps, ...found].filter((g, i, all) => all.indexOf(g) === i).slice(0, 6);

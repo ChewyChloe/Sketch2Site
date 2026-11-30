@@ -26,6 +26,16 @@ describe("design strategy check", () => {
     expect(out.strategy.gaps[0]).toContain("價目像菜單看板一樣密");
     expect(out.strategy.gaps.length).toBeLessThanOrEqual(6);
   });
+  it("arranging the opening is carried by the composition; type on the opening by the site's type", () => {
+    const s: DesignStrategy = { ...base, decisions: [
+      { aspect: "arrangement", section: "hero", intent: "文字與照片並列" },
+      { aspect: "type", section: "hero", intent: "展示字放大店名" },
+      { aspect: "arrangement", section: "pricing", intent: "價目置中" },
+    ] };
+    const out = checkStrategy(s, { headingFont: "display" }, [], true);
+    expect(out.rendered.map((d) => d.intent)).toEqual(["文字與照片並列", "展示字放大店名"]);
+    expect(out.unrendered.map((u) => u.decision.intent)).toEqual(["價目置中"]);
+  });
   it("structured-output nulls are not tokens", () => {
     expect(presentTokens({ radius: null, border: 3, shadow: null })).toEqual({ border: 3 });
     expect(presentTokens({ radius: null })).toBeUndefined();

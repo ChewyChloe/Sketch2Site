@@ -20,7 +20,7 @@ import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from
 import { finishRewrite, prepareRewrite, type RewriteJob } from './rewriteCore';
 import { ReferenceRequestSchema, styleFromAnswer } from '../src/referenceStyle';
 import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
-import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
+import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,LUNA_GENERATION_TIMEOUT_MS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 import {exactInputProof} from './sitesPreflight';
 import {authConfigFrom,handleAuth} from './auth';
@@ -424,9 +424,9 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
     try {
       const task = provider.generate(intent, controller.signal);
       const result = await Promise.race([task, new Promise<never>((_, reject) => {
-        timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, timeoutMs);
+        timer = setTimeout(() => { controller.abort(); reject(new GenerationError('TIMEOUT')); }, timeoutMs * (LUNA_GENERATION_TIMEOUT_MS / 30000));
       })]);
-      if (!validUsage(result) || result.inputTokens > inputBound || result.outputTokens > 4096) throw new GenerationError('INVALID_OUTPUT');
+      if (!validUsage(result) || result.inputTokens > inputBound || result.outputTokens > LUNA_MAX_OUTPUT_TOKENS) throw new GenerationError('INVALID_OUTPUT');
       const { page, fill } = materializeWithFill(payload.canvasSpec, result.layout, result.fill);
       const estimatedCostUsd=lunaUsageUsd(result);
       if(estimatedCostUsd>reservedMicros/1e6)throw new GenerationError("INVALID_OUTPUT");

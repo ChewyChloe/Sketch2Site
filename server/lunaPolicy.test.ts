@@ -16,7 +16,7 @@ it('pins Luna/Standard/30m/no tools and counts the exact generation input and st
  const r=buildLunaRequest(intent());
  expect(calls[0].url).toBe('https://api.openai.com/v1/responses/input_tokens');
  for(const key of ['model','input','text','reasoning','tools','tool_choice','parallel_tool_calls'])expect(calls[0].body[key]).toEqual(calls[1].body[key]);
- expect(calls[1].body).toMatchObject({model:LUNA_MODEL,service_tier:'default',max_output_tokens:4096,tools:[],tool_choice:'none',parallel_tool_calls:false,prompt_cache_options:{mode:'implicit',ttl:'30m'}});
+ expect(calls[1].body).toMatchObject({model:LUNA_MODEL,service_tier:'default',max_output_tokens:8192,tools:[],tool_choice:'none',parallel_tool_calls:false,prompt_cache_options:{mode:'implicit',ttl:'30m'}});
  expect(generated).toMatchObject({cacheWrite30mTokens:300,cacheWrite12hTokens:0,reasoningTokens:50});
  expect(JSON.stringify(r)).not.toContain('synthetic-policy-key');
 });

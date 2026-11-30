@@ -1,3 +1,4 @@
+import { LUNA_GENERATION_TIMEOUT_MS, LUNA_MAX_OUTPUT_TOKENS } from "./lunaPolicy";
 import { cleanDirections } from "../src/directions";
 import {generationProtocol} from '../src/generationProtocol';
 import {
@@ -561,12 +562,13 @@ export function createGenerationServer(options: Options = {}) {
     const inputBound = inputTokenBound(intent, Boolean(request.snapshot));
     const reserve =
       (inputBound * (options.inputRate ?? 2)) / 1e6 +
-      (4096 * (options.outputRate ?? 8)) / 1e6;
+      (LUNA_MAX_OUTPUT_TOKENS * (options.outputRate ?? 8)) / 1e6;
     if (arrivals.length >= (options.maxPerMinute ?? 3)) return tooSoon(res);
     if (
       calls >= (options.maxCalls ?? 5) ||
       reserved + reserve > (options.budgetUsd ?? 0.25) ||
-      reserve > 0.1
+      // One call's worst case; scaled with the output cap (4,096 → 8,192 tokens, 2026-12-01).
+      reserve > 0.15
     )
       return failure(res, 429, "LIMIT");
     arrivals.push(now);
@@ -605,12 +607,12 @@ export function createGenerationServer(options: Options = {}) {
           timer = setTimeout(() => {
             controller.abort();
             reject(new GenerationError("TIMEOUT"));
-          }, options.timeoutMs ?? 30000);
+          }, options.timeoutMs ?? LUNA_GENERATION_TIMEOUT_MS);
         }),
       ]);
       if (validUsage(result)) observedUsage = result;
       if (
-        result.outputTokens > 4096 ||
+        result.outputTokens > LUNA_MAX_OUTPUT_TOKENS ||
         result.inputTokens > inputBound ||
         !validUsage(result)
       )

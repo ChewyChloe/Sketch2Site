@@ -13,7 +13,8 @@ import { LUNA_MODEL } from "../../server/lunaPolicy";
 import { prepareIntent, materializeWithFill } from "../../src/generation";
 import { applyDirection, cleanDirections } from "../../src/directions";
 import { starterDrafts } from "../../src/starters";
-import type { CanvasSpec } from "../../src/spec";
+import { CanvasSchema, type CanvasSpec } from "../../src/spec";
+import { createBlock } from "../../src/blockTemplates";
 
 export const dir = new URL("../../outputs/acceptance-r3/", import.meta.url).pathname;
 mkdirSync(dir + "sites/", { recursive: true });
@@ -33,6 +34,7 @@ const briefs: Record<string, { audience: string; purpose: string; mood: string; 
   "社團招生頁": { audience: "大一新生", purpose: "招募新社員報名", mood: "活潑", focus: "報名按鈕", note: "" },
   "課程專題展示": { audience: "老師與業界評審", purpose: "展示期末專題成果", mood: "專業", focus: "作品", note: "" },
   "林與陳法律事務所": { audience: "有法律糾紛、第一次找律師的人", purpose: "預約諮詢", mood: "專業", focus: "預約諮詢", note: "不要冷冰冰" },
+  "空白草稿": { audience: "想學陶藝的上班族", purpose: "招生週末陶藝課", mood: "自然", focus: "報名", note: "" },
   "小手手兒童美術教室": { audience: "四到十歲孩子的家長", purpose: "預約體驗課", mood: "活潑", focus: "孩子的作品", note: "" },
 };
 function cases(): { id: string; draft: CanvasSpec }[] {
@@ -41,7 +43,10 @@ function cases(): { id: string; draft: CanvasSpec }[] {
     const p = JSON.parse(readFileSync(new URL(`../../tests/fixtures/heldout/${f}.sketch2site.json`, import.meta.url), "utf8"));
     return { id: p.draft.metadata.name as string, draft: p.draft as CanvasSpec };
   });
-  return [...starters, ...held];
+  // Stress case: only template blanks (headings, text, buttons, cards, picture frames) to fill.
+  let blankDraft = CanvasSchema.parse({ schemaVersion: 1, metadata: { name: "未命名草稿", width: 1440, height: 2400 }, nodes: [], constraints: [] });
+  for (const t of ["hero", "features", "gallery", "pricing", "faq", "cta"] as const) { const b = createBlock(blankDraft, t); if (b) blankDraft = { ...blankDraft, nodes: [...blankDraft.nodes, ...b.nodes], metadata: { ...blankDraft.metadata, height: b.height } }; }
+  return [...starters, ...held, { id: "空白草稿", draft: blankDraft }];
 }
 
 const [which = "all", mode = "faithful", repeat = "1"] = process.argv.slice(2);

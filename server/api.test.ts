@@ -220,7 +220,7 @@ it("OpenAI official SDK adapter uses strict output, no tools, no retry, store:fa
   expect(result.cachedInputTokens).toBe(100);
   expect(result.reasoningTokens).toBe(50);
   expect(calls).toHaveLength(1);
-  expect(calls[0]).toMatchObject({ model: "gpt-6-luna", store: false, max_output_tokens: 4096 });
+  expect(calls[0]).toMatchObject({ model: "gpt-6-luna", store: false, max_output_tokens: 8192 });
   expect(calls[0].reasoning).toEqual({ effort: "low" });
   expect(calls[0].tools).toEqual([]);
   expect(calls[0].service_tier).toBe("default");
