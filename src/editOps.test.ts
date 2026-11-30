@@ -223,3 +223,31 @@ describe("a part no operation can do is said, not dropped (real FAQ note, 2026-1
     expect(unmetRequirements(answer, [{ n: 1, op: "set_text_style" }]).map((r) => r.detail)).toEqual(["常見問題改成可展開收合"]);
   });
 });
+
+describe("questions that open and close (real FAQ note of 2026-12-01 was answered 「目前做不到」)", () => {
+  const st = (tone: "plain" | "soft" = "plain", padding: "none" | "medium" = "none") => ({ gap: "medium", padding, align: "start", tone, width: "full" }) as const;
+  const pid = () => crypto.randomUUID();
+  const p = (content: string) => ({ id: pid(), type: "paragraph", content, style: st(), effects: [] });
+  const card = (a: string, b: string) => ({ id: pid(), type: "card", style: st("soft", "medium"), effects: [], children: [p(a), p(b)] });
+  const page = PageSchema.parse({ schemaVersion: 2, metadata: { title: "攝影社招生", language: "zh-Hant" }, typography: "sans", styles: "neutral", responsive: { mobileColumns: 1, desktopColumns: 1 },
+    sections: [{ id: pid(), type: "section", role: "faq", style: st(), effects: [], children: [{ id: pid(), type: "container", style: st(), effects: [], children: [
+      { id: pid(), type: "heading", level: 2, content: "常見問題", style: st(), effects: [] },
+      { id: pid(), type: "stack", style: st(), effects: [], children: [card("要自備相機嗎？", "不用，手機就可以。"), card("社費多少？", "每學期三百元。")] },
+    ] }] }] });
+  const section = page.sections[0], site = compactSite(page);
+  const answer = (on: boolean) => EditAnswerSchema.parse({ requirements: [{ n: 1, kind: "interaction", detail: "常見問題改成可展開收合", targets: [site.refOf(section.id)], already: false }], notes: [{ n: 1, summary: "問答可展開收合", question: null, options: [] }], ops: [{ op: "set_disclosure", n: 1, ref: site.refOf(section.id), on }] });
+  it("each question card gets the disclosure component, the page stays valid, and the requirement counts as done", () => {
+    const out = applyEditOps(page, [{ n: 1, sectionId: section.id }], answer(true), { 1: "常見問題改成可以展開收合的樣式" });
+    expect(out.refused).toEqual([]);
+    const cards: PageNode[] = []; walk(out.sections[0], (n) => { if (n.type === "card") cards.push(n); });
+    expect(cards.map((c) => c.effects.map((e) => e.presetId))).toEqual([["disclosure-panel"], ["disclosure-panel"]]);
+    expect(PageSchema.safeParse({ ...page, sections: out.sections }).success).toBe(true);
+    expect(unmetRequirements(answer(true), out.applied)).toEqual([]);
+    // Asking again says it is already so; turning it off removes it.
+    const again = applyEditOps({ ...page, sections: out.sections }, [{ n: 1, sectionId: section.id }], answer(true), {});
+    expect(again.refused[0]?.reason).toMatch(/已經/);
+    const off = applyEditOps({ ...page, sections: out.sections }, [{ n: 1, sectionId: section.id }], answer(false), {});
+    const after: PageNode[] = []; walk(off.sections[0], (n) => { if (n.type === "card") after.push(n); });
+    expect(after.every((c) => c.effects.length === 0)).toBe(true);
+  });
+});

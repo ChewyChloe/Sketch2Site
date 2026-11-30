@@ -1,5 +1,5 @@
 import { toJSONSchema, z } from "zod";
-import { createMotion, targetReason, type MotionId } from "./motion";
+import { combinationReason, createMotion, targetReason, type MotionId } from "./motion";
 import { fontIds, type PageNode, type PageSpec } from "./pageSpec";
 import { compactSite, finishSection, RewriteError, rewriteMotions } from "./sectionRewrite";
 import { layoutHost } from "./sectionLayout";
@@ -26,6 +26,8 @@ export const EditOpSchema = z.union([
   // Pictures larger or smaller on the page, keeping how many share a row and each frame's shape.
   z.object({ op: z.literal("set_image_size"), n: note, ref, size: z.enum(["larger", "smaller"]) }).strict(),
   z.object({ op: z.literal("set_style"), n: note, ref, gap: gap.nullable(), padding: gap.nullable(), align: z.enum(["start", "center", "end"]).nullable(), tone: z.enum(["plain", "soft", "accent"]).nullable(), width: z.enum(["full", "content", "narrow"]).nullable() }).strict(),
+  // Questions and answers that open and close: the existing 詳情收合 component on each card.
+  z.object({ op: z.literal("set_disclosure"), n: note, ref, on: z.boolean() }).strict(),
   z.object({ op: z.literal("set_motion"), n: note, ref, motion: z.enum(rewriteMotions).nullable(), order: z.enum(["together", "one_by_one"]) }).strict(),
   z.object({ op: z.literal("add"), n: note, parent: ref, after: ref.nullable(), type: z.enum(["heading", "paragraph", "button", "image", "card"]), content: words(200), level: z.number().int().min(1).max(3).nullable(), image: picture.nullable(), link: z.string().max(12).nullable() }).strict(),
   z.object({ op: z.literal("remove"), n: note, ref }).strict(),
@@ -33,13 +35,13 @@ export const EditOpSchema = z.union([
 ]);
 export type EditOp = z.infer<typeof EditOpSchema>;
 /** What a note asks for, one item per change, as the model understood it; each is checked after applying. */
-export const requirementKinds = ["text", "text_size", "text_color", "text_style", "image", "image_size", "columns", "spacing", "motion", "add", "remove", "move", "other"] as const;
+export const requirementKinds = ["text", "text_size", "text_color", "text_style", "image", "image_size", "columns", "spacing", "motion", "add", "remove", "move", "interaction", "other"] as const;
 // already: the page already does this (no operation needed), so it is not reported as left undone.
 export const RequirementSchema = z.object({ n: note, kind: z.enum(requirementKinds), detail: words(60), targets: z.array(ref).max(24), already: z.boolean() }).strict();
 /** Which operations can satisfy each kind of requirement. */
 const opsFor: Record<(typeof requirementKinds)[number], string[]> = {
   text: ["set_text"], text_size: ["set_text_style"], text_color: ["set_text_style"], text_style: ["set_text_style"], image: ["set_image"],
-  image_size: ["set_image_size", "set_columns"], columns: ["set_columns"], spacing: ["set_style"], motion: ["set_motion"], add: ["add"], remove: ["remove"], move: ["move"], other: [],
+  image_size: ["set_image_size", "set_columns"], columns: ["set_columns"], spacing: ["set_style"], motion: ["set_motion"], interaction: ["set_disclosure"], add: ["add"], remove: ["remove"], move: ["move"], other: [],
 };
 /**
  * Requirements the answer lists but does nothing about (no operation of a fitting kind for that note,
@@ -133,7 +135,7 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
     const targetRef = "ref" in op ? op.ref : op.parent;
     const id = idOf(targetRef);
     if (!id) { refuse("不在這一區"); continue; }
-    const layoutOp = op.op === "set_columns" || op.op === "set_style" || op.op === "set_motion" || op.op === "set_image_size";
+    const layoutOp = op.op === "set_columns" || op.op === "set_style" || op.op === "set_motion" || op.op === "set_image_size" || op.op === "set_disclosure";
     if (scope.nodeIds?.length && !within(new Set(scope.nodeIds), byId, id, layoutOp || op.op === "add")) { refuse("超出選取範圍"); continue; }
     const { node, parent } = byId.get(id)!;
     const lock = originals.get(scope.sectionId)!.lock;
@@ -236,6 +238,23 @@ export function applyEditOps(page: PageSpec, scopes: Scope[], answer: EditAnswer
           node.space = { ...node.space, padBlock: now === undefined ? 140 : Math.min(240, now + 36) };
         }
         node.style = style;
+        break;
+      }
+      case "set_disclosure": {
+        if (lock?.motion) { refuse("這一區的動畫已鎖定"); continue; }
+        const cards = (function all(x: PageNode): PageNode[] { return x.type === "card" ? [x] : (x.children ?? []).flatMap(all); })(node).filter((c) => (c.children?.length ?? 0) >= 2);
+        if (!cards.length) { refuse("這裡沒有「標題加內容」的卡片可以展開收合"); continue; }
+        let changed = 0;
+        for (const c of cards) {
+          const has = c.effects.some((e) => e.presetId === "disclosure-panel");
+          if (!op.on) { if (has) { c.effects = c.effects.filter((e) => e.presetId !== "disclosure-panel"); changed++; } continue; }
+          if (has) continue;
+          // A card opens and closes on its own; other card motions would fight it.
+          const kept = c.effects.filter((e) => !combinationReason([{ presetId: e.presetId }, { presetId: "disclosure-panel" }]));
+          if (targetReason(c, "disclosure-panel", 1)) continue;
+          c.effects = [...kept, createMotion("disclosure-panel", c.id)]; changed++;
+        }
+        if (!changed) { refuse(op.on ? "這些卡片已經可以展開收合" : "這些卡片本來就沒有收合"); continue; }
         break;
       }
       case "set_motion": {

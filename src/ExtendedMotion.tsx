@@ -225,7 +225,7 @@ export function DisclosurePanel({ effect, children }: { effect: MotionInstance; 
     return <div className="extended-disclosure">{parts[0]}{parts.length > 1 && <><button ref={button} type="button" className="motion-toggle" aria-expanded={open} aria-controls={id} onClick={() => {
         if (open && ref.current?.contains(document.activeElement)) button.current?.focus();
         animation.current?.cancel(); setOpen(value => !value);
-    }}>{open ? '收合內容' : '展開內容'}</button><div ref={ref} id={id} className="extended-disclosure-content" hidden={!open} inert={!open}>{parts.slice(1)}</div></>}</div>;
+    }}><span className="motion-toggle-label">{open ? '收合內容' : '展開內容'}</span><span className="motion-toggle-icon" aria-hidden="true" /></button><div ref={ref} id={id} className="extended-disclosure-content" hidden={!open} inert={!open}>{parts.slice(1)}</div></>}</div>;
 }
 
 export function TabbedPanels({ effect, labels, children }: { effect: MotionInstance; labels: string[]; children: ReactNode }) {

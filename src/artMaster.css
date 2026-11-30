@@ -97,3 +97,21 @@
 .rendered-page.rendered-page.rendered-page .page-image .page-frame > .page-frame-photo > img { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; object-fit: cover !important; }
 /* Generous is room to breathe, not a third of a screen of nothing between sections. */
 .rendered-page.rendered-page[data-ad-space="generous"] .page-main > .page-section:not(.role-hero):not([data-locked]):not([data-space-pad]) { padding-block: clamp(64px, 9cqi, 136px) !important; }
+
+/* ---------- Questions that open and close ---------- */
+/* The existing 詳情收合 component as an accordion row: the question, a plus that turns into a minus,
+   the answer underneath. The control is a real button (Enter and Space), named for screen readers. */
+.rendered-page.rendered-page .extended-disclosure { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+.rendered-page.rendered-page .extended-disclosure > .extended-disclosure-content { grid-column: 1 / -1; padding-top: 0.6em; }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle {
+  position: relative; margin: 0; padding: 0; width: 44px; height: 44px; min-height: 44px; border: 1px solid color-mix(in srgb, var(--ink, currentColor) 28%, transparent);
+  border-radius: 50%; background: transparent; color: var(--ink, inherit); cursor: pointer; transition: background-color 160ms, color 160ms;
+}
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-icon::before,
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; background: currentColor; translate: -50% -50%; transition: rotate 200ms ease; }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-icon::after { rotate: 90deg; }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle[aria-expanded="true"] { background: var(--ink, #111); color: var(--pg-page, #fff); border-color: var(--ink, #111); }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle[aria-expanded="true"] > .motion-toggle-icon::after { rotate: 0deg; }
+.rendered-page.rendered-page .extended-disclosure > .motion-toggle:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .rendered-page .extended-disclosure > .motion-toggle > .motion-toggle-icon::after { transition: none; } }
