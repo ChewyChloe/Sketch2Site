@@ -1,3 +1,29 @@
+## 部署隔離與使用者驗收準備（2026-12-01，付費 0 次）
+
+狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。測試：PASS／FAIL／NOT TESTED。
+
+- DONE：部署隔離。
+  - 你完成：GitHub main＝1d309ac（目前線上版本）；Cloudflare production branch＝main；Production 與 Preview 自動部署關閉。
+  - 我完成：工作流程只從 main 手動部署 Production，Preview 上傳前、Production 上傳前都會讀 Cloudflare 的 production branch 再決定。
+  - 已確認：GitHub main 指向 1d309ac；線上仍是 1d309ac（index-O1VYF17y.js），AI 路由回 OWNER_REQUIRED。
+  - 尚未設定（建議）：GitHub 環境 production 的必要審核人。
+  - 詳見 docs/DEPLOY_ISOLATION_20261201.md。
+- DONE：專案檔下載／開啟（頁面選單），A、B、C 三個專案檔在 docs/demo-projects/。新瀏覽器開啟確認版本數與圖片。
+- DONE：版本還原一致性。網站（區塊、品牌、動畫、保留構圖位置、圖片）與草稿一起回到那一版；E2E 用真實 B、C 驗證。
+- DONE：修正 4 個程式錯誤。
+  - 還原後失去「還原版本」標記，更新網站不再先確認；
+  - 專案清單建立前的版本看不到（A 20、B 5、C 6 個）；
+  - 草稿未存時無法下載專案檔；
+  - 捲動三行跑馬燈在進場時沒有定位。
+- DONE：補圖清晰度不再用固定門檻排除柔焦照片，只排除幾乎空白的圖，偏柔的圖提示你確認。
+- DONE：設計生成架構研究（只研究，未實作）：docs/research/DESIGN_GENERATION_ARCHITECTURE_20261201.md，等你確認方向。
+- 測試：單元 978 PASS；typecheck、build、秘密掃描 PASS。
+  - E2E 第一次 453／6 FAIL／8 跳過，第二次 460／2 FAIL／8 跳過；失敗全部查到根因並修正。
+  - 第三次以最終程式碼完整執行：462 PASS、0 FAIL、8 跳過（需要付費結果檔）。紀錄：docs/acceptance-ai-20261201/e2e-shards.txt。
+- 付費額度：55 次文字、2 張圖、US$0.088421（記帳）；剩 5 次文字、2 張圖，保留給 Preview。本輪 0 次。
+- NOT STARTED：Preview 真實 AI 驗收（需要 Preview 的 D1、變數與 Google 登入來源，見隔離文件第 4 節）。
+- NOT STARTED：Production 更新（暫緩，等你驗收）。
+
 ## 設計品質與剩餘問題（2026-12-01，累計付費 57 次，US$0.0884）
 
 狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。詳見 docs/ACCEPTANCE_AI_20261201.md 第 10 節。

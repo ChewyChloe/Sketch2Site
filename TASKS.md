@@ -1,3 +1,17 @@
+## 部署隔離與使用者驗收準備（2026-12-01）
+
+- DONE：完整 E2E 回歸、失敗根因與修正（docs/acceptance-ai-20261201/e2e-shards.txt）。
+- DONE：專案檔下載與開啟；匯出 A、B、C。
+- DONE：版本還原一致性（草稿、網站、圖片、動畫、品牌、布局）。
+- DONE：部署隔離（main＝1d309ac；Cloudflare production branch＝main；自動部署關閉；工作流程保護）。
+- DONE：需求狀態總表（docs/REQUIREMENTS_STATUS_20261201.md）、帳本核對（驗收報告第 11 節）。
+- DONE：設計生成架構研究（docs/research/），等你確認後才實作。
+- BLOCKED（你要做）：
+  - Preview 的 D1、變數、Google 登入來源（隔離文件第 4 節）；
+  - 建議：GitHub 環境 production 加必要審核人。
+- NOT STARTED：Preview 真實 AI 驗收；Production 更新（暫緩）。
+- 暫停：生成美學相關程式修改，等研究方案確認。
+
 ## 設計品質與剩餘問題（2026-12-01）
 
 - DONE：生成網站設計改動；保留構圖的三個候選拉開差異。

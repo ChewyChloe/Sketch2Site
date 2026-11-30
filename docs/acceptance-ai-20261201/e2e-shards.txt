@@ -1,0 +1,152 @@
+完整 E2E 回歸（node scripts/test-e2e.mjs，16 shards，每個 shard 新的 Mock 伺服器）
+基礎：9eeadf3 + 未提交的修改（補圖清晰度提示、專案檔、工作流程）。執行中途程式有改動（live reload），見下方說明。
+
+E2E shard 1/16
+  30 passed (1.6m)
+E2E shard 2/16
+  30 passed (2.5m)
+E2E shard 3/16
+  30 passed (1.9m)
+E2E shard 4/16
+  29 passed (3.0m)
+E2E shard 5/16
+  ✘  26 tests/demo.spec.ts:27:3 › review 1: explicit offline demo end-to-end at 375px (30.0s)
+  1 failed
+  28 passed (2.5m)
+E2E shard 6/16
+  ✘  25 tests/extended-motions.spec.ts:176:27 › letter-assembly: actual drag patch, parameter apply, undo, redo and reload (4.7s)
+  1 failed
+  28 passed (3.3m)
+E2E shard 7/16
+  29 passed (2.4m)
+E2E shard 8/16
+  ✘   7 tests/graphics-motion-modes.spec.ts:52:1 › graphic mode scroll-counter controls three opposing lanes with the middle outline (7.3s)
+  1 failed
+  28 passed (1.9m)
+E2E shard 9/16
+  29 passed (3.8m)
+E2E shard 10/16
+  ✘  23 tests/p6-acceptance.spec.ts:19:1 › P6: empty draft → three pages → AI edits → site editing → preview → export (19.0s)
+  1 failed
+  1 skipped
+  27 passed (2.7m)
+E2E shard 11/16
+  ✘  18 tests/project-file.spec.ts:18:1 › download a project file and open it in another browser (30.1s)
+  1 failed
+  6 skipped
+  22 passed (2.3m)
+E2E shard 12/16
+  29 passed (2.8m)
+E2E shard 13/16
+  ✘  28 tests/restore-then-update.spec.ts:5:1 › restoring a version is never undone by a silent rebuild from the newer draft (10.2s)
+  1 failed
+  28 passed (2.2m)
+E2E shard 14/16
+  29 passed (3.0m)
+E2E shard 15/16
+  1 skipped
+  28 passed (2.0m)
+E2E shard 16/16
+  29 passed (2.3m)
+exit 1
+
+合計：453 passed、6 failed、8 skipped（exit 1）。這一輪不算完整回歸通過。
+
+跳過項目（8，都需要事先授權的付費結果檔，本機沒有，依設計跳過，未改）：
+- motion-live-result.spec.ts：需要 outputs/…/page.json（一次性真實整合結果）
+- paid-audit-render.spec.ts case 0–5：需要 outputs/paid-six-audit/<n>/page.json
+- spatial-export.spec.ts：需要 outputs/paid-six-audit/0/page.json
+
+失敗項目（6）：調查與處理見下方「失敗調查」。
+
+失敗調查（第一次完整執行的 6 項）
+================================
+
+1. restore-then-update.spec.ts：程式錯誤，已修正（測試是對的）。
+   根因：5b28f6e 讓版本還原時一起還原草稿，但走這條路時呼叫 markSiteBuilt(draft, true)，
+   新草稿來自版本本身，沒有「網站是還原版本」的標記。之後草稿一改，更新列只說「草稿有新的變更」，
+   不再提醒會取代還原的版本、也不再多問一次。
+   修正：src/App.tsx 改為 markSiteRestored(markSiteBuilt(draft), label)。
+   測試只把「還原後草稿保留新標題」改成新行為（草稿回到那一版的標題）；「先提醒、再確認才重建」的要求沒有放寬。
+
+2. p6-acceptance.spec.ts：測試寫的是舊行為，已更新。
+   舊測試要求「還原版本只改網站，草稿不變」。你在 12-01 要求還原時草稿一起回去（5b28f6e）。
+   改成：還原後草稿出現那一版的標題。其他步驟（切換草稿／網站不重新生成、不呼叫 AI）不變。
+
+3. project-file.spec.ts（本輪新增）：兩個問題。
+   a. 下載檔名變成 "download"：這個容器的 Chromium 沒有 locale（LANG 未設定），會把非 ASCII 檔名換掉。
+      用同一個瀏覽器在 LANG=C.UTF-8 下測，「未命名草稿.sketch2site.json」正常。一般瀏覽器不受影響。
+      修正：scripts/test-e2e.mjs 在 LANG 未設定時給 C.UTF-8。斷言沒有放寬。
+   b. 匯入後找標題：測試的定位寫錯（找 iframe，預覽不是 iframe）。改用 preview-frame，並加上「圖片確實解碼顯示」的檢查。
+   c. 第一次下載失敗（「專案檔沒有下載成功」）：草稿還沒存進瀏覽器時讀不到。改為優先用 App 目前開著的草稿。
+
+4. demo.spec.ts 375px、extended-motions letter-assembly、graphics-motion-modes scroll-counter：
+   單獨各重跑 3 次，9/9 PASS。
+   推定原因：執行期間我在改 src/（assets.ts、Preview.tsx 01:50–01:51），Vite 熱更新把測試中的頁面重新掛載：
+   - 375px 在 01:46 失敗：「草稿已更新」＝草稿被重新載入；
+   - letter-assembly 在 01:50 前後失敗：「Element is not attached to the DOM」＝元素被重新掛載。
+   scroll-counter 在 TASKS.md 已有間歇失敗紀錄（3064ecb 之前就有）。
+   驗證方式：第二次完整執行期間不修改任何程式，結果見下方。
+
+另外在驗收 A／B／C 專案檔時發現並修正：
+5. 版本紀錄消失：在專案清單建立之前存的版本放在 "versions:default"。專案清單建立後，版本面板改讀
+   "versions:<專案 id>"，舊版本看不到（A 有 20 個、B 5 個、C 6 個都看不到）。
+   修正：src/projects.ts 建立或讀取專案清單時，把 default 的版本併入第一個專案；src/versions.ts 在還沒搬之前也能讀到。
+   單元測試：projects.test.ts「versions saved before the first project stay with that project」。
+
+第二次完整執行（執行期間沒有修改任何程式）
+========================================
+合計：460 passed、2 failed、8 skipped（log：e2e-full-run2.log）
+- graphics-motion-modes scroll-counter：又失敗一次，所以不是熱更新造成。
+  根因（程式錯誤）：src/AdvancedMotion.tsx 用兩個獨立的 IntersectionObserver，一個記「是否可見」，一個觸發「進場」。
+  進場先於可見性更新時，src/SignatureMotion.tsx 的 paint() 因為「不可見」直接返回，三條字帶停在 translate: none，
+  直到使用者捲動才出現。
+  修正：進場時的第一次定位不檢查可見性（paint(true)）；捲動時仍只在可見時重畫。
+  （型別檢查同時抓到：requestAnimationFrame 會傳時間戳，原本會被當成 force，已改成 () => paint()。）
+- project-file.spec.ts：測試的時序錯誤。開啟專案檔後 App 會重新載入，waitForLoadState("load") 在舊頁面上立即返回，
+  接著點擊時頁面正在重新載入（element was detached）。改為在選檔前先等待新的 load 事件。
+  version-restore-all.spec.ts 同樣改法。
+- 修正後：graphics-motion-modes、project-file、version-restore-all 各重複 10 次，80/80 PASS。
+- 第一次失敗的 demo 375px、letter-assembly 在第二次完整執行中通過，確認是熱更新造成。
+
+第三次完整執行：以最終程式碼重跑，結果見下方。
+
+第三次完整執行（最終程式碼，執行期間沒有修改程式）
+==============================================
+E2E shard 1/16
+  30 passed (1.7m)
+E2E shard 2/16
+  30 passed (2.9m)
+E2E shard 3/16
+  30 passed (1.8m)
+E2E shard 4/16
+  30 passed (3.0m)
+E2E shard 5/16
+  30 passed (2.2m)
+E2E shard 6/16
+  30 passed (3.2m)
+E2E shard 7/16
+  29 passed (1.9m)
+E2E shard 8/16
+  29 passed (1.5m)
+E2E shard 9/16
+  1 skipped
+  28 passed (3.2m)
+E2E shard 10/16
+  29 passed (2.9m)
+E2E shard 11/16
+  6 skipped
+  23 passed (2.1m)
+E2E shard 12/16
+  29 passed (3.1m)
+E2E shard 13/16
+  29 passed (2.3m)
+E2E shard 14/16
+  29 passed (2.6m)
+E2E shard 15/16
+  1 skipped
+  28 passed (1.8m)
+E2E shard 16/16
+  29 passed (2.3m)
+exit 0
+合計：462 passed、0 failed、8 skipped（跳過項目同第一次，都需要付費結果檔）。完整回歸 PASS。
