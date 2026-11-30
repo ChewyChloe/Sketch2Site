@@ -7,7 +7,7 @@ import { applyRefine, RefineSchema } from "./outline";
 import { smartLayout } from "./smartLayout";
 import { prepareIntent } from "./generation";
 import { mockDirections, mockLegacyDirections } from "../tests/fixtures/generation";
-import { tokenDirections, withDesign } from "./directions";
+import { keptDirections, tokenDirections, withDesign } from "./directions";
 import { brandOverTokens } from "./pageSpec";
 
 const club = () => createDemoCandidate(starterDraft("社團招生頁")).page;
@@ -34,6 +34,12 @@ describe("directions", () => {
     // Three of the same are refused; so are links in the words.
     expect(tokenDirections([mockDirections[0], mockDirections[0], mockDirections[1]])).toBeNull();
     expect(tokenDirections([{ ...mockDirections[0], why: "看 https://evil.example" }, mockDirections[1], mockDirections[2]])).toBeNull();
+  });
+  it("保留構圖 keeps the AI's three token directions, not the presets (they differ only in tokens)", () => {
+    const ai = tokenDirections(mockDirections)!.map((d) => ({ ...d, theme: "classic" as const, art: null }));
+    const ds = keptDirections(club(), ai);
+    expect(ds.map((d) => d.name)).toEqual(ai.map((d) => d.name));
+    expect(ds.every((d) => d.strategy && d.tokens && !d.plan && d.composition === "tidy")).toBe(true);
   });
   it("a token direction draws the page from its tokens; the owner's section tokens and brand win", () => {
     const [d] = tokenDirections(mockDirections)!;

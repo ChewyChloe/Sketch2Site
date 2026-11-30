@@ -320,7 +320,9 @@ export function styleDirections(page: PageSpec): Direction[] {
 export function keptDirections(page: PageSpec, fromAi?: Direction[] | null): Direction[] {
   if (fromAi?.length === 3) {
     const ds = spreadArts(fromAi.map(keepLayout));
-    const keys = new Set(ds.map((d) => d.theme + JSON.stringify(d.art ?? null)));
+    // Token directions share theme "classic" and no art; their tokens are what tells them apart
+    // (2026-11-30: the real AI's three strategy directions were all replaced by presets here).
+    const keys = new Set(ds.map((d) => d.theme + JSON.stringify(d.art ?? null) + JSON.stringify(d.tokens ?? null)));
     if (keys.size === 3) return ds;
   }
   return styleDirections(page);
