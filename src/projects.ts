@@ -71,13 +71,28 @@ const freshDraft = (name: string): CanvasSpec => {
 async function ensureIndex(s: Stores) {
   const index = IndexSchema.safeParse(await req(s.drafts.get(INDEX_KEY)));
   const active = await req(s.drafts.get(ACTIVE_KEY));
-  if (index.success && index.data.length && typeof active === "string" && index.data.some((p) => p.id === active))
+  if (index.success && index.data.length && typeof active === "string" && index.data.some((p) => p.id === active)) {
+    // Versions saved before the first project existed (versions.ts used "versions:default") belong
+    // to that first project; browsers that already made the index before this fix still had them
+    // there, unseen (2026-12-01: A and B showed no versions and exported none).
+    const first = [...index.data].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    await adoptDefaultVersions(s, first.id);
     return { index: index.data, active };
+  }
   const id = crypto.randomUUID(), at = now();
   const list = [{ id, createdAt: at, updatedAt: at }];
   s.drafts.put(list, INDEX_KEY);
   s.drafts.put(id, ACTIVE_KEY);
+  await adoptDefaultVersions(s, id);
   return { index: list, active: id };
+}
+async function adoptDefaultVersions(s: Stores, id: string) {
+  const old = await req(s.drafts.get("versions:default"));
+  if (!Array.isArray(old)) return;
+  const mine = await req(s.drafts.get("versions:" + id));
+  const merged = [...(Array.isArray(mine) ? mine : []), ...old].sort((a, b) => String(a?.at).localeCompare(String(b?.at))).slice(-40);
+  s.drafts.put(merged, "versions:" + id);
+  s.drafts.delete("versions:default");
 }
 
 async function activeSnapshot(s: Stores) {

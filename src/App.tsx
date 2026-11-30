@@ -430,7 +430,8 @@ export default function App() {
             const done = [pics.own ? `${pics.own} 張你上傳的照片（請確認放對）` : "", licensed ? `${licensed} 張授權圖片（CC0／公有領域）` : ""].filter(Boolean).join("、");
             const left = pics.stopped === "LIMIT" ? "圖庫暫時限制查詢，其餘的圖片框先留著" : pics.none ? `${pics.none} 個圖片框沒找到合適的圖，可以上傳、按「找圖片」或用 AI 生成` : "";
             const mine = pics.needOwn ? `${pics.needOwn} 個圖片框要放你自己的照片（店面、商品、人或作品），目前還是範例圖` : "";
-            setPictureNote([done && "放入了 " + done, left, mine].filter(Boolean).join("；"));
+            const look = pics.check ? `其中 ${pics.check} 張畫面偏柔或細節少，請看一下是否合適` : "";
+            setPictureNote([done && "放入了 " + done, look, left, mine].filter(Boolean).join("；"));
             if (pics.placed.size) result = { ...got, filledDraft: pics.draft, page: pageWithPictures(got.page, pics.placed, pics.draft.metadata.assetCredits ?? {}) };
           }
         } catch (e) {
@@ -2054,7 +2055,8 @@ node ? (
             // The version's own draft comes back with the site (one undo step); an older version
             // saved without a draft leaves the draft as it is and says the two differ.
             const draft = saved === undefined ? null : CanvasSchema.safeParse(saved);
-            if (draft?.success) setHistory((h) => commit(h, markSiteBuilt(draft.data, true)));
+            // Still marked as restored, so a later 更新網站 asks before replacing it.
+            if (draft?.success) setHistory((h) => commit(h, markSiteRestored(markSiteBuilt(draft.data), label)));
             else setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) }));
             setSyncSaves((n) => n + 1);
           }} clean={cleanView} aiReady={aiReady} brief={noteBrief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />

@@ -126,18 +126,20 @@ export function useSignatureMotion(node: PageNode, ref: RefObject<HTMLElement | 
                     if (layout === 'scroll-counter') {
                         const scrollRoot = nearestScroller(host);
                         let frame = 0;
-                        const paint = () => {
+                        // force: the first placement at entrance. Visibility and entrance come from two
+                        // observers; when entrance ran first, the lanes stayed unplaced until a scroll.
+                        const paint = (force = false) => {
                             frame = 0;
-                            if (!r.isVisible()) return;
+                            if (!force && !r.isVisible()) return;
                             const viewport = scrollRoot?.getBoundingClientRect(), bounds = host.getBoundingClientRect();
                             const progress = (viewport?.bottom ?? window.innerHeight) - bounds.top;
                             const phase = ((progress * speed / 100) % distance + distance) % distance;
                             const direction = index === 1 ? -dir : dir;
                             runway.style.translate = (direction < 0 ? -phase : phase - distance) + "px 0";
                         };
-                        const schedule = () => { if (!frame && r.isVisible()) frame = requestAnimationFrame(paint); };
+                        const schedule = () => { if (!frame && r.isVisible()) frame = requestAnimationFrame(() => paint()); };
                         r.listen(scrollRoot ?? window, 'scroll', schedule);
-                        r.entrance(paint);
+                        r.entrance(() => paint(true));
                         cleanups.push(() => cancelAnimationFrame(frame));
                     }
                 }

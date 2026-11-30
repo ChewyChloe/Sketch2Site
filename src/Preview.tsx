@@ -708,6 +708,40 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
       setExporting(false);
     }
   };
+  // A whole project (draft, site, versions, pictures) as one file, to open in another browser.
+  const projectFileRef = useRef<HTMLInputElement>(null);
+  const saveProjectFile = async () => {
+    try {
+      if (persistence.isDirty() || pendingEdits.current) { setPatchError(true); setNotice("網站還在儲存，稍等一下再下載"); return; }
+      const { exportProjectFile } = await import("./projectFile");
+      const { name, file } = await exportProjectFile();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (name.replace(/[\\/:*?"<>|]/g, "").trim() || "sketch2site") + ".sketch2site.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setPatchError(false);
+      setNotice(file.pictures.length ? `已下載專案檔，含 ${file.pictures.length} 張圖片` : "已下載專案檔");
+    } catch {
+      setPatchError(true);
+      setNotice("專案檔沒有下載成功，請再試一次");
+    }
+  };
+  const openProjectFile = async (file?: File) => {
+    if (!file) return;
+    if (file.size > 40_000_000) { setPatchError(true); setNotice("專案檔太大，打不開"); return; }
+    try {
+      const { importProjectFile } = await import("./projectFile");
+      await importProjectFile(await file.text());
+      const { projectSwitch } = await import("./projects");
+      projectSwitch.reloading = true;
+      window.location.reload();
+    } catch (e) {
+      setPatchError(true);
+      setNotice(e instanceof Error && e.name === "Error" && /專案|照片|圖片/.test(e.message) ? e.message : "專案檔打不開，請確認是 Sketch2Site 下載的檔案");
+    }
+  };
   const goToIssue = (issue: SiteIssue) => {
     setCheck(null);
     if (!issue.targetId) return;
@@ -778,6 +812,16 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
           onClick={() => fileRef.current?.click()}
         >
           載入頁面
+        </button>
+        <button
+          disabled={!ready || Boolean(loadError) || pendingProperties}
+          title={pendingProperties ? "請先套用或捨棄屬性修改" : undefined}
+          onClick={() => void saveProjectFile()}
+        >
+          下載專案檔
+        </button>
+        <button disabled={!ready} onClick={() => projectFileRef.current?.click()}>
+          開啟專案檔
         </button>
         <button
           disabled={!ready || Boolean(loadError)}
@@ -882,6 +926,17 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
       ) : (
         <div className="preview-local-actions">{pageActions}</div>
       )}
+      <input
+        hidden
+        ref={projectFileRef}
+        type="file"
+        accept=".json,application/json"
+        aria-label="開啟專案檔"
+        onChange={(e) => {
+          void openProjectFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       <input
         hidden
         ref={fileRef}

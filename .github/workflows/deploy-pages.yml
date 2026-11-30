@@ -3,8 +3,11 @@
 #
 # - Every push to the development branch: install, unit tests, build, secret scan, then a PREVIEW
 #   deployment (a branch alias URL). Production is never touched by a push.
-# - Production: only by hand — Actions → "Deploy to Cloudflare Pages" → Run workflow, target
-#   "production", and type "deploy production" in the confirmation box.
+# - Production: only by hand, from the main branch — Actions → "Deploy to Cloudflare Pages" →
+#   Run workflow, branch "main", target "production", type "deploy production", and an approval
+#   by a required reviewer of the GitHub environment "production".
+# - Cloudflare's own Git integration must build nothing (Production and Preview automatic
+#   deployments off), so each commit is deployed once, by this workflow.
 #
 # Only the built site and the Pages Functions are uploaded. Runtime settings stay where they are in
 # the Cloudflare project (OPENAI_API_KEY and other secrets, the D1 binding, Browser Rendering,
@@ -75,11 +78,11 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Production only from a manual run on the development branch, with the confirmation typed.
+    # Production only from a manual run on main, with the confirmation typed (and the environment's reviewer).
     if: >-
       github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && (inputs.target == 'preview' ||
-        (inputs.target == 'production' && inputs.confirm == 'deploy production' && github.ref == 'refs/heads/claude/gallant-cerf-2vjpdm')))
+        (inputs.target == 'production' && inputs.confirm == 'deploy production' && github.ref == 'refs/heads/main')))
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'production' && 'production' || 'preview' }}
     env:
       TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'preview' }}
@@ -118,6 +121,19 @@ jobs:
             exit 1
           fi
           echo "Production branch is '${prod}'; '${GITHUB_REF_NAME}' deploys as a preview."
+      # Production only when Cloudflare's production branch is main, the branch this run builds.
+      - name: Refuse production unless Cloudflare's production branch is main
+        if: env.HAS_TOKEN == 'true' && env.TARGET == 'production'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -eu
+          prod=$(curl -fsS -H "Authorization: Bearer ${CF_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/${PROJECT}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.production_branch||""))')
+          if [ "$prod" != "${PRODUCTION_BRANCH}" ] || [ "${GITHUB_REF_NAME}" != "${PRODUCTION_BRANCH}" ]; then
+            echo "::error::Production needs Cloudflare's production branch and this run's branch to be '${PRODUCTION_BRANCH}' (Cloudflare: '${prod}', run: '${GITHUB_REF_NAME}'). Nothing was deployed."
+            exit 1
+          fi
       - name: Deploy with Wrangler
         id: deploy
         if: env.HAS_TOKEN == 'true'

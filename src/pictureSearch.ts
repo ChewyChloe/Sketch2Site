@@ -36,9 +36,11 @@ export async function post<T>(path: string, body: unknown, csrf: string, signal?
 
 /**
  * How much detail a picture has: the mean strength of its edges on a small grey copy (0 to 255).
- * Clear photographs measure about 15 to 26; a picture that is soft all over measures under 10 and
- * reads as a blur at the size of a website frame (2026-12-01: two such macro shots became the
- * opening pictures of 菜單 and 關於).
+ * This is not a measure of quality: a soft, minimal or low-contrast photograph is often the point
+ * (the starter's own leaf-shadow photo measures 5.9), while two blurred macro shots that should not
+ * have been placed measured 9. So only a picture with almost no detail at all (a broken or blank
+ * file) is refused; a low reading only asks the owner to look (lowDetail), and the fill is not
+ * counted as done.
  */
 export function detailScore(grey: ArrayLike<number>, width: number, height: number): number {
   let sum = 0, n = 0;
@@ -48,7 +50,8 @@ export function detailScore(grey: ArrayLike<number>, width: number, height: numb
   }
   return n ? sum / n : 0;
 }
-export const minDetail = 11;
+export const minDetail = 3;
+export const lowDetail = 10;
 /** The detail of a stored picture, or null where it cannot be measured (no canvas). */
 async function storedDetail(ref: string): Promise<number | null> {
   try {
@@ -130,7 +133,7 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
   const ai = draft.metadata.aiContent ?? {};
   const empty = draft.nodes.filter((n) => n.type === "image" && (!only || only.has(n.id)) && isBlank(n, draft));
   const placed = new Map<string, string>(), credits: Record<string, AssetCredit> = {};
-  let none = 0, own = 0, stopped: string | null = null;
+  let none = 0, own = 0, check = 0, stopped: string | null = null;
   // 1. The author's unused uploads, for frames that need the real thing.
   const inUse = new Set(draft.nodes.map((n) => n.assetId).filter(Boolean) as string[]);
   // Only the owner's own photos: nothing credited to a library or a generator.
@@ -176,6 +179,7 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
             catch (e) { if (e instanceof GenerationError && e.code === "LIMIT") throw e; continue; }
             const detail = await storedDetail(got.ref);
             if (detail !== null && detail < minDetail) continue;
+            if (detail !== null && detail < lowDetail) check++;
             seen.add(series(pick));
             placed.set(n.id, got.ref);
             credits[got.ref] = got.credit;
@@ -192,10 +196,10 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
   }
   // Frames that must show the author's own photo and got none (no unused upload): still to do.
   const needOwn = empty.filter((n) => ai[n.id]?.brief?.mustBeReal && !placed.has(n.id)).length;
-  if (!placed.size) return { draft, placed, none, own, needOwn, stopped };
+  if (!placed.size) return { draft, placed, none, own, needOwn, check, stopped };
   return {
     draft: { ...draft, nodes: draft.nodes.map((n) => (placed.has(n.id) ? { ...n, assetId: placed.get(n.id)! } : n)), metadata: { ...draft.metadata, assetCredits: { ...(draft.metadata.assetCredits ?? {}), ...credits } } } as CanvasSpec,
-    placed, none, own, needOwn, stopped,
+    placed, none, own, needOwn, check, stopped,
   };
 }
 

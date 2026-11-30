@@ -247,6 +247,8 @@ export const isOwnUpload = (ref: string) => ownList().includes(ref);
 function markOwnUpload(ref: string, own: boolean) {
   try { const list = ownList().filter((r) => r !== ref); localStorage.setItem(ownKey, JSON.stringify((own ? [...list, ref] : list).slice(-800))); } catch { /* storage off: nothing is treated as an upload */ }
 }
+/** Records pictures (already stored) as the owner's own uploads, e.g. from an opened project file. */
+export function markOwnUploads(refs: string[]) { for (const r of refs) markOwnUpload(r, true); }
 /** Stores a picture. origin "upload" (the default) is the owner's own file; "other" is a download or a generated picture. */
 export async function importImage(file: File, origin: "upload" | "other" = "upload") {
   const asset = await importImageBytes(file);

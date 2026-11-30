@@ -86,3 +86,29 @@ it("refuses unknown project ids", async () => {
   await saveDraft(named("A"));
   await expect(openProject(crypto.randomUUID())).rejects.toThrow();
 });
+
+// 2026-12-01: versions saved before the project list existed sat under "versions:default" and
+// vanished from the version panel once the list was made.
+it("versions saved before the first project stay with that project", async () => {
+  const { addVersion, listVersions } = await import("./versions");
+  const { demoPage } = await import("./pageFixtures");
+  await saveDraft(named("山腰咖啡", 1));
+  await addVersion("最初版本", "generate", demoPage, null);
+  // An index made earlier, without moving them (the old behaviour).
+  const db = await database();
+  const id = crypto.randomUUID(), at = new Date().toISOString();
+  await new Promise<void>((res) => { const t = db.transaction("drafts", "readwrite"); t.objectStore("drafts").put([{ id, createdAt: at, updatedAt: at }], "projects:index"); t.objectStore("drafts").put(id, "projects:active"); t.oncomplete = () => res(); });
+  db.close();
+  // The panel still finds them, and the project list moves them to the project.
+  expect((await listVersions()).map((v) => v.label)).toEqual(["最初版本"]);
+  await listProjects();
+  const db2 = await database();
+  const keys = await new Promise<IDBValidKey[]>((res) => { const r = db2.transaction("drafts").objectStore("drafts").getAllKeys(); r.onsuccess = () => res(r.result); });
+  db2.close();
+  expect(keys).toContain("versions:" + id);
+  expect(keys).not.toContain("versions:default");
+  expect((await listVersions()).map((v) => v.label)).toEqual(["最初版本"]);
+  // A second project does not inherit them.
+  await createProject("另一個");
+  expect(await listVersions()).toEqual([]);
+});

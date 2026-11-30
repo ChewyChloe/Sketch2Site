@@ -220,9 +220,10 @@ test("P6: empty draft → three pages → AI edits → site editing → preview 
   const calls: string[] = [];
   page.on("request", (r) => { if (/\/api\/generation\/(generate|rewrite|region|refine)/.test(r.url())) calls.push(r.url()); });
   await page.getByRole("button", { name: "草稿", exact: true }).click();
-  // The site's AI edit reached the draft. A version restore changes the site only (like 換回上一版),
-  // so the heading deleted before the restore stays deleted in the draft.
-  await expect(page.locator('[data-testid="canvas-node"]').filter({ hasText: "新的標題" })).toHaveCount(0);
+  // The site's AI edit reached the draft. Since 2026-12-01 a version restore brings back that
+  // version's draft too (the owner asked for site and draft to stay one), so the restored heading is
+  // in the draft again.
+  await expect(page.locator('[data-testid="canvas-node"]').filter({ hasText: "新的標題" }).first()).toBeVisible();
   await expect(page.locator('[data-testid="canvas-node"]').filter({ hasText: "山腰上，慢慢喝一杯手沖" }).first()).toBeVisible();
   await shot(page, "13-draft-after-site-edits");
   await page.getByRole("button", { name: "網站", exact: true }).click();

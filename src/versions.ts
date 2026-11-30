@@ -28,7 +28,10 @@ export type SiteVersion = { id: string; label: string; kind: VersionKind; at: st
 // Where the current draft comes from (set by the app; the site workspace does not hold the draft).
 let draftSource: (() => unknown) | null = null;
 export function setVersionDraftSource(source: (() => unknown) | null) { draftSource = source; }
-const ListSchema = z.array(VersionSchema).max(maxVersions);
+/** The draft open in the app right now (it may be newer than the saved one). */
+export const currentDraft = () => draftSource?.();
+export const VersionListSchema = z.array(VersionSchema).max(maxVersions);
+const ListSchema = VersionListSchema;
 
 const keyFor = async (store: IDBObjectStore) => {
   const active = await new Promise<unknown>((resolve, reject) => {
@@ -36,7 +39,16 @@ const keyFor = async (store: IDBObjectStore) => {
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
-  return "versions:" + (typeof active === "string" ? active : "default");
+  if (typeof active !== "string") return "versions:default";
+  // Versions saved before the first project existed are still under "versions:default" until the
+  // project list moves them (projects.ts); they belong to the first project.
+  const [own, legacy, index] = await Promise.all(["versions:" + active, "versions:default", "projects:index"].map((k) => new Promise<unknown>((resolve, reject) => {
+    const r = store.get(k);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  })));
+  const first = Array.isArray(index) ? [...index].sort((a, b) => String(a?.createdAt).localeCompare(String(b?.createdAt)))[0]?.id : undefined;
+  return own === undefined && Array.isArray(legacy) && first === active ? "versions:default" : "versions:" + active;
 };
 
 async function withList<T>(mode: IDBTransactionMode, work: (list: SiteVersion[]) => { list?: SiteVersion[]; result: T }): Promise<T> {

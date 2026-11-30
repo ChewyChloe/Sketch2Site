@@ -73,13 +73,20 @@ describe("only the owner's own photos go into frames that must show the real thi
   });
 });
 
-describe("a picture that is a blur all over is not placed (two real macro shots, 2026-12-01)", () => {
-  it("measures edges: a flat or softly graded picture is low, a detailed one is high", async () => {
-    const { detailScore, minDetail } = await import("./pictureSearch");
+describe("picture detail is a hint, not a verdict (2026-12-01)", () => {
+  it("only a picture with almost no detail is refused; soft and minimal photos stay possible", async () => {
+    const { detailScore, minDetail, lowDetail } = await import("./pictureSearch");
     const w = 64, h = 48;
-    const soft = Uint8Array.from({ length: w * h }, (_, i) => 100 + ((i % w) / w) * 40);
+    const blank = Uint8Array.from({ length: w * h }, () => 128);
+    // A soft photograph: broad tones plus the grain every real photo has (deterministic).
+    let seed = 7; const grain = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 6;
+    const soft = Uint8Array.from({ length: w * h }, (_, i) => 100 + 30 * Math.sin((i % w) / 6) + 20 * Math.cos(Math.floor(i / w) / 5) + grain());
     const sharp = Uint8Array.from({ length: w * h }, (_, i) => (((i % w) >> 2) + (Math.floor(i / w) >> 2)) % 2 ? 220 : 40);
-    expect(detailScore(soft, w, h)).toBeLessThan(minDetail);
-    expect(detailScore(sharp, w, h)).toBeGreaterThan(minDetail);
+    expect(detailScore(blank, w, h)).toBeLessThan(minDetail);
+    // A soft gradient photo is placed (above the floor) but flagged for a look.
+    expect(detailScore(soft, w, h)).toBeGreaterThanOrEqual(minDetail);
+    expect(detailScore(soft, w, h)).toBeLessThan(lowDetail);
+    expect(detailScore(sharp, w, h)).toBeGreaterThan(lowDetail);
+    expect(minDetail).toBeLessThan(5.88); // the starter's own soft leaf-shadow photo measures 5.88
   });
 });
