@@ -26,7 +26,14 @@
   - Preview 的 Browser Run 缺 token（步驟見 API_KEYS_SETUP）；
   - Preview 沒有 AI 與 D1 設定；
   - 免費圖庫條款頁讀不到。
-- NOT STARTED：Production 部署（依指示暫緩）。
+- BLOCKED（需要你決定）：推送等於更新 Production。
+  - Cloudflare Pages 專案 sketch2site 的 production branch 設成 claude/gallant-cerf-2vjpdm。
+  - 工作流程 deploy-pages.yml 原本假設 production branch 是 main。
+  - 所以每次推送雖然是當作 Preview 上傳，Cloudflare 都記成 production：
+    - 本輪推送的 36f9b07、1d309ac 都已出現在 sketch2site.pages.dev；
+    - Cloudflare 自己的 GitHub 建置每次都失敗，但不影響上面這點。
+  - Production 的 AI 路由仍回 OWNER_REQUIRED；AI 測試期限 2026-11-28 已過，不會產生 AI 費用。
+  - 推送已停止，沒有修改任何 Cloudflare 設定。
 - 測試：單元與伺服器 970 項 PASS。E2E 全套：見下方回歸結果。
 
 ## 六項核心修正的後續（2026-11-29 第十七段，付費 AI 呼叫 0）

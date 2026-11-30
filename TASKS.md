@@ -10,7 +10,7 @@
 - DONE：費用計畫與帳本；三個網站 7 頁真實驗收。
 - DONE：修正驗收中發現的 20 個問題（docs/ACCEPTANCE_AI_20261201.md 第 8 節）。
 - DONE：UI 檢查並把對話框與浮動列改成扁平樣式。
-- NOT STARTED：推送 claude/gallant-cerf-2vjpdm，部署 Preview，驗證免費流程與 OWNER_REQUIRED（完整回歸通過後進行）。
+- BLOCKED：Preview 部署。這個分支同時是 Cloudflare 的 production branch，推送會更新 sketch2site.pages.dev；1d309ac 已推送且已上線（OWNER_REQUIRED 仍有效）。等你決定 production branch 後再推送。
 - NOT STARTED：Production 部署（暫緩）。
 - 待決定：
   - 保留構圖的網站是否允許從網站端重新排列，並同步回草稿位置；
