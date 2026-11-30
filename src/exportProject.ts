@@ -7,6 +7,8 @@ import artDetailCss from "./artDetail.css?raw";
 import artMasterCss from "./artMaster.css?raw";
 import siteQualityCss from "./siteQuality.css?raw";
 import contrastGuardSource from "./contrastGuard.ts?raw";
+import designTokensSource from "./designTokens.ts?raw";
+import designTokensCss from "./designTokens.css?raw";
 import artDirectionSchemaSource from "./artDirectionSchema.ts?raw";
 import designPatchSource from "./designPatch.ts?raw";
 import smartFillSchemaSource from "./smartFillSchema.ts?raw";
@@ -126,6 +128,8 @@ export async function exportProjectFiles(
     { path: "src/artMaster.css", content: artMasterCss },
     { path: "src/siteQuality.css", content: siteQualityCss },
     { path: "src/contrastGuard.ts", content: contrastGuardSource },
+    { path: "src/designTokens.ts", content: designTokensSource },
+    { path: "src/designTokens.css", content: designTokensCss },
     { path: "src/artDirectionSchema.ts", content: artDirectionSchemaSource },
     { path: "src/designPatch.ts", content: designPatchSource },
     { path: "src/smartFillSchema.ts", content: smartFillSchemaSource },

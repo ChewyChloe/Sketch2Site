@@ -7,6 +7,7 @@ import { imageSource } from "./assetRef";
 import { SectionLayoutSchema, sectionLayoutIssue, type SectionLayout } from "./sectionLayout";
 import { SectionLockSchema, type SectionLock } from "./sectionLock";
 import { z } from "zod";
+import { DesignTokensSchema, type DesignTokens } from "./designTokens";
 import { motionIds, MotionSchema, bindMotionInput, compatibleMotion, combinationReason, targetReason, withinMotionBudget, type MotionInstance } from "./motion";
 // Site navigation set in the draft (導覽列). Items are keyed by the heading or page they link to;
 // order, a custom label and hiding are all optional. Without settings the site picks its own.
@@ -488,6 +489,8 @@ export type PageNode = {
   artPlan?: ArtPlan;
   sectionLayout?: SectionLayout;
   space?: Space;
+  /** Design tokens for this part only (designTokens.ts); the rest is inherited. */
+  design?: DesignTokens;
 };
 export function effectCompatible(
   node: PageNode,
@@ -499,6 +502,8 @@ const common = {
   id: z.string().uuid(),
   // Spacing in pixels set by a design patch (designPatch.ts); wins over theme spacing.
   space: SpaceSchema.optional(),
+  // Design tokens for this part only (designTokens.ts); inherited from its section and the site.
+  design: DesignTokensSchema.optional(),
   style: styleSchema.default({
     gap: "medium",
     padding: "medium",
@@ -662,6 +667,8 @@ const PageObject = z
             title: z.string().min(1).max(30),
             sections: z.array(PageNodeSchema).min(1).max(30),
             draftLayout: DraftLayoutSchema.optional(),
+            // This page's design tokens over the site's (designTokens.ts).
+            design: DesignTokensSchema.optional(),
           })
           .strict(),
       )
@@ -692,6 +699,9 @@ const PageObject = z
     // Interactive extras the author switched on: a pricing builder and a gallery view switch.
     extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional() }).strict().optional(),
     brand: BrandSchema.optional(),
+    // Site design tokens (designTokens.ts). A site that has them is drawn from them alone, not
+    // from the older theme, concept and art-direction looks; one without keeps its exact look.
+    design: DesignTokensSchema.optional(),
     chrome: z.object({ nav: z.boolean(), footer: z.boolean(), navStyle: z.enum(navStyles).optional(), menuMotion: z.enum(menuMotions).optional(), navItems: z.array(NavItemSchema).max(40).optional() }).strict().optional(),
     responsive: z
       .object({

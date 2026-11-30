@@ -10,6 +10,8 @@ import {useReferenceMotion} from "./ReferenceMotion";
 import {useExtendedMotion,LetterAssembly,AccentStroke,DisclosurePanel,TabbedPanels} from "./ExtendedMotion";
 import {FoldReveal} from "./FoldReveal";
 import { guardContrast } from "./contrastGuard";
+import { tokenAttrs, tokensToCss } from "./designTokens";
+import "./designTokens.css";
 import {PhysicsTags} from "./PhysicsTags";
 import {CountUp,CurvedText,FlipCard,useReducedMotion} from "./MotionRuntime";
 import {MediaView} from "./MediaRuntime";
@@ -610,6 +612,7 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
     ...(node.space?.gap !== undefined && { "--space-gap": node.space.gap + "px" }),
     ...textCss(node.text),
     ...explicitText(node.text)?.vars,
+    ...tokensToCss(node.design),
   } as CSSProperties;
   return (
     <Tag
@@ -620,6 +623,8 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       data-gallery-filtered={category !== undefined && gallery?.selected && category !== gallery.selected ? "" : undefined}
       data-locked={!thumbnail && node.lock ? (["text", "assets", "layout", "motion"] as const).filter((k) => node.lock![k]).join(" ") || undefined : undefined}
       data-page-type={node.type}
+      data-design-level={node.design ? "" : undefined}
+      {...tokenAttrs(node.design)}
       data-space-pad={node.space?.padBlock !== undefined ? "" : undefined}
       data-space-gap={node.space?.gap !== undefined ? "" : undefined}
       data-art-position={node.artPlan?.imagePosition}
@@ -961,12 +966,18 @@ export function PageRuntime({
   useEffect(() => {
     const root = rootRef.current;
     if (!root || typeof ResizeObserver === "undefined") return;
-    let frame = requestAnimationFrame(() => guardContrast(root));
-    const again = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => guardContrast(root)); };
-    const late = window.setTimeout(again, 600);
+    // Debounced: one check after changes settle, never one per frame (2026-12-01: a pricing
+    // builder that updates its totals continuously made every frame re-measure the page).
+    let timer = window.setTimeout(() => guardContrast(root), 0);
+    const again = () => { window.clearTimeout(timer); timer = window.setTimeout(() => guardContrast(root), 200); };
     const ro = new ResizeObserver(again);
     ro.observe(root);
-    return () => { cancelAnimationFrame(frame); window.clearTimeout(late); ro.disconnect(); };
+    // Parts that render their own elements later (pricing builder, galleries) are checked too.
+    // Only added or removed elements count: text changes do not change colours, and the guard's
+    // own colour changes never trigger it.
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(again);
+    mo?.observe(root, { childList: true, subtree: true });
+    return () => { window.clearTimeout(timer); ro.disconnect(); mo?.disconnect(); };
   }, [input, view]);
   const result = useMemo(() => {
     const checked = validatePage(input);
@@ -989,6 +1000,9 @@ export function PageRuntime({
   const page = result.page;
   const sub = page.subpages?.find((p) => p.id === view);
   const current = sub ? { sections: sub.sections, draftLayout: sub.draftLayout } : { sections: page.sections, draftLayout: page.draftLayout };
+  // A site with design tokens is drawn from them alone; the older looks stay off it (designTokens.ts).
+  const design = page.design || sub?.design ? { ...page.design, ...sub?.design } : undefined;
+  const legacy = !design;
   const pageOf = (nodeId: string) => {
     const has = (list: PageNode[]) => { const stack = [...list]; while (stack.length) { const n = stack.pop()!; if (n.id === nodeId) return true; stack.push(...(n.children ?? [])); } return false; };
     if (has(page.sections)) return null;
@@ -1015,32 +1029,37 @@ export function PageRuntime({
             " theme-" +
             page.styles
           }
-          data-theme={page.theme}
-          data-art={page.art?.principles.join(" ") || undefined}
+          data-theme={legacy ? page.theme : undefined}
+          data-art={legacy ? page.art?.principles.join(" ") || undefined : undefined}
           data-plan={page.plan}
           data-hero={composeOf(page)?.hero}
           data-gallery={composeOf(page)?.gallery}
           data-features={composeOf(page)?.features}
-          data-ad-space={page.artDirection?.space}
-          data-ad-imagery={page.artDirection?.imagery}
-          data-ad-signature={page.artDirection?.signature}
-          data-ad-accent={page.artDirection?.accent}
-          data-ad-type={page.artDirection?.detail ? page.artDirection.typeSystem : undefined}
-          {...(adDetail && { "data-ad-scale": adDetail.scale, "data-ad-crop": adDetail.crop, "data-ad-photo": adDetail.photo, "data-ad-mobile": adDetail.mobile, "data-ad-ornament": adDetail.ornament, "data-ad-rhythm": adDetail.rhythm, "data-ad-mark": adDetail.mark })}
-          data-concept={page.concept}
+          {...(legacy && {
+            "data-ad-space": page.artDirection?.space,
+            "data-ad-imagery": page.artDirection?.imagery,
+            "data-ad-signature": page.artDirection?.signature,
+            "data-ad-accent": page.artDirection?.accent,
+            "data-ad-type": page.artDirection?.detail ? page.artDirection.typeSystem : undefined,
+            "data-concept": page.concept,
+            "data-layout-theme": page.designControl?.layoutTheme === undefined ? page.theme : page.designControl.layoutTheme ?? undefined,
+            "data-layout-concept": page.designControl?.composition ? undefined : page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept ?? undefined,
+            "data-compose": page.designControl?.composition ? page.composition ?? "tidy" : (page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept) ? undefined : page.composition,
+            "data-parallax": (page.designControl?.conceptMotion ?? (page.concept && parallaxConcepts.includes(page.concept))) ? "" : undefined,
+            "data-branded": page.brand?.primary ? "" : undefined,
+          })}
+          {...(legacy && adDetail && { "data-ad-scale": adDetail.scale, "data-ad-crop": adDetail.crop, "data-ad-photo": adDetail.photo, "data-ad-mobile": adDetail.mobile, "data-ad-ornament": adDetail.ornament, "data-ad-rhythm": adDetail.rhythm, "data-ad-mark": adDetail.mark })}
           data-layout-freedom={page.layoutFreedom}
-          data-layout-theme={page.designControl?.layoutTheme === undefined ? page.theme : page.designControl.layoutTheme ?? undefined}
-          data-layout-concept={page.designControl?.composition ? undefined : page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept ?? undefined}
           data-explicit-composition={page.designControl?.composition ? "" : undefined}
-          data-compose={page.designControl?.composition ? page.composition ?? "tidy" : (page.designControl?.layoutConcept === undefined ? page.concept : page.designControl.layoutConcept) ? undefined : page.composition}
-          data-parallax={(page.designControl?.conceptMotion ?? (page.concept && parallaxConcepts.includes(page.concept))) ? "" : undefined}
-          data-branded={page.brand?.primary ? "" : undefined}
+          data-design={design ? "" : undefined}
+          {...tokenAttrs(design)}
           lang={page.metadata.language}
           aria-label={page.metadata.title}
           style={
             {
               "--desktop-columns": page.responsive.desktopColumns,
               ...brandCss(page.brand, page.theme),
+              ...tokensToCss(design),
             } as CSSProperties
           }
           onClick={(e) => {

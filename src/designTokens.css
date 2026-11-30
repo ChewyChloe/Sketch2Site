@@ -1,0 +1,150 @@
+/* Design tokens (stage 1, 2026-12-01). Applies only to a page marked data-design, i.e. one that
+   carries design tokens (designTokens.ts). Such a page has no data-theme, no data-ad-* and no
+   concept attributes, so none of the older aesthetic rules reach it; pages without tokens keep
+   their exact look. Every value below is a token with a neutral fallback, so a site can set as
+   few tokens as it likes. Tokens set on a section, group or element override the site's for that
+   part only (CSS custom-property inheritance). Quality rules (siteQuality.css) still apply. */
+
+/* Derived values: computed on the page and again on every part that sets its own tokens
+   (data-design-level), so a section's or element's token reaches everything inside it. */
+.rendered-page[data-design], .rendered-page[data-design] [data-design-level] {
+  --ink: var(--d-ink-c); --accent: var(--d-accent-c);
+  --d-ink-c: var(--d-ink, #15161a);
+  --d-paper-c: var(--d-paper, #ffffff);
+  --d-accent-c: var(--d-accent, var(--brand-p, #2457d6));
+  --d-surface-c: var(--d-surface, color-mix(in srgb, var(--d-paper-c) 92%, var(--d-ink-c)));
+  --d-body-c: var(--d-body, 17px);
+  --d-scale-c: var(--d-scale, 1.25);
+  /* Density 0 (airy) … 1 (packed) sets section and group spacing. */
+  --d-gap: calc(40px - var(--d-density, .4) * 28px);
+  --d-section-y: calc(160px - var(--d-density, .4) * 128px);
+  --d-pad: calc(28px - var(--d-density, .4) * 16px);
+}
+.rendered-page[data-design] {
+  /* The structural CSS still reads the older colour names; on a token page they are the tokens,
+     so no default colour of the older looks leaks in (2026-12-01: green prices on a red site). */
+  --ink: var(--d-ink-c); --accent: var(--d-accent-c); --muted: color-mix(in srgb, var(--d-ink-c) 70%, var(--d-paper-c));
+  --line: color-mix(in srgb, var(--d-ink-c) 22%, transparent); --pg-page: var(--d-paper-c); --pg-soft: var(--d-surface-c);
+  background: var(--d-paper-c);
+  color: var(--d-ink-c);
+  font-family: var(--d-font, "Inter", "Noto Sans TC", system-ui, sans-serif);
+  font-size: var(--d-body-c);
+  font-weight: var(--d-weight, 400);
+  line-height: var(--d-leading, 1.7);
+}
+.rendered-page[data-design] .page-section {
+  background: transparent;
+  color: var(--d-ink-c);
+  padding-block: var(--d-section-y);
+  border-top: var(--d-rules, 0px) solid var(--d-ink-c);
+}
+.rendered-page[data-design] .page-section.tone-soft { background: var(--d-surface-c); }
+.rendered-page[data-design] :is(.page-stack, .page-grid, .page-container) { gap: var(--d-gap); }
+.rendered-page[data-design] .page-container { max-inline-size: min(1200px, 100%); margin-inline: auto; padding-inline: clamp(20px, 4cqi, 56px); }
+
+/* ---- Type ---- */
+.rendered-page[data-design] :is(h1, h2, h3).page-heading {
+  font-family: var(--d-h-font, inherit);
+  font-weight: var(--d-h-weight, 700);
+  letter-spacing: var(--d-h-tracking, -0.01em);
+  text-transform: var(--d-h-case, none);
+  line-height: 1.12;
+  color: var(--d-ink, inherit);
+  margin: 0;
+}
+/* Type size comes from the tokens; composition decides placement only, so its sizes yield here.
+   The owner's own sizes (explicit-style layer) still win: layered !important outranks these. */
+.rendered-page[data-design] h3.page-heading:not([style*="font-size:"]) { font-size: calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c)) !important; }
+.rendered-page[data-design] h2.page-heading:not([style*="font-size:"]) { font-size: calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)) !important; }
+.rendered-page[data-design] h1.page-heading:not([style*="font-size:"]) {
+  font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 13cqi) !important;
+  line-height: 1.02 !important;
+}
+.rendered-page[data-design] .page-paragraph { max-inline-size: var(--d-measure, 38em); margin: 0; }
+.rendered-page[data-design][data-d-break="balance"] .page-heading, .rendered-page[data-design] [data-d-break="balance"] .page-heading { text-wrap: balance; }
+.rendered-page[data-design][data-d-break="none"] .page-heading { text-wrap: wrap; }
+.rendered-page[data-design][data-d-align="center"] :is(.page-section, .page-stack), .rendered-page[data-design] [data-d-align="center"] :is(.page-stack) { text-align: center !important; align-items: center !important; }
+.rendered-page[data-design][data-d-align="center"] .page-paragraph { margin-inline: auto; }
+
+/* Section numbers, only where asked for. */
+.rendered-page[data-design][data-d-numerals="on"] .page-main { counter-reset: d-section; }
+.rendered-page[data-design][data-d-numerals="on"] .page-main > .page-section:not(.role-hero) { counter-increment: d-section; }
+.rendered-page[data-design][data-d-numerals="on"] .page-main > .page-section:not(.role-hero) h2.page-heading::before {
+  content: counter(d-section, decimal-leading-zero); display: block; margin-bottom: .5em;
+  font: 600 .32em/1 var(--d-font, ui-monospace, monospace); letter-spacing: .12em; color: var(--d-accent-c);
+}
+
+/* Labels: small headings above section titles, in one of a few voices. */
+.rendered-page[data-design][data-d-labels="mono"] .page-section:not(.role-hero) h2.page-heading { font-family: "Space Mono", ui-monospace, monospace; }
+.rendered-page[data-design][data-d-labels="tag"] .page-section:not(.role-hero) h2.page-heading {
+  display: inline-block; padding: .12em .5em; background: var(--d-accent-c); color: var(--d-paper-c); border-radius: var(--d-radius, 0px);
+}
+.rendered-page[data-design][data-d-labels="sticker"] .page-section:not(.role-hero) h2.page-heading {
+  display: inline-block; padding: .18em .6em; background: var(--d-accent2, var(--d-accent-c)); color: var(--d-ink-c);
+  border: var(--d-border, 2px) solid var(--d-ink-c); border-radius: 999px; rotate: -2deg; box-shadow: var(--d-shadow, none);
+}
+
+/* ---- Shape: cards, buttons, fields ---- */
+.rendered-page[data-design] .page-card {
+  background: var(--d-surface-c);
+  border: var(--d-border, 0px) var(--d-border-style, solid) var(--d-ink-c);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
+  padding: var(--d-pad);
+}
+.rendered-page[data-design] :is(.page-button, .page-form button) {
+  background: var(--d-accent-c); color: var(--d-paper-c);
+  border: var(--d-border, 0px) var(--d-border-style, solid) var(--d-ink-c);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
+  padding: .8em 1.5em; font-weight: 700; min-height: 44px;
+}
+.rendered-page[data-design] :is(input, textarea, select) {
+  border: max(1px, var(--d-border, 1px)) var(--d-border-style, solid) var(--d-ink-c);
+  border-radius: var(--d-radius, 0px); background: var(--d-paper-c); color: var(--d-ink-c);
+}
+
+/* ---- Pictures ---- */
+.rendered-page[data-design] .page-image img {
+  border-radius: var(--d-img-radius, var(--d-radius, 0px));
+  filter: var(--d-img-filter, none);
+}
+.rendered-page[data-design] .page-image:has(img) {
+  padding: var(--d-img-frame, 0px);
+  background: var(--d-img-frame-bg, var(--d-paper-c));
+  border: calc(min(var(--d-border, 0px), 1px) * 1) solid var(--d-ink-c);
+  box-shadow: var(--d-shadow, none);
+}
+.rendered-page[data-design] .page-grid > .page-image:nth-child(odd) { rotate: calc(var(--d-img-tilt, 0deg) * -1); }
+.rendered-page[data-design] .page-grid > .page-image:nth-child(even) { rotate: var(--d-img-tilt, 0deg); }
+
+/* ---- Texture on the page ---- */
+.rendered-page[data-design][data-d-texture="dots"] { background-image: radial-gradient(color-mix(in srgb, var(--d-ink-c) 16%, transparent) 1px, transparent 1.2px); background-size: 18px 18px; }
+.rendered-page[data-design][data-d-texture="grid"] { background-image: linear-gradient(color-mix(in srgb, var(--d-ink-c) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--d-ink-c) 10%, transparent) 1px, transparent 1px); background-size: 40px 40px; }
+.rendered-page[data-design][data-d-texture="paper"] { background-image: radial-gradient(circle at 20% 30%, rgb(0 0 0 / .03), transparent 40%), radial-gradient(circle at 80% 70%, rgb(0 0 0 / .03), transparent 45%); }
+.rendered-page[data-design][data-d-texture="grain"] { background-image: repeating-radial-gradient(circle at 0 0, rgb(0 0 0 / .025) 0 1px, transparent 1px 3px); }
+.rendered-page[data-design] .page-section { background-image: inherit; }
+
+/* ---- Arrangement on phones ---- */
+@container (max-width: 600px) {
+  .rendered-page[data-design] .page-grid { grid-template-columns: repeat(var(--d-mobile-cols, 1), minmax(0, 1fr)) !important; }
+  .rendered-page[data-design] h1.page-heading:not([style*="font-size:"]) { font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 12cqi) !important; }
+}
+/* The last card of an odd row spans the row only when asked to. */
+@container (min-width: 601px) {
+  .rendered-page[data-design][data-d-last="span"] .page-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* ---- Site chrome ---- */
+.rendered-page[data-design] .page-nav { background: var(--d-paper-c); color: var(--d-ink-c); border-bottom: var(--d-rules, 1px) solid color-mix(in srgb, var(--d-ink-c) 40%, transparent); }
+.rendered-page[data-design] .page-footer { background: var(--d-ink-c); color: var(--d-paper-c); }
+.rendered-page[data-design] a:not(.page-button) { color: inherit; }
+
+/* A part that sets its own paper colour paints it. */
+.rendered-page[data-design] [data-design-level][style*="--d-paper"] { background: var(--d-paper-c); color: var(--d-ink-c); }
+
+/* A label (tag, sticker) hugs its words instead of stretching across the column. */
+.rendered-page[data-design]:is([data-d-labels="tag"], [data-d-labels="sticker"]) .page-section:not(.role-hero) h2.page-heading { align-self: flex-start; width: fit-content; max-width: 100%; }
+.rendered-page[data-design][data-d-align="center"]:is([data-d-labels="tag"], [data-d-labels="sticker"]) .page-section:not(.role-hero) h2.page-heading { align-self: center; margin-inline: auto; }
+/* Centred designs centre their actions too. */
+.rendered-page[data-design][data-d-align="center"] .page-stack > .page-button { align-self: center !important; }

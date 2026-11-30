@@ -31,12 +31,21 @@ function backgroundOf(el: Element, root: Element): RGB | null {
   return { r: 255, g: 255, b: 255, a: 1 };
 }
 
-/** The colour, moved toward black or white just enough to reach the target contrast; null if already fine. */
+/** The colour, moved toward black or white just enough to reach the target contrast; null if
+ *  already fine. Both directions are tried (white text on a mid red needs to become dark, not
+ *  whiter); the smallest change that passes wins, else the higher contrast of the two ends. */
 export function readableColour(fg: RGB, bg: RGB, target: number): RGB | null {
   if (contrast(fg, bg) >= target) return null;
-  const toward = lum(bg) > 0.5 ? { r: 0, g: 0, b: 0, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
-  for (let t = 0.1; t <= 1.0001; t += 0.1) { const c = mix(fg, toward, t); if (contrast(c, bg) >= target) return c; }
-  return toward;
+  const ends = [{ r: 0, g: 0, b: 0, a: 1 }, { r: 255, g: 255, b: 255, a: 1 }];
+  let best: { c: RGB; t: number } | null = null;
+  for (const end of ends) {
+    for (let t = 0.1; t <= 1.0001; t += 0.1) {
+      const c = mix(fg, end, t);
+      if (contrast(c, bg) >= target) { if (!best || t < best.t) best = { c, t }; break; }
+    }
+  }
+  if (best) return best.c;
+  return contrast(ends[0], bg) >= contrast(ends[1], bg) ? ends[0] : ends[1];
 }
 
 const TEXT = "h1,h2,h3,h4,p,li,a,button,label,small,strong,em,figcaption,td,th,span";
@@ -48,17 +57,24 @@ export function guardContrast(root: HTMLElement): number {
   const els = [...root.querySelectorAll<HTMLElement>(TEXT)].slice(0, 800);
   for (const el of els) {
     if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())) continue;
-    if (/(^|;)\s*color\s*:/.test(el.getAttribute("style") ?? "")) continue; // the owner's colour
+    // The owner's colour (inline, or chosen in the text toolbar: data-ts "color") is kept.
+    if (el.style.getPropertyValue("color") || el.closest('[data-ts~="color"]')) continue;
     if (el.closest("[data-intent~=\"contrast\"]")) continue;
     const s = getComputedStyle(el);
     // Opacity is not checked: text fading in is judged by its final colours.
     if (s.visibility === "hidden" || s.display === "none") continue;
     const fg = parse(s.color), bg = backgroundOf(el, root);
     if (!fg || !bg) continue;
+    // Outline or knockout lettering (transparent fill, a text stroke, text clipped to a picture or
+    // gradient) is a deliberate design, not low contrast (2026-12-01: editorial headings repainted).
+    const st = s as CSSStyleDeclaration & { webkitTextStrokeWidth?: string; webkitBackgroundClip?: string; webkitTextFillColor?: string };
+    const fill = parse(st.webkitTextFillColor || "") ?? fg;
+    if (fg.a < 0.5 || fill.a < 0.5 || parseFloat(st.webkitTextStrokeWidth || "0") > 0 || /text/.test(st.webkitBackgroundClip || s.backgroundClip || "")) continue;
     const size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
     const better = readableColour(fg, bg, large ? 3 : 4.5);
     if (!better) continue;
-    el.style.setProperty("color", `rgb(${better.r} ${better.g} ${better.b})`);
+    // Important: some layout rules set colours with !important; the floor must still win.
+    el.style.setProperty("color", `rgb(${better.r} ${better.g} ${better.b})`, "important");
     el.setAttribute("data-contrast-fixed", "");
     fixed++;
   }
