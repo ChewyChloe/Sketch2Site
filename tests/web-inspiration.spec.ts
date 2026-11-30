@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openBriefExtras } from "./helpers/workbench";
 import { readFileSync } from "node:fs";
 // 上網找靈感 through the real local server path (owner session, CSRF, limits, schemas) with the
 // test server's stand-in AI and screenshots (Mock: not evidence of AI quality). The board shows
@@ -20,6 +21,7 @@ test("web inspiration: search, screenshots, board with evidence, principles and 
   for (const n of ["首屏介紹", "三欄特色", "行動呼籲"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   const web = panel.getByRole("region", { name: "上網找靈感" });
   const go = web.getByRole("button", { name: "上網找靈感" });
   // Needs a purpose and a feeling first.
@@ -89,6 +91,7 @@ test("web inspiration: search, screenshots, board with evidence, principles and 
   await expect(page.getByRole("status").first()).toContainText(/草稿|網站/);
   await page.getByRole("button", { name: "草稿", exact: true }).click().catch(() => {});
   await page.getByRole("button", { name: "描述網站" }).click();
+  await openBriefExtras(page.getByRole("dialog", { name: "描述你的網站" }));
   const again = page.getByRole("dialog", { name: "描述你的網站" }).getByRole("list", { name: "靈感板" });
   await expect(again.locator(":scope > li")).toHaveCount(2);
   await expect(again.getByRole("img", { name: "Cafe One 的桌面畫面" })).toBeVisible();
@@ -108,6 +111,7 @@ test("inspiration without AI: cases from MUUUUU with their original sites, scree
   for (const n of ["首屏介紹", "三欄特色"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   await panel.getByRole("button", { name: "附近居民" }).click();
   await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
   await panel.getByRole("group", { name: /選擇/ }).getByRole("button").first().click();
@@ -136,5 +140,6 @@ test("inspiration without AI: cases from MUUUUU with their original sites, scree
   await page.reload();
   await expect(page.getByRole("status").first()).toContainText("草稿已就緒");
   await page.getByRole("button", { name: "描述網站" }).click();
+  await openBriefExtras(page.getByRole("dialog", { name: "描述你的網站" }));
   await expect(page.getByRole("dialog", { name: "描述你的網站" }).getByRole("list", { name: "靈感板" }).locator(":scope > li")).toHaveCount(3);
 });

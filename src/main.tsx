@@ -9,6 +9,7 @@ import "./style.css";
 import "./workbench.css";
 import "./neo-manga.css";
 import "./controls.css";
+import "./workspaceUnify.css";
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

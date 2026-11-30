@@ -1,0 +1,148 @@
+/* One workspace language (2026-12-01).
+   The 草稿 canvas (neo-manga.css) is the reference: cream page with a dotted grid, the work in a
+   2px ink frame with large corners, dark tool surfaces with cream text and the green accent, and
+   2px ink outlines on controls. The 網站 workspace had drifted to a flat, hairline style
+   (controls.css, 2026-11-29); these rules give it the same language. Every value here is one the
+   draft canvas already uses. Generated websites are not styled here: only the workspace around
+   them. Loaded last. */
+
+:root {
+  --ws-ink: #0d0e11;
+  --ws-cream: #f7f6f2;
+  --ws-green: #10e560;
+  --ws-dark-line: #373a3d;
+  --ws-dark-field: #181b1e;
+  --ws-dark-hover: #25292a;
+  --ws-dark-muted: #b2b5ae;
+}
+
+/* ---- Stage: the site sits on the same dotted page, in the same frame as the draft canvas ---- */
+.preview-workspace:not(.is-clean) > .preview-scroll {
+  background-color: var(--ws-cream);
+  background-image: radial-gradient(#bfc2b7 1px, transparent 1px);
+  background-size: 22px 22px;
+  /* No top padding: a site's sticky navigation must stick to the very top, as it will live. */
+  padding: 0 24px 120px !important;
+}
+/* The frame is drawn as a ring outside the site: no border (it would narrow the site by 4px) and no
+   rounded clipping (it would cut the site's corners and swallow clicks there, 2026-12-01). The
+   website itself is never altered by the workspace. */
+.preview-workspace:not(.is-clean) .preview-frame {
+  box-shadow: 0 0 0 2px var(--ws-ink), 8px 8px 0 2px #0d0e1117;
+}
+
+/* ---- Tool row: the draft's dark tool surface (its sidebars and 縮放、圈選生成 bar) ---- */
+.preview-workspace:not(.is-clean) > .visual-tools {
+  --ui-ink: var(--ws-cream); --ui-muted: var(--ws-dark-muted); --ui-line: var(--ws-dark-line); --ui-hover: #2c3031;
+  --ctl-ink: var(--ws-cream); --ctl-muted: var(--ws-dark-muted); --ctl-line: var(--ws-dark-line); --ctl-hover: #2c3031;
+  background: var(--ws-ink) !important;
+  color: var(--ws-cream) !important;
+  border-bottom: 1px solid #33363b !important;
+}
+.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary, .ui-select-button, select) {
+  color: var(--ws-cream) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 100px !important;
+  box-shadow: none !important;
+}
+.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary):hover:not(:disabled) { background: #2c3031 !important; color: var(--ws-green) !important; }
+.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary):disabled { opacity: .4; }
+.preview-workspace:not(.is-clean) > .visual-tools button[aria-pressed="true"] { background: var(--ws-green) !important; color: var(--ws-ink) !important; font-weight: 800; }
+.preview-workspace:not(.is-clean) > .visual-tools :is(.ui-select-button, select) { border: 1px solid #3b3f42 !important; }
+.preview-workspace:not(.is-clean) > .visual-tools > :is(small, span, p) { color: var(--ws-dark-muted); }
+.preview-workspace:not(.is-clean) > .visual-tools button :is(span, svg) { color: inherit !important; }
+.preview-workspace:not(.is-clean) > .visual-tools svg { color: inherit; }
+
+/* ---- 設計工具: the draft's dark 物件檢查器 ---- */
+.preview-inspector {
+  /* The same variables the dark draft sidebar sets, so shared components (layers, the motion
+     library, fields) draw themselves dark the way they already do there. */
+  --ui-ink: var(--ws-cream);
+  --ui-muted: var(--ws-dark-muted);
+  --ui-line: var(--ws-dark-line);
+  --ui-accent: var(--ws-green);
+  --ui-selected: var(--ws-dark-hover);
+  --ui-hover: var(--ws-dark-hover);
+  --ctl-ink: var(--ws-cream);
+  --ctl-muted: var(--ws-dark-muted);
+  --ctl-line: var(--ws-dark-line);
+  --ctl-hover: var(--ws-dark-hover);
+  background: var(--ws-ink) !important;
+  color: var(--ws-cream) !important;
+  border-left: 1px solid #383b3e !important;
+}
+.preview-inspector :is(h1, h2, h3, h4, strong, legend) { color: var(--ws-cream); }
+.preview-inspector :is(.note, small, .field) { color: #c8cec4; }
+.preview-inspector .inspector-tabs button[aria-selected="true"] { border-bottom-color: var(--ws-green) !important; color: #fff !important; }
+.preview-inspector :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, .ui-select-button) {
+  background: var(--ws-dark-field) !important;
+  color: var(--ws-cream) !important;
+  border: 1px solid #3b3f42 !important;
+  border-radius: 10px !important;
+}
+.preview-inspector :is(input, textarea)::placeholder { color: #7f847b; }
+.preview-inspector :is(input, textarea, select, .ui-select-button):focus-visible { outline: 2px solid var(--ws-green); outline-offset: 1px; }
+.preview-inspector button:not(.primary):not(.effect-remove):not([role="tab"]) {
+  color: var(--ws-cream);
+  background: transparent;
+  border-color: #3b3f42;
+}
+.preview-inspector button:not(.primary):not([role="tab"]):hover:not(:disabled) { background: var(--ws-dark-hover); color: var(--ws-green); }
+.preview-inspector button[aria-pressed="true"]:not([role="tab"]) { background: #173222 !important; border-color: var(--ws-green) !important; color: var(--ws-green) !important; }
+.preview-inspector button.primary {
+  background: var(--ws-green) !important;
+  color: var(--ws-ink) !important;
+  border: 2px solid var(--ws-green) !important;
+  border-radius: 100px !important;
+  font-weight: 800;
+}
+.preview-inspector :is(hr, .inspector-section, details, .effect-edit-row, .effect-editor) { border-color: #303439 !important; }
+.preview-inspector .effect-edit-row > .effect-remove { color: var(--ws-dark-muted); }
+.preview-inspector .effect-edit-row > .effect-remove:hover { background: var(--ws-dark-hover); color: #ff8a80; }
+
+/* ---- Top bar in 網站／預覽: the 頁面 menu is a boxed button like 描述網站 and 品牌 in 草稿 ---- */
+.topbar .preview-app-actions .workbench-menu > summary {
+  min-height: 40px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 14px !important;
+  border: 2px solid var(--ws-ink) !important; border-radius: 8px !important;
+  background: #fff !important; color: var(--ws-ink) !important; font-weight: 800;
+}
+.topbar .preview-app-actions .workbench-menu > summary:hover { background: #eef6f0 !important; }
+
+/* Motion library chips keep the look they have in the draft sidebar: white chips, ink text;
+   the chosen one inverted. */
+.preview-inspector .lib-chips button { color: var(--ws-ink) !important; background: #fff !important; border-color: #fff !important; }
+.preview-inspector .lib-chips button:hover:not(:disabled) { background: #eef6f0 !important; color: var(--ws-ink) !important; }
+.preview-inspector .lib-chips button[aria-pressed="true"] { background: var(--ws-green) !important; border-color: var(--ws-green) !important; color: var(--ws-ink) !important; }
+
+/* ---- 描述網站: fill-in sentence (first version) in the canvas language ---- */
+.brief-panel .brief-sentence .brief-blank { white-space: nowrap; gap: 6px; vertical-align: baseline; }
+.brief-panel .brief-sentence .brief-blank svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.brief-panel .brief-choices .brief-q { flex-basis: 100%; font-size: 13px; font-weight: 800; color: var(--ws-ink); }
+.brief-panel .brief-extras-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 48px; margin: 8px 0 4px; padding: 0 16px;
+  border: 2px solid var(--ws-ink); border-radius: 14px; background: #fff; color: var(--ws-ink);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.brief-panel .brief-extras-toggle > span { font-size: 15px; font-weight: 800; flex: none; }
+.brief-panel .brief-extras-toggle > small { flex: 1; min-width: 0; color: #62655f; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brief-panel .brief-extras-toggle > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate .15s; }
+.brief-panel .brief-extras-toggle[aria-expanded="true"] { background: var(--ws-ink); color: var(--ws-cream); }
+.brief-panel .brief-extras-toggle[aria-expanded="true"] > small { color: #b2b5ae; }
+.brief-panel .brief-extras-toggle[aria-expanded="true"] > svg { rotate: 180deg; }
+.brief-panel .brief-extras-toggle:hover:not([aria-expanded="true"]) { background: #eef6f0; }
+.brief-panel .brief-extras-toggle:focus-visible { outline: 3px solid var(--ws-green); outline-offset: 2px; }
+.brief-panel .brief-extras { display: grid; gap: 12px; margin-top: 8px; }
+
+/* ---- Draft text toolbar on laptop widths (2026-12-01): at 1280px the canvas was ~60px narrower
+   than the toolbar and only the AI button wrapped to a row of its own. Controls get slightly more
+   compact first; wrapping stays the last resort for genuinely narrow canvases. ---- */
+@media (min-width: 761px) and (max-width: 1440px) {
+  .text-toolbar-slot > .text-toolbar:not(.is-idle) { gap: 1px; padding-inline: 5px; }
+  .text-toolbar-slot > .text-toolbar :is(.tt-group button, .tt-size button, .tt-pop > button) { min-width: 30px; padding: 0 4px; }
+  .text-toolbar-slot > .text-toolbar .tt-font select, .text-toolbar-slot > .text-toolbar .tt-font .ui-select-button { max-width: 112px; }
+  .text-toolbar-slot > .text-toolbar .tt-size input { width: 36px; }
+  .text-toolbar-slot > .text-toolbar .tt-ai { padding: 0 9px 0 7px; }
+}

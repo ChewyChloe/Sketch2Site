@@ -1722,6 +1722,9 @@ options={effectIds.filter((id) => motionCatalog[id].status === "DONE").map((id) 
                         </label>
                       }
                       <button
+                        type="button"
+                        className="effect-remove"
+                        aria-label={"移除" + effectLabels[effect.presetId]}
                         onClick={() =>
                           patch(
                             [
@@ -1735,7 +1738,7 @@ options={effectIds.filter((id) => motionCatalog[id].status === "DONE").map((id) 
                           )
                         }
                       >
-                        移除{effectLabels[effect.presetId]}
+                        移除
                       </button>
                     </div>
                   ))}

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openBriefExtras } from "./helpers/workbench";
 // Reference pictures belong to the project (2026-11-29): closing the panel, reloading the browser
 // or undoing an edit never loses them, each keeps its own purpose, and the AI's reading of the
 // same pictures is reused instead of asked again.
@@ -9,7 +10,9 @@ async function openBrief(page: import("@playwright/test").Page, fresh = true) {
     for (const n of ["首屏介紹", "三欄特色"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   }
   await page.getByRole("button", { name: "描述網站" }).click();
-  return page.getByRole("dialog", { name: "描述你的網站" });
+  const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
+  return panel;
 }
 const style = { mood: "premium", colorMode: "mono", temperature: "neutral", lightness: "light", contrast: "strong", typeFamily: "sans", typeScale: "huge", space: "airy", imagery: "full-bleed", motion: "still", principles: ["big-type", "negative-space"], direction: "mono" };
 
@@ -76,6 +79,9 @@ test("the AI's reading of the same pictures is reused after a reload; a changed 
   };
   await go();
   await expect.poll(() => asked).toBe(1);
+  // `asked` counts the request when it is sent; the reading is reused only once its answer is
+  // stored with the project, so wait for that before reloading.
+  await expect.poll(() => page.evaluate(() => new Promise<boolean>((res) => { const r = indexedDB.open("sketch2site"); r.onsuccess = () => { const g = r.result.transaction("drafts").objectStore("drafts").get("current"); g.onsuccess = () => { res(Boolean(g.result?.metadata?.referenceAnalysis)); r.result.close(); }; }; }))).toBe(true);
   await page.reload();
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
   panel = await openBrief(page, false);

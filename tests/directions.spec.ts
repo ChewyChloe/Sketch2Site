@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openBriefExtras } from "./helpers/workbench";
 // Diverge, then converge (docs/WORKFLOW_STUDY.md): a few questions, three directions side by side,
 // three variants of the chosen one. Works without AI; with AI the answers go to the layout request.
 async function club(page: import("@playwright/test").Page) {
@@ -12,6 +13,7 @@ async function club(page: import("@playwright/test").Page) {
 async function answer(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   const ask = panel.getByRole("region", { name: "先問清楚" });
   await ask.getByLabel("喜歡哪些網站或品牌").fill("無印良品");
   await ask.getByRole("group", { name: "想要的感覺" }).getByRole("button", { name: "大膽色塊" }).click();
@@ -93,6 +95,7 @@ test("我的風格: saved once, offered in another project, applied only when cl
   await expect(page.getByRole("status").first()).toContainText("草稿已就緒");
   await page.getByRole("button", { name: "描述網站" }).click();
   const brief = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(brief);
   const reuse = brief.getByRole("group", { name: "帶入我的風格" });
   await expect(reuse).toBeVisible();
   await expect(brief.getByLabel("喜歡哪些網站或品牌")).toHaveValue("");

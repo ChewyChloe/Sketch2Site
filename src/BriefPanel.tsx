@@ -131,6 +131,8 @@ export function BriefPanel({
   const [brief, setBrief] = useState<Brief>({ ...emptyBrief, ...initial });
   // Moodboard: search all cases, the author's own links, and what was picked.
   const [moodOpen, setMoodOpen] = useState(false);
+  // 更多選項 starts open when something in it is already set, so nothing chosen is hidden.
+  const [extrasOpen, setExtrasOpen] = useState(() => Boolean(initial?.ask && Object.keys(initial.ask).length) || Boolean(initial?.moodLinks?.length) || Boolean(initial?.inspiration) || Boolean(initial?.caseFeedback && Object.keys(initial.caseFeedback).length));
   const [moodQuery, setMoodQuery] = useState("");
   const [moodMaterial, setMoodMaterial] = useState<"" | "image" | "text">("");
   const [linkDraft, setLinkDraft] = useState<{ url: string; note: string; likes: (keyof typeof likeLabels)[] }>({ url: "", note: "", likes: [] });
@@ -210,6 +212,8 @@ export function BriefPanel({
   };
   const set = (field: keyof Brief, value: string) => setBrief((b) => ({ ...b, [field]: value }));
   const ask: Ask = brief.ask ?? {};
+  const extrasCount = [Object.keys(ask).length > 0, references.length > 0, (brief.moodLinks?.length ?? 0) + picked.length > 0, Boolean(brief.inspiration)].filter(Boolean).length;
+  useEffect(() => { if (references.length) setExtrasOpen(true); }, [references.length]);
   const [habitsWithAsk] = useState(() => readHabits().filter((h) => h.ask));
   const setAsk = (patch: Partial<Ask>) => setBrief((b) => {
     const next = { ...(b.ask ?? {}), ...patch };
@@ -231,7 +235,7 @@ export function BriefPanel({
       aria-controls="brief-choices"
       onClick={() => setActive(active === field ? null : field)}
     >
-      <span>{brief[field] || "選一個"}</span>
+      <span>{brief[field] || blankLabels[field]}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
   );
@@ -253,31 +257,34 @@ export function BriefPanel({
           <button type="button" className="primary" disabled={refBusy !== "" || !draft.nodes.length} onClick={() => void generate()}>確認生成</button>
         </div>
       </> : <>
-      <div className="brief-rows">
-        {order.map((field) => (
-          <div key={field} className={"brief-row" + (active === field ? " is-active" : "")}>
-            <span className="brief-q">{questions[field]}</span>
-            {blank(field)}
-            {active === field && (
-              <div className="brief-choices" id="brief-choices" role="group" aria-label={"選擇" + blankLabels[field]}>
-                {briefOptions[field].map((option) => (
-                  <button key={option} type="button" aria-pressed={brief[field] === option} onClick={() => choose(field, option)}>{option}</button>
-                ))}
-                <form className="brief-custom" onSubmit={(e) => { e.preventDefault(); if (custom.trim()) choose(field, custom); }}>
-                  <input aria-label={"自己輸入" + blankLabels[field]} placeholder="自己輸入…" maxLength={20} value={custom} onChange={(e) => setCustom(e.target.value)} />
-                </form>
-                {brief[field] && <button type="button" className="brief-clear" onClick={() => { set(field, ""); setActive(null); }}>清除</button>}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
+      {/* The four answers read as one sentence with blanks (2026-12-01: the owner missed the first
+          fill-in version); the blank being answered opens its choices below the sentence. */}
+      <p className="brief-sentence">
+        這是一個給 {blank("audience")} 看的 {blank("purpose")} 網站，感覺要 {blank("mood")}，最想讓人注意到 {blank("focus")}。
+      </p>
+      {active && (
+        <div className="brief-choices" id="brief-choices" role="group" aria-label={"選擇" + blankLabels[active]}>
+          <span className="brief-q">{questions[active]}</span>
+          {briefOptions[active].map((option) => (
+            <button key={option} type="button" aria-pressed={brief[active] === option} onClick={() => choose(active, option)}>{option}</button>
+          ))}
+          <form className="brief-custom" onSubmit={(e) => { e.preventDefault(); if (custom.trim()) choose(active, custom); }}>
+            <input aria-label={"自己輸入" + blankLabels[active]} placeholder="自己輸入…" maxLength={20} value={custom} onChange={(e) => setCustom(e.target.value)} />
+          </form>
+          {brief[active] && <button type="button" className="brief-clear" onClick={() => { set(active, ""); setActive(null); }}>清除</button>}
+        </div>
+      )}
       <GhostField id="brief-note" label="一句話補充（選填）" value={brief.note} purpose={brief.purpose} maxLength={100} placeholder="例如：主色想用學校的藍色" onChange={(v) => set("note", v)} onEscape={() => onClose(brief)} />
       {moreOpen ? (
         <GhostField id="brief-details" label="詳細說明（選填）" multiline value={brief.details ?? ""} purpose={brief.purpose} maxLength={600} placeholder="例如：目標、喜歡的風格、想強調的內容" onChange={(v) => set("details", v)} onEscape={() => onClose(brief)} />
       ) : (
         <button type="button" className="brief-more" onClick={() => setMoreOpen(true)}>想寫更多？展開詳細說明</button>
       )}
+      <button type="button" className="brief-extras-toggle" aria-expanded={extrasOpen} aria-controls="brief-extras" aria-label="更多選項" onClick={() => setExtrasOpen((v) => !v)}>
+        <span>更多選項</span><small>先問清楚、參考圖片、靈感板、上網找靈感{extrasCount ? `・已設定 ${extrasCount} 項` : ""}</small>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {extrasOpen && <div className="brief-extras" id="brief-extras">
       <section className="brief-ask" aria-label="先問清楚">
         <div className="brief-reference-head">
           <strong>先問清楚（選填）</strong>
@@ -479,6 +486,7 @@ export function BriefPanel({
         hints={brief.inspiration}
         onHints={(inspiration) => setBrief((b) => ({ ...b, inspiration }))}
       />
+      </div>}
       {!aiReady && <p className="brief-note">選的感覺會換成搭配的顏色，想被注意的區塊會放前面</p>}
       <div className="brief-actions">
         <button type="button" className="brief-reset" onClick={() => { setBrief(emptyBrief); setReferences([]); setRefNote(""); setActive("audience"); }}>全部清除</button>

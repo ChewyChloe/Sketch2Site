@@ -1729,3 +1729,15 @@ button:has(> .x-icon:only-child) { display: inline-grid !important; place-items:
 .palette-name { padding: 0 2px; font-size: 13px; font-weight: 700; }
 .palette-note { margin: 0; font-size: 13px; color: #2f6b47; }
 @media (max-width: 560px) { .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Remove an attached animation: a quiet text action at the row's top right, level with the
+   animation's name (2026-12-01: it was an unstyled white block that repeated the name). */
+.effect-edit-row { position: relative; }
+.effect-edit-row > .effect-remove {
+  position: absolute; top: 10px; right: 0;
+  min-height: 0; padding: 2px 6px; border: 0; border-radius: 4px;
+  background: transparent; box-shadow: none;
+  color: var(--ui-muted); font-size: 12px; font-weight: 500; line-height: 1.4;
+}
+.effect-edit-row > .effect-remove:hover { background: var(--ui-hover); color: #b42318; }
+.effect-edit-row > .effect-remove:focus-visible { outline: 2px solid var(--ui-ink); outline-offset: 1px; }

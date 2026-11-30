@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openBriefExtras } from "./helpers/workbench";
 test("describe-site panel: fill-in blanks, Tab suggestions, details, and generation follows the brief", async ({ page }) => {
   // Exercise the local-layout path (AI not configured).
   await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
@@ -7,6 +8,7 @@ test("describe-site panel: fill-in blanks, Tab suggestions, details, and generat
   for (const n of ["首屏介紹", "三欄特色", "價目表", "行動呼籲"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   // Choosing a blank moves on to the next one.
   for (const option of ["學生", "社團招生", "科技感", "價格"]) await panel.getByRole("button", { name: option, exact: true }).click();
   await expect(panel.locator(".brief-blank.filled")).toHaveCount(4);
@@ -61,6 +63,7 @@ test("moodboard: search all cases, prefer one, add an own link that is stored bu
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   await panel.getByText(/^靈感板/).click();
   const grid = panel.getByRole("list", { name: "靈感做法" });
   await panel.getByLabel("搜尋靈感").fill("留白");

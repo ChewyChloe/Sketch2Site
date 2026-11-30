@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openBriefExtras } from "./helpers/workbench";
 import { writeFileSync } from "node:fs";
 // A reference picture teaches style only: read locally at once, and (with AI) described by fixed
 // choices. The layout request carries those choices, never the picture.
@@ -7,7 +8,9 @@ async function openBrief(page: import("@playwright/test").Page) {
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
   for (const n of ["首屏介紹", "三欄特色", "行動呼籲"]) await page.getByRole("button", { name: "新增區塊：" + n }).click();
   await page.getByRole("button", { name: "描述網站" }).click();
-  return page.getByRole("dialog", { name: "描述你的網站" });
+  const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
+  return panel;
 }
 
 test("reference picture without AI: read in the browser, site follows its direction", async ({ page }) => {
@@ -77,6 +80,7 @@ test("AI build sends a small drawing of the draft only to a back end that asks f
   await expect(page.getByRole("status")).toContainText("草稿已就緒");
   await page.getByRole("button", { name: "描述網站" }).click();
   const panel = page.getByRole("dialog", { name: "描述你的網站" });
+  await openBriefExtras(panel);
   await expect(panel).not.toContainText("縮小的草稿圖");
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
   await panel.getByRole("button", { name: "確認生成" }).click();

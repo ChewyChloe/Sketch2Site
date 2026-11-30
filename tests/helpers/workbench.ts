@@ -88,3 +88,13 @@ export async function exportSite(page: Page) {
   const anyway = page.getByRole("dialog", { name: "上線前檢查" }).getByRole("button", { name: "仍要匯出" });
   if (await anyway.isVisible({ timeout: 1500 }).catch(() => false)) await anyway.click();
 }
+/** 描述網站: opens 更多選項 (先問清楚、參考圖片、靈感板、上網找靈感) if it is closed. */
+export async function openBriefExtras(panel: import("@playwright/test").Locator) {
+  const toggle = panel.getByRole("button", { name: "更多選項" });
+  // It also opens by itself once saved reference pictures have loaded; a click landing right
+  // after that would close it again, so the open state is confirmed and retried.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+  }).toPass({ timeout: 5000 });
+}
