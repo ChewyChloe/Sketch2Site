@@ -212,7 +212,11 @@ it("OpenAI official SDK adapter uses strict output, no tools, no retry, store:fa
   );
   const result = await provider.generate(intent, new AbortController().signal);
   // The model's refinement is applied to the local plan by trusted code.
-  expect(result.layout).toMatchObject({ version: 2, theme: "ocean" });
+  expect(result.layout).toMatchObject({ version: 2 });
+  // Stage 3: three token directions with strategies (fixed test answer, not AI quality).
+  const directions = (result.layout as { directions?: { tokens?: unknown; strategy?: { gaps: string[] } }[] }).directions!;
+  expect(directions).toHaveLength(3);
+  expect(directions.every((d) => d.tokens && d.strategy)).toBe(true);
   expect(result.cachedInputTokens).toBe(100);
   expect(result.reasoningTokens).toBe(50);
   expect(calls).toHaveLength(1);

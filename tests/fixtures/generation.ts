@@ -1,4 +1,6 @@
 import { outlineOf } from "../../src/outline";
+import { DesignTokensSchema } from "../../src/designTokens";
+import { sectionTokenKeys } from "../../src/designStrategy";
 export { generationFixtures } from "../../src/demoFixtures";
 import type { Layout, LayoutV1 } from "../../src/generation";
 import type { Intent, LayoutProvider } from "../../server/provider";
@@ -105,19 +107,81 @@ export const mockProvider: LayoutProvider = {
   },
 };
 
-/** A valid outline refinement for the real-provider adapter tests (keeps the local plan's order). */
-// Three directions as the model returns them (test fixture, not evidence of AI quality).
-export const mockDirections = [
+/** Older answers (fixed looks), still read for compatibility (test fixture, not evidence of AI quality). */
+export const mockLegacyDirections = [
   { name: "海洋整齊", why: "整齊清楚，一眼看懂", concept: "none", theme: "ocean", composition: "tidy" },
   { name: "雜誌大字", why: "大字當主角，黑白克制", concept: "none", theme: "mono", composition: "editorial" },
   { name: "研究檔案", why: "像一份研究檔案，編號清楚", concept: "archive", theme: "classic", composition: "tidy" },
 ] as const;
+const noTokens = Object.fromEntries(Object.keys(DesignTokensSchema.shape).map((k) => [k, null]));
+const noSectionTokens = Object.fromEntries(sectionTokenKeys.map((k) => [k, null]));
+// Three token directions with strategies, as the model is now asked to answer (stage 3). Fixed
+// test data written by hand: not evidence of what the AI would choose.
+export const mockDirections = [
+  {
+    name: "夜市看板", why: "像夜裡的招牌，價目一眼看完",
+    strategy: {
+      feeling: "熱鬧、直接", firstGlance: "大字店名與今日招牌",
+      decisions: [
+        { aspect: "color", section: null, intent: "深底亮橘像夜市招牌" },
+        { aspect: "density", section: "pricing", intent: "價目像菜單看板一樣密" },
+        { aspect: "structure", section: null, intent: "大字壓在首屏最上方" },
+      ],
+      avoid: [{ what: "大量留白", why: "會像高級餐廳，不像街邊小店" }],
+      gaps: ["霓虹燈管的發光邊框"],
+    },
+    tokens: { ...noTokens, paper: "#121212", ink: "#f5f1e8", accent: "#ff5a36", accent2: "#ffd23f", density: 0.8, headingFont: "display", headingWeight: 900, typeScale: 1.5, labels: "tag" },
+    sections: [{ section: "pricing", tokens: { ...noSectionTokens, paper: "#ffd23f", ink: "#121212", density: 0.95 } }],
+    compose: { hero: "headline", gallery: "grid", features: "cards" },
+  },
+  {
+    name: "紙本手記", why: "慢慢讀的筆記本，適合講故事",
+    strategy: {
+      feeling: "安靜、手作", firstGlance: "一張大照片與一句話",
+      decisions: [
+        { aspect: "type", section: null, intent: "細襯線、行距寬，慢慢讀" },
+        { aspect: "images", section: null, intent: "照片像貼在筆記本上" },
+        { aspect: "mobile", section: null, intent: "手機上照片兩張並排" },
+      ],
+      avoid: [{ what: "粗黑框", why: "太吵，搶走照片" }],
+      gaps: [],
+    },
+    tokens: { ...noTokens, paper: "#f7f3ea", ink: "#2b2a26", accent: "#3d6b4f", headingFont: "serif", headingWeight: 400, leading: 1.9, density: 0.2, imageFrame: 10, texture: "paper", rules: 1 },
+    sections: [],
+    compose: { hero: "column", gallery: "strip", features: "rows" },
+  },
+  {
+    name: "清爽方格", why: "乾淨置中，第一次來也找得到",
+    strategy: {
+      feeling: "清楚、友善", firstGlance: "置中的標題與按鈕",
+      decisions: [
+        { aspect: "shape", section: null, intent: "圓角卡片與柔和陰影" },
+        { aspect: "arrangement", section: null, intent: "全部置中" },
+      ],
+      avoid: [],
+      gaps: [],
+    },
+    tokens: { ...noTokens, paper: "#ffffff", ink: "#111111", accent: "#2457d6", headingFont: "sans", radius: 16, shadow: "soft", shadowOffset: 6, density: 0.5, align: "center", texture: "grid" },
+    sections: [],
+    compose: { hero: "stack-center", gallery: "mosaic", features: "stagger" },
+  },
+];
+/** A valid outline refinement for the real-provider adapter tests (keeps the local plan's order). */
 export function mockRefine(intent: { canvas: Parameters<typeof outlineOf>[0] }) {
+  const outline = outlineOf(intent.canvas);
+  return {
+    directions: mockDirections,
+    nav: outline.sections.length >= 3,
+    sections: outline.sections.map((s) => ({ artPlan: null, i: s.i, role: s.role, layout: s.layout, columns: s.columns, tone: "soft" })),
+  };
+}
+/** The same in the older form (theme, concept, fixed looks), still accepted. */
+export function mockLegacyRefine(intent: { canvas: Parameters<typeof outlineOf>[0] }) {
   const outline = outlineOf(intent.canvas);
   return {
     theme: "ocean",
     concept: "none",
-    directions: mockDirections,
+    directions: mockLegacyDirections,
     nav: outline.sections.length >= 3,
     order: outline.sections.map((s) => s.i),
     sections: outline.sections.map((s) => ({ i: s.i, role: s.role, layout: s.layout, columns: s.columns, tone: "soft" })),

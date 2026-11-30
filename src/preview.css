@@ -357,6 +357,8 @@
 .direction-card[aria-checked="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent); }
 .direction-card strong { font-size: 15px; }
 .direction-card small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.direction-card .direction-glance { color: var(--ink); }
+.direction-card .direction-gap { color: #8a4b00; }
 .direction-thumb { position: relative; display: block; width: 260px; height: 150px; overflow: hidden; border-radius: 6px; background: #eee; pointer-events: none; }
 .direction-thumb-page { position: absolute; left: 0; top: 0; width: 1440px; transform: scale(calc(260 / 1440)); transform-origin: 0 0; }
 .direction-thumb-page .rendered-page { min-height: 0; }

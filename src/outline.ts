@@ -2,7 +2,7 @@ import { retrieveDesignCases } from "./designRetrieval";
 import { ArtPlanSchema } from "./artPlan";
 import { referenceHints } from "./referenceStyle";
 import { requestedSectionLayout } from "./sectionLayout";
-import { cleanDirections, DirectionSchema } from "./directions";
+import { cleanDirections, DirectionSchema, TokenDirectionAnswerSchema, tokenDirections } from "./directions";
 import { toJSONSchema, z } from "zod";
 import { ArtDetailSchema, ArtDirectionSchema } from "./artDirectionSchema";
 import type { CanvasSpec } from "./spec";
@@ -22,11 +22,14 @@ import { FillAnswerSchema } from "./smartFillSchema";
 
 export const RefineSchema = z
   .object({
-    theme: z.enum(pickableThemes),
-    // One design concept the whole site follows (docs/REFERENCE_STUDY.md), or none.
-    concept: z.enum([...conceptIds, "none"]),
-    // Three clearly different directions for the author to compare (docs/WORKFLOW_STUDY.md).
-    directions: z.array(DirectionSchema).length(3),
+    // Older answers only (fixed looks); since stage 3 the directions carry the design.
+    theme: z.enum(pickableThemes).optional(),
+    // One design concept the whole site follows (docs/REFERENCE_STUDY.md), or none. Older answers only.
+    concept: z.enum([...conceptIds, "none"]).optional(),
+    // Three clearly different directions for the author to compare (docs/WORKFLOW_STUDY.md):
+    // since stage 3 (2026-12-01) each with a design strategy and tokens; older answers (fixed
+    // looks) are still read.
+    directions: z.union([z.array(TokenDirectionAnswerSchema).length(3), z.array(DirectionSchema).length(3)]),
     nav: z.boolean(),
     // No longer asked for (the author's order is kept); older answers may still carry it.
     order: z.array(z.number().int().min(0).max(19)).max(20).optional(),
@@ -53,7 +56,8 @@ export type Refine = z.infer<typeof RefineSchema>;
 const refineShape = {
   sections: RefineSchema.shape.sections.element.required().array().max(20),
   // Strict structured output: every key present; detail inside art is required there (nullable).
-  directions: DirectionSchema.extend({ art: ArtDirectionSchema.extend({ detail: ArtDetailSchema.nullable() }).nullable() }).required().array().length(3),
+  // The model answers with strategies and tokens; the older fixed looks are no longer asked for.
+  directions: TokenDirectionAnswerSchema.array().length(3),
 };
 /**
  * The same JSON schema in fewer bytes (the request has a 16 KB limit): no $schema line, nullable
@@ -91,10 +95,10 @@ export function withDefs(schema: unknown) {
   return { ...out, $defs: Object.fromEntries([...names].map(([k, n]) => [n, JSON.parse(k)])) };
 }
 // 忠實還原 sends no fill key; 智慧補全 adds fill.
-export const refineJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ fill: true, order: true }).extend(refineShape), { target: "draft-7" }))) as Record<string, unknown>;
-export const refineFillJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true }).extend({ ...refineShape, fill: FillAnswerSchema.omit({ proposals: true }) }), { target: "draft-7" }))) as Record<string, unknown>;
+export const refineJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ fill: true, order: true, theme: true, concept: true }).extend(refineShape), { target: "draft-7" }))) as Record<string, unknown>;
+export const refineFillJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true, theme: true, concept: true }).extend({ ...refineShape, fill: FillAnswerSchema.omit({ proposals: true }) }), { target: "draft-7" }))) as Record<string, unknown>;
 // 自由創作 adds proposals.
-export const refineCreateJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true }).extend({ ...refineShape, fill: FillAnswerSchema }), { target: "draft-7" }))) as Record<string, unknown>;
+export const refineCreateJSONSchema = withDefs(compactSchema(toJSONSchema(RefineSchema.omit({ order: true, theme: true, concept: true }).extend({ ...refineShape, fill: FillAnswerSchema }), { target: "draft-7" }))) as Record<string, unknown>;
 
 const textLength = (all: CanvasSpec["nodes"]) => all.filter(n => n.type === "text" || n.type === "heading").reduce((sum, n) => sum + n.content.length, 0);
 const preview = (s: string, n = 24) => (s.length > n ? s.slice(0, n) + "…" : s);
@@ -181,10 +185,10 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
   // Section order is the author's: the draft's reading order (plus the brief's focus, which the
   // local planner already applied). The model's order is not used (paid test finding).
   const ordered = sections;
-  const directions = cleanDirections(refine.directions);
+  const directions = tokenDirections(refine.directions) ?? cleanDirections(refine.directions);
   // A design concept brings its own arrangement: only when the author lets the AI recompose.
   const recompose = !canvas || freedomOf(canvas) === "recompose";
-  const next = { ...plan, theme: refine.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions ? { directions } : {}) };
+  const next = { ...plan, theme: refine.theme ?? plan.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions ? { directions } : {}) };
   const parsed = LayoutV2Schema.safeParse(next);
   return parsed.success ? (parsed.data as LayoutV2) : plan;
 }

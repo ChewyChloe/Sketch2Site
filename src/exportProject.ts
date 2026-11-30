@@ -9,6 +9,8 @@ import siteQualityCss from "./siteQuality.css?raw";
 import contrastGuardSource from "./contrastGuard.ts?raw";
 import designTokensSource from "./designTokens.ts?raw";
 import designTokensCss from "./designTokens.css?raw";
+import designStrategySource from "./designStrategy.ts?raw";
+import sectionRolesSource from "./sectionRoles.ts?raw";
 import artDirectionSchemaSource from "./artDirectionSchema.ts?raw";
 import designPatchSource from "./designPatch.ts?raw";
 import smartFillSchemaSource from "./smartFillSchema.ts?raw";
@@ -130,6 +132,8 @@ export async function exportProjectFiles(
     { path: "src/contrastGuard.ts", content: contrastGuardSource },
     { path: "src/designTokens.ts", content: designTokensSource },
     { path: "src/designTokens.css", content: designTokensCss },
+    { path: "src/designStrategy.ts", content: designStrategySource },
+    { path: "src/sectionRoles.ts", content: sectionRolesSource },
     { path: "src/artDirectionSchema.ts", content: artDirectionSchemaSource },
     { path: "src/designPatch.ts", content: designPatchSource },
     { path: "src/smartFillSchema.ts", content: smartFillSchemaSource },

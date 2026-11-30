@@ -110,11 +110,16 @@ export default function CandidatePreview({
   const [saving2, setSaving2] = useState<string | null>(null);
   const [habitNote, setHabitNote] = useState("");
   const current = { name: "", why: "", theme: theme === "sunrise" ? ("classic" as const) : theme, concept: concept ?? ("none" as const), composition: composition === "editorial" ? ("editorial" as const) : ("tidy" as const) };
-  const variants = variantsFor(current);
+  // A token direction (stage 3) varies its own tokens; older directions vary the brand.
+  const dirNow = hasImplicitLayoutLock(candidate.page) ? null : chosen ?? directions[0] ?? null;
+  const variants = dirNow?.tokens ? variantsFor(dirNow) : variantsFor(current);
   const page = useMemo(() => {
     const dir = hasImplicitLayoutLock(candidate.page) ? null : chosen ?? directions[0] ?? null;
     const base = applyArt({ ...candidate.page, theme, concept, composition, plan, ...(dir?.compose ? { compose: dir.compose } : {}), designControl: control, ...(extras.pricingBuilder || extras.galleryViews ? { extras } : {}) }, dir?.art ?? undefined);
     const picked = habitVariant?.variant ?? (variant ? variants[variant] : undefined);
+    // A token direction draws the page from its tokens, strategy and composition.
+    // A theme the author picked by hand (style lock) takes over from the tokens.
+    if (dir?.tokens && !control?.style) return applyDirection(base, dir, picked);
     return picked ? applyDirection(base, { ...current, plan, compose: dir?.compose, art: dir?.art }, picked) : base;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidate.page, theme, concept, composition, plan, chosen, directions, control, extras, variant, habitVariant]);
@@ -140,6 +145,12 @@ export default function CandidatePreview({
   };
   const applyHabit = (h: Habit) => {
     keepLockedGeometry();
+    if (h.direction.tokens) {
+      if (implicitLayoutLock || control?.style) return;
+      setChosen(h.direction); setPlan(h.direction.plan ?? undefined); setVariant(-1);
+      setHabitVariant({ id: h.id, variant: { label: h.variantLabel, brand: {} } });
+      return;
+    }
     if (!control?.style) {
       setTheme(h.direction.theme);
       setConcept(h.direction.concept === "none" ? undefined : h.direction.concept);
@@ -165,11 +176,13 @@ export default function CandidatePreview({
   };
   // Directions that keep the layout can share theme and geometry and differ only in art, so the
   // chosen one is tracked by name too.
-  const isCurrent = (d: (typeof directions)[number]) => sameDirection(d, theme, concept, composition, plan) && (implicitLayoutLock || d.name === (chosen ?? directions[0])?.name);
+  const isCurrent = (d: (typeof directions)[number]) => d.tokens ? !habitVariant && d.name === (chosen ?? directions[0])?.name : sameDirection(d, theme, concept, composition, plan) && (implicitLayoutLock || d.name === (chosen ?? directions[0])?.name);
   const currentName = directions.find(isCurrent)?.name ?? "我的風格";
   const keepHabit = (name: string) => {
     const v = habitVariant?.variant ?? variants[Math.max(variant, 0)];
-    const saved = saveHabit({ name, direction: { ...current, name: currentName, why: "我存下來的風格" }, variant: v.brand, variantLabel: v.label, ...(brief?.ask ? { ask: brief.ask } : {}) });
+    // A token direction is kept whole, with the chosen variant folded into its tokens.
+    const direction = dirNow?.tokens ? { ...dirNow, tokens: { ...dirNow.tokens, ...v.tokens }, name: currentName, why: "我存下來的風格" } : { ...current, name: currentName, why: "我存下來的風格" };
+    const saved = saveHabit({ name, direction, variant: v.brand, variantLabel: v.label, ...(brief?.ask ? { ask: brief.ask } : {}) });
     setHabitNote(saved ? `已存成「${saved.name}」，下次可以一鍵套用` : "這個瀏覽器沒辦法儲存，請檢查是否開了無痕模式");
     setSaving2(null);
   };
@@ -177,6 +190,14 @@ export default function CandidatePreview({
   const directionDetail = (d: (typeof directions)[number]) => [
     d.compose ? `構圖：${composeLabels.hero[d.compose.hero]}・${composeLabels.gallery[d.compose.gallery]}` : d.plan ? `構圖：${planText[d.plan].name}` : "構圖：照你的草稿",
     ...(d.art ? [describeArt(d.art).join("・")] : []),
+    // The design strategy (stage 3): why it looks this way, and what it could not draw.
+    ...(d.strategy ? [
+      `感受：${d.strategy.feeling}`,
+      `第一眼：${d.strategy.firstGlance}`,
+      ...d.strategy.decisions.map((x) => "・" + x.intent),
+      ...d.strategy.avoid.map((x) => `不用${x.what}：${x.why}`),
+      ...(d.strategy.gaps.length ? [`目前畫不出：${d.strategy.gaps.join("；")}`] : []),
+    ] : []),
   ];
   const bigPage = big !== null && directions[big] ? applyDirection(candidate.page, directions[big], undefined) : null;
   return (
@@ -314,6 +335,8 @@ export default function CandidatePreview({
               <span className="direction-thumb" aria-hidden="true" inert><span className="direction-thumb-page"><ThumbnailRender.Provider value={true}><PageRenderer input={thumbs[i]} /></ThumbnailRender.Provider></span></span>
               <strong>{d.name}</strong>
               <small>{d.why}</small>
+              {d.strategy && <small className="direction-glance">第一眼：{d.strategy.firstGlance}</small>}
+              {d.strategy?.gaps.length ? <small className="direction-gap">有 {d.strategy.gaps.length} 項畫不出，放大看說明</small> : null}
               <button type="button" className="direction-zoom" aria-label={"放大看：" + d.name} onClick={(e) => { e.stopPropagation(); setBig(i); }}>放大看</button>
             </div>
           ))}

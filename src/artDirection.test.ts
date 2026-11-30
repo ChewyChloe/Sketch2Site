@@ -75,10 +75,13 @@ describe("art direction detail", () => {
     const own = { scale: "quiet", crop: "square", photo: "natural", mobile: "overlay", ornament: "none", rhythm: "quiet", mark: "none" } as const;
     expect(detailOf({ ...art, detail: own })).toEqual(own);
   });
-  it("asks the AI for every detail key in strict structured output", () => {
-    const dir = (refineJSONSchema as unknown as { properties: { directions: { items: { properties: { art: { anyOf: { properties?: Record<string, unknown>; required?: string[] }[] } } } } } }).properties.directions.items.properties.art;
-    const obj = dir.anyOf.find((x) => x.properties)!;
-    expect(obj.required).toContain("detail");
+  it("since stage 3 the AI is asked for a strategy and tokens, not the older fixed looks", () => {
+    const schema = refineJSONSchema as unknown as { properties: Record<string, unknown> & { directions: { items: { properties: Record<string, unknown>; required: string[] } } } };
+    const dir = schema.properties.directions.items;
+    expect(dir.required).toEqual(expect.arrayContaining(["strategy", "tokens", "sections", "compose"]));
+    for (const old of ["art", "theme", "concept", "composition"]) expect(dir.properties[old]).toBeUndefined();
+    expect(schema.properties.theme).toBeUndefined();
+    expect(schema.properties.concept).toBeUndefined();
   });
   it("measures the longest phrase of a heading", () => {
     expect(phraseLength("每天一杯，剛剛好的手沖咖啡")).toBe(8);

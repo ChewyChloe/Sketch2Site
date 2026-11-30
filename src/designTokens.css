@@ -65,6 +65,10 @@
 .rendered-page[data-design][data-d-break="none"] .page-heading { text-wrap: wrap; }
 .rendered-page[data-design][data-d-align="center"] :is(.page-section, .page-stack), .rendered-page[data-design] [data-d-align="center"] :is(.page-stack) { text-align: center !important; align-items: center !important; }
 .rendered-page[data-design][data-d-align="center"] .page-paragraph { margin-inline: auto; }
+/* Headings and text carry their own default alignment; a centred design centres them too, except
+   where the owner aligned a piece of text themselves (2026-12-01: centred button under left text). */
+.rendered-page[data-design][data-d-align="center"] :is(.page-heading, .page-paragraph):not([data-ts~="align"]):not([style*="text-align"]),
+.rendered-page[data-design] [data-d-align="center"] :is(.page-heading, .page-paragraph):not([data-ts~="align"]):not([style*="text-align"]) { text-align: center !important; }
 
 /* Section numbers, only where asked for. */
 .rendered-page[data-design][data-d-numerals="on"] .page-main { counter-reset: d-section; }

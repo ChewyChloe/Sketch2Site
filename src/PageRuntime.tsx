@@ -41,6 +41,7 @@ import {
   textCss,
   explicitText,
   brandCss,
+  brandOverTokens,
   shortNavLabel,
   parallaxConcepts,
   cardLineKind,
@@ -1060,6 +1061,7 @@ export function PageRuntime({
               "--desktop-columns": page.responsive.desktopColumns,
               ...brandCss(page.brand, page.theme),
               ...tokensToCss(design),
+              ...(design ? brandOverTokens(page.brand) : {}),
             } as CSSProperties
           }
           onClick={(e) => {

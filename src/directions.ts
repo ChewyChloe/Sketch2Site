@@ -3,6 +3,8 @@ import { assignPlans, ComposeSchema, distinctCompositions, planIds, planText, ty
 import { ArtDirectionSchema, detailOf } from "./artDirectionSchema";
 import { applyArt } from "./artDirection";
 import { preferredPlans } from "./preferences";
+import { DesignStrategyAnswerSchema, DesignStrategySchema, SectionTokensSchema, sectionTokenKeys, presentTokens, checkStrategy, type DesignStrategy } from "./designStrategy";
+import { DesignTokensSchema, type DesignTokens } from "./designTokens";
 import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageNode, type PageSpec, type ThemeId } from "./pageSpec";
 
 // Diverge, then converge (docs/WORKFLOW_STUDY.md): ask a few questions, show three clearly
@@ -52,15 +54,61 @@ export const DirectionSchema = z
     // The AI's own combination per area and its art direction; checked, with presets as fallback.
     compose: ComposeSchema.nullable().optional(),
     art: ArtDirectionSchema.nullable().optional(),
+    // Stage 3 (2026-12-01): a direction with a design strategy and tokens. When present, the site
+    // is drawn from the tokens (designTokens.ts) and the fields above are neutral defaults.
+    strategy: DesignStrategySchema.nullable().optional(),
+    tokens: DesignTokensSchema.nullable().optional(),
+    sectionTokens: z.array(SectionTokensSchema).max(3).nullable().optional(),
   })
   .strict();
 export type Direction = z.infer<typeof DirectionSchema>;
+
+// Every token key present and nullable (structured output), from the all-optional token schema.
+const nullableTokens = (keys?: readonly string[]) => z.object(Object.fromEntries(Object.entries(DesignTokensSchema.shape).filter(([k]) => !keys || keys.includes(k)).map(([k, v]) => [k, (v as unknown as { unwrap: () => z.ZodTypeAny }).unwrap().nullable()]))).strict();
+/** What the model answers for one direction (strict structured output: every key, null when unset). */
+export const TokenDirectionAnswerSchema = z
+  .object({
+    name: z.string().trim().min(1).max(12),
+    why: z.string().trim().min(1).max(60),
+    strategy: DesignStrategyAnswerSchema,
+    tokens: nullableTokens(),
+    sections: z.array(z.object({ section: SectionTokensSchema.shape.section, tokens: nullableTokens(sectionTokenKeys) }).strict()).max(3),
+    compose: ComposeSchema,
+  })
+  .strict();
+export type TokenDirectionAnswer = z.infer<typeof TokenDirectionAnswerSchema>;
+
+/**
+ * Turns the model's token directions into Directions: tokens without nulls, every decision checked
+ * against them (unrendered ones become gaps), neutral values for the older look fields.
+ */
+export function tokenDirections(input: unknown): Direction[] | null {
+  const parsed = z.array(TokenDirectionAnswerSchema).length(3).safeParse(input);
+  if (!parsed.success) return null;
+  const out = parsed.data.map((a): Direction => {
+    const tokens = presentTokens(a.tokens as Record<string, unknown>);
+    const sectionTokens = a.sections.flatMap((x) => { const t = presentTokens(x.tokens as Record<string, unknown>); return t ? [{ section: x.section, tokens: t }] : []; });
+    const checked = checkStrategy(a.strategy as DesignStrategy, tokens, sectionTokens, true);
+    return { name: a.name, why: a.why, concept: "none", theme: "classic", composition: "tidy", plan: null, compose: a.compose, art: null, strategy: checked.strategy, tokens: tokens ?? null, sectionTokens };
+  });
+  if (out.some((d) => !plain(d.name) || !plain(d.why) || !d.tokens)) return null;
+  // Three different designs, not one recoloured: token sets and structures must not all match.
+  const keys = new Set(out.map((d) => JSON.stringify([d.tokens, d.compose])));
+  return keys.size === 3 ? out : null;
+}
 // Shown words must be plain: no links, addresses, code or markup.
 const plain = (s: string) => !/[<>{}`]|https?:|www\.|@|\.(com|tw|net|org)\b/i.test(s);
 /** Keeps exactly three valid, different directions from an AI answer, or nothing. */
 export function cleanDirections(input: unknown): Direction[] | null {
   const parsed = z.array(DirectionSchema).length(3).safeParse(input);
   if (!parsed.success) return null;
+  // Token directions (stage 3) differ by their tokens and structure; the older looks by concept,
+  // theme and composition.
+  if (parsed.data.every((d) => d.tokens)) {
+    const keys = new Set(parsed.data.map((d) => JSON.stringify([d.tokens, d.compose])));
+    if (keys.size !== 3 || parsed.data.some((d) => !plain(d.name) || !plain(d.why))) return null;
+    return withPlans(parsed.data, 1);
+  }
   // A concept brings its own arrangement; the editorial composition applies only without one.
   parsed.data = parsed.data.map((d) => (d.concept !== "none" ? { ...d, composition: "tidy" as const } : d));
   const keys = new Set(parsed.data.map((d) => d.concept + d.theme + d.composition));
@@ -121,9 +169,19 @@ export function localDirections(page: PageSpec, brief?: { mood?: string; ask?: A
 }
 
 /** Three variants of one direction: the direction as is, then two type pairings and accents. */
-export type Variant = { label: string; brand: Partial<Brand> };
+export type Variant = { label: string; brand: Partial<Brand>; tokens?: DesignTokens };
 const darkThemes: ThemeId[] = ["midnight"];
 export function variantsFor(d: Direction): Variant[] {
+  // A token direction varies its own tokens: another heading voice, then its two colours swapped.
+  if (d.tokens) {
+    const t = d.tokens;
+    const font = t.headingFont === "serif" ? "display" : "serif";
+    return [
+      { label: "原本", brand: {} },
+      { label: font === "serif" ? "襯線標題" : "黑體標題", brand: {}, tokens: { headingFont: font } },
+      { label: "換強調色", brand: {}, tokens: t.accent2 ? { accent: t.accent2, accent2: t.accent ?? t.accent2 } : { accent: t.ink ?? "#15161a" } },
+    ];
+  }
   const dark = darkThemes.includes(d.theme) || d.concept === "darkroom";
   const accents = dark ? ["#e8c547", "#7cc6a4"] : d.concept === "poster" ? ["#0f7b5f", "#c8102e"] : ["#1f4fd8", "#0f7b5f"];
   return [
@@ -134,8 +192,30 @@ export function variantsFor(d: Direction): Variant[] {
 }
 export const variantAccent = (v: Variant) => v.brand.primary;
 
+/**
+ * A token direction on a page: the site's tokens, its strategy, and the listed section roles' own
+ * tokens. Anything the owner already set on a section keeps winning; the owner's brand wins at
+ * render time (brandOverTokens). A direction without tokens leaves the page as it is.
+ */
+export function withDesign(page: PageSpec, d: Direction | null | undefined, v?: Variant): PageSpec {
+  if (!d?.tokens) return page;
+  const own = new Map((d.sectionTokens ?? []).map((x) => [x.section as string, x.tokens]));
+  const mark = (s: PageNode): PageNode => (s.role && own.has(s.role) ? { ...s, design: { ...own.get(s.role), ...s.design } } : s);
+  return {
+    ...page,
+    design: { ...d.tokens, ...v?.tokens },
+    ...(d.strategy ? { strategy: d.strategy } : {}),
+    sections: page.sections.map(mark),
+    ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(mark) })) } : {}),
+  };
+}
+
 /** The page in one direction and variant; the author's own brand choices always win. */
 export function applyDirection(page: PageSpec, d: Direction, v: Variant | undefined): PageSpec {
+  if (d.tokens) {
+    const { concept: _c, composition: _m, plan: _p, compose: _k, artDirection: _a, ...rest } = page;
+    return withDesign({ ...rest, ...(d.compose ? { compose: d.compose } : {}) }, d, v);
+  }
   const own = page.brand ?? { colors: [] };
   const extra = Object.fromEntries(Object.entries(v?.brand ?? {}).filter(([k]) => own[k as keyof Brand] === undefined));
   const brand = Object.keys(extra).length ? { ...own, ...extra } : page.brand;

@@ -4,7 +4,14 @@
 - DONE：階段 1（token 資料、Renderer、匯出、舊專案相容）。
 - PARTIAL：token 手動編輯介面（品牌、間距與寬度、屬性面板）。
 - DONE：階段 2（6 個人工方向截圖、距離量測、能力缺口清單）。
-- NOT STARTED：階段 3 設計策略、階段 4 Critic 依策略、階段 5 案例檢索與偏好。
+- PARTIAL：階段 3 設計策略（docs/research/stage3/STAGE3_REPORT.md）。
+  - DONE：生成 schema 改成策略＋token＋區塊 token＋構圖；舊外觀欄位不再要求；舊答案仍可讀。
+  - DONE：策略與畫面一致性檢查（對應不到的列為「目前畫不出」）；策略存進網站。
+  - DONE：候選卡顯示策略；變化改調 token；屋主品牌優先。
+  - NOT STARTED：超過請求大小時的錯誤訊息（目前誤顯示「次數用完」）。
+  - NOT STARTED：沒有 AI 時的本地方向改用 token。
+  - NOT STARTED：屋主在工作區修改、鎖定策略。
+- NOT STARTED：階段 4 Critic 依策略、階段 5 案例檢索與偏好。
 - NOT STARTED：真實 AI 驗收（需另行核准預算）。
 
 ## 部署隔離與使用者驗收準備（2026-12-01）

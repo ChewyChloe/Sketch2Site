@@ -6,16 +6,47 @@ const starterDraft = (name: string) => starterDrafts().find((s) => s.metadata.na
 import { applyRefine, RefineSchema } from "./outline";
 import { smartLayout } from "./smartLayout";
 import { prepareIntent } from "./generation";
-import { mockDirections } from "../tests/fixtures/generation";
+import { mockDirections, mockLegacyDirections } from "../tests/fixtures/generation";
+import { tokenDirections, withDesign } from "./directions";
+import { brandOverTokens } from "./pageSpec";
 
 const club = () => createDemoCandidate(starterDraft("社團招生頁")).page;
 describe("directions", () => {
-  it("keeps only three plain, different directions from the AI", () => {
-    expect(cleanDirections([...mockDirections])).toHaveLength(3);
-    expect(cleanDirections(mockDirections.slice(0, 2))).toBeNull();
-    expect(cleanDirections([mockDirections[0], mockDirections[0], mockDirections[1]])).toBeNull();
-    expect(cleanDirections([{ ...mockDirections[0], why: "看 https://evil.example" }, mockDirections[1], mockDirections[2]])).toBeNull();
-    expect(cleanDirections([{ ...mockDirections[0], name: "<b>x</b>" }, mockDirections[1], mockDirections[2]])).toBeNull();
+  it("keeps only three plain, different directions from the AI (older answers)", () => {
+    const m = mockLegacyDirections;
+    expect(cleanDirections([...m])).toHaveLength(3);
+    expect(cleanDirections(m.slice(0, 2))).toBeNull();
+    expect(cleanDirections([m[0], m[0], m[1]])).toBeNull();
+    expect(cleanDirections([{ ...m[0], why: "看 https://evil.example" }, m[1], m[2]])).toBeNull();
+    expect(cleanDirections([{ ...m[0], name: "<b>x</b>" }, m[1], m[2]])).toBeNull();
+  });
+  it("token directions: nulls dropped, decisions checked, unrendered ones become gaps", () => {
+    const ds = tokenDirections(mockDirections)!;
+    expect(ds).toHaveLength(3);
+    expect(ds[0].tokens).toMatchObject({ paper: "#121212", density: 0.8 });
+    expect(Object.values(ds[0].tokens!)).not.toContain(null);
+    expect(ds[0].sectionTokens).toEqual([{ section: "pricing", tokens: { paper: "#ffd23f", ink: "#121212", density: 0.95 } }]);
+    // The model's own gap is kept; the price list decision is carried by the section's density.
+    expect(ds[0].strategy!.gaps).toEqual(["霓虹燈管的發光邊框"]);
+    expect(ds[0].strategy!.decisions.find((d) => d.section === "pricing")!.keys).toEqual(["density"]);
+    // 「手機上照片兩張並排」 has no mobileColumns token: shown as a gap, not claimed.
+    expect(ds[1].strategy!.gaps.join()).toContain("手機上照片兩張並排");
+    // Three of the same are refused; so are links in the words.
+    expect(tokenDirections([mockDirections[0], mockDirections[0], mockDirections[1]])).toBeNull();
+    expect(tokenDirections([{ ...mockDirections[0], why: "看 https://evil.example" }, mockDirections[1], mockDirections[2]])).toBeNull();
+  });
+  it("a token direction draws the page from its tokens; the owner's section tokens and brand win", () => {
+    const [d] = tokenDirections(mockDirections)!;
+    const page = club();
+    const pricing = { ...page.sections[1], role: "pricing" as const, design: { ink: "#000000" } };
+    const out = applyDirection({ ...page, concept: "poster", sections: [page.sections[0], pricing, ...page.sections.slice(2)] }, d, variantsFor(d)[2]);
+    expect(out.design).toMatchObject({ paper: "#121212", accent: "#ffd23f", accent2: "#ff5a36" });
+    expect(out.strategy?.firstGlance).toBe("大字店名與今日招牌");
+    expect(out.concept).toBeUndefined();
+    expect(out.compose).toEqual(d.compose);
+    expect(out.sections[1].design).toEqual({ paper: "#ffd23f", ink: "#000000", density: 0.95 });
+    expect(withDesign(page, { ...d, tokens: null })).toBe(page);
+    expect(brandOverTokens({ colors: [], primary: "#123456" })).toEqual({ "--d-accent": "#123456" });
   });
   it("starts from the page as built and adds two clearly different ones", () => {
     // 重新構圖: layout directions (a kept layout gets art directions instead, see compositionPlan.test).
@@ -48,6 +79,11 @@ describe("directions", () => {
     const plan = smartLayout(prepareIntent(canvas).canvas);
     const refine = RefineSchema.parse({ theme: "ocean", concept: "none", directions: [...mockDirections], nav: true, order: [], sections: [] });
     expect(applyRefine(plan, refine).directions).toHaveLength(3);
+    expect(applyRefine(plan, refine).directions!.every((d) => d.tokens && d.strategy)).toBe(true);
+    // Older answers (fixed looks, with theme and concept) are still read.
+    const older = RefineSchema.parse({ theme: "ocean", concept: "none", directions: [...mockLegacyDirections], nav: true, order: [], sections: [] });
+    expect(applyRefine(plan, older)).toMatchObject({ theme: "ocean" });
+    expect(applyRefine(plan, older).directions!.map((d) => d.theme)).toEqual(["ocean", "mono", "classic"]);
     const bad = RefineSchema.parse({ ...refine, directions: [mockDirections[0], mockDirections[0], mockDirections[1]] });
     expect(applyRefine(plan, bad).directions).toBeUndefined();
   });

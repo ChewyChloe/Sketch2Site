@@ -8,6 +8,7 @@ import { SectionLayoutSchema, sectionLayoutIssue, type SectionLayout } from "./s
 import { SectionLockSchema, type SectionLock } from "./sectionLock";
 import { z } from "zod";
 import { DesignTokensSchema, type DesignTokens } from "./designTokens";
+import { DesignStrategySchema } from "./designStrategy";
 import { motionIds, MotionSchema, bindMotionInput, compatibleMotion, combinationReason, targetReason, withinMotionBudget, type MotionInstance } from "./motion";
 // Site navigation set in the draft (導覽列). Items are keyed by the heading or page they link to;
 // order, a custom label and hiding are all optional. Without settings the site picks its own.
@@ -453,7 +454,21 @@ export function brandCss(b: Brand | undefined, theme?: string) {
     ...(b.type?.bodyWeight ? { "--brand-body-w": String(b.type.bodyWeight) } : {}),
   };
 }
-export const sectionRoles = ["hero", "features", "content", "gallery", "pricing", "faq", "contact", "cta", "footer", "menu"] as const;
+/**
+ * On a page drawn from design tokens, the owner's own brand still wins over the tokens a direction
+ * or the AI chose (colour, neutral ink, fonts): the same token variables, set from the brand.
+ */
+export function brandOverTokens(b: Brand | undefined): Record<string, string> {
+  if (!b) return {};
+  return {
+    ...(b.primary ? { "--d-accent": b.primary } : {}),
+    ...(b.neutral ? { "--d-ink": b.neutral } : {}),
+    ...(b.headingFont || b.headingFontLatin ? { "--d-h-font": fontWith(b.headingFontLatin, b.headingFont ? fontStacks[b.headingFont] : "inherit") } : {}),
+    ...(b.bodyFont || b.bodyFontLatin ? { "--d-font": fontWith(b.bodyFontLatin, b.bodyFont ? fontStacks[b.bodyFont] : "inherit") } : {}),
+  };
+}
+export { sectionRoles } from "./sectionRoles";
+import { sectionRoles } from "./sectionRoles";
 export type SectionRole = (typeof sectionRoles)[number];
 export type PageNode = {
   id: string;
@@ -702,6 +717,9 @@ const PageObject = z
     // Site design tokens (designTokens.ts). A site that has them is drawn from them alone, not
     // from the older theme, concept and art-direction looks; one without keeps its exact look.
     design: DesignTokensSchema.optional(),
+    // Why the site looks this way (designStrategy.ts): the chosen direction's strategy, checked
+    // against its tokens. Read by the owner, later AI edits and the Critic.
+    strategy: DesignStrategySchema.optional(),
     chrome: z.object({ nav: z.boolean(), footer: z.boolean(), navStyle: z.enum(navStyles).optional(), menuMotion: z.enum(menuMotions).optional(), navItems: z.array(NavItemSchema).max(40).optional() }).strict().optional(),
     responsive: z
       .object({
