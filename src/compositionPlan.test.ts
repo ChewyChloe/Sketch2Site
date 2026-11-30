@@ -51,7 +51,9 @@ describe("independent composition for each candidate", () => {
     const ai = [["poster", "ocean", "grotesk"], ["exhibition", "midnight", "editorial-serif"], ["none", "forest", "quiet-sans"]].map(([concept, theme, t], i) => ({ name: "方向" + i, why: "說明", concept, theme, composition: "editorial", plan: "focus", compose: null, art: art(t as "grotesk") })) as never;
     const ds = keptDirections(page, ai);
     expect(ds.map((d) => d.theme)).toEqual(["ocean", "midnight", "forest"]);
-    expect(ds.every((d) => d.concept === "none" && d.composition === "tidy" && !d.plan && d.art?.imagery === "framed")).toBe(true);
+    // Nothing that moves the layout survives; picture treatments differ between the three (2026-12-01).
+    expect(ds.every((d) => d.concept === "none" && d.composition === "tidy" && !d.plan && d.art?.imagery !== "full-bleed")).toBe(true);
+    expect(new Set(ds.map((d) => d.art?.imagery)).size).toBe(3);
   });
   it("AI directions without plans, or with a repeated plan, still end up with three different ones", () => {
     const base = { why: "說明", concept: "none", composition: "tidy" } as const;

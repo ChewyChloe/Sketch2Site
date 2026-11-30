@@ -1,3 +1,4 @@
+import { layoutHost } from "./sectionLayout";
 import { aspectLabels, changedAspects, keepOutside, sizeTowardAsk, unmet } from "./noteChecks";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { interpretAnnotation } from "./annotate";
@@ -157,7 +158,7 @@ export async function processNotes(
           // The lock is the author's, on the section as it is now (not the AI's copy).
           const pin = pinLayout({ ...section, lock: sectionOf(page, sectionId)?.lock }, asked);
           if ("issue" in pin) o.summary += `；但排列沒改：${pin.issue}`;
-          else { section = pin.section; o.expect.columns = pin.columns; }
+          else { section = pin.section; o.expect.columns = pin.columns; o.expect.items = (layoutHost(pin.section).children ?? []).map((c) => c.id); }
         }
         // A box selection (the same words on several elements of this section): only the
         // selected elements, and the cards they sit in, may change; the rest stays as it was.

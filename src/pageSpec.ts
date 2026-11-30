@@ -436,7 +436,9 @@ export function brandCss(b: Brand | undefined, theme?: string) {
     ...(accent ? { "--accent": accent, "--pg-accent-ink": inkOn(accent), "--accent-soft": `color-mix(in srgb, ${accent} 14%, #ffffff)` } : {}),
     // Raw brand colours: light themes tint their page, hero glow, lines and decorations with these.
     ...(b.primary ? { "--brand-p": b.primary, "--brand-s": b.secondary ?? b.primary, "--brand-a": b.accent ?? b.primary } : {}),
-    ...(b.secondary ? { "--pg-soft": b.secondary } : {}),
+    // The owner's section background also warms the page itself (half strength), so page and
+    // sections read as one paper instead of tinted white.
+    ...(b.secondary ? { "--pg-soft": b.secondary, "--brand-paper": b.secondary } : {}),
     ...(b.accent ? { "--pg-highlight": b.accent } : {}),
     ...(b.neutral ? { "--ink": b.neutral } : {}),
     ...(b.headingFont || b.headingFontLatin ? { "--pg-heading-font": fontWith(b.headingFontLatin, headingCjk) } : {}),

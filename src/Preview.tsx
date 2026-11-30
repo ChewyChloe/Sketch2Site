@@ -2,7 +2,7 @@ import SectionSpacing from "./SectionSpacing";
 import { inspiredMotions } from "./inspirationArt";
 import { SiteMeasure } from "./SiteMeasure";
 import SectionLayoutPicker from "./SectionLayoutPicker";
-import { drawnSignature, drawnWidths, verifyRendered } from "./noteLayout";
+import { drawnSignature, drawnTop, drawnWidths, verifyRendered } from "./noteLayout";
 import { checkRendered, checkSite, type SiteIssue } from "./siteCheck";
 import { SiteCheckPanel } from "./SiteCheckPanel";
 import { critique, drawnLook, type CriticResult } from "./visualCritic";
@@ -1255,7 +1255,8 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
               const before = current.current.history.present;
               const stage = stageRef.current;
               const drawn = Object.fromEntries(expects.map((x) => [x.sectionId, stage ? drawnSignature(stage, x.sectionId, x.ids) : null]));
-              const widths = stage ? drawnWidths(stage, expects.flatMap((x) => [...(x.larger ?? []), ...(x.roomier ?? []).map((id) => "pad:" + id)])) : {};
+              const widths: Record<string, number> = stage ? drawnWidths(stage, expects.flatMap((x) => [...(x.larger ?? []), ...(x.roomier ?? []).map((id) => "pad:" + id)])) : {};
+              if (stage) for (const x of expects) if (x.roomier?.length && x.ids) widths["top:" + x.sectionId] = drawnTop(stage, x.ids);
               if (!patch(patches, scope)) return false;
               const after = current.current.history.present;
               // Done only when the drawn page shows it: wait for the page to draw, then look.

@@ -4,6 +4,7 @@ import compositionPlanCss from "./compositionPlan.css?raw";
 import compositionPlanSource from "./compositionPlan.ts?raw";
 import artDirectionCss from "./artDirection.css?raw";
 import artDetailCss from "./artDetail.css?raw";
+import artMasterCss from "./artMaster.css?raw";
 import artDirectionSchemaSource from "./artDirectionSchema.ts?raw";
 import designPatchSource from "./designPatch.ts?raw";
 import smartFillSchemaSource from "./smartFillSchema.ts?raw";
@@ -120,6 +121,7 @@ export async function exportProjectFiles(
     { path: "src/compositionPlan.ts", content: compositionPlanSource },
     { path: "src/artDirection.css", content: artDirectionCss },
     { path: "src/artDetail.css", content: artDetailCss },
+    { path: "src/artMaster.css", content: artMasterCss },
     { path: "src/artDirectionSchema.ts", content: artDirectionSchemaSource },
     { path: "src/designPatch.ts", content: designPatchSource },
     { path: "src/smartFillSchema.ts", content: smartFillSchemaSource },

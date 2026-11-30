@@ -48,11 +48,18 @@ export function pinLayout(section: PageNode, ask: { columns?: number }): LayoutP
 // roomier: elements whose space above and below must grow.
 // ids: the section's elements, for a page drawn from the draft's own placement (保留構圖), where
 // sections are not drawn as boxes of their own.
-export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[]; roomier?: string[]; ids?: string[] };
+// items: the main group's elements in order (for the arrangement check on such a page).
+export type RenderExpect = { n: number; sectionId: string; columns?: number; larger?: string[]; moving?: string[]; roomier?: string[]; ids?: string[]; items?: string[] };
 const padTop = (root: ParentNode, id: string) => { const el = root.querySelector<HTMLElement>(`[data-page-id="${id}"]`); return el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0; };
 /** Drawn widths of the elements a check will compare (taken before applying); "pad:<id>" keys hold the space above. */
 export function drawnWidths(root: ParentNode, ids: string[]) {
   return Object.fromEntries(ids.map((id) => id.startsWith("pad:") ? [id, padTop(root, id.slice(4))] : [id, root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().width ?? 0]));
+}
+/** Where a section's first element starts on a page drawn from draft positions (taken before applying). */
+export function drawnTop(root: ParentNode, ids: readonly string[]) {
+  const base = root.querySelector(".draft-layout")?.getBoundingClientRect().top ?? 0;
+  const tops = ids.map((id) => root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect().top).filter((t): t is number => t !== undefined);
+  return tops.length ? Math.min(...tops) - base : Infinity;
 }
 
 /** A section's drawn form, to tell whether applying changed anything on screen. */
@@ -67,8 +74,6 @@ export function drawnSignature(root: ParentNode, sectionId: string, ids: readonl
   return el.innerHTML.length + "|" + el.textContent + "|" + boxes.join(";");
 }
 
-/** Why an arrangement, size or spacing change does not show on a site that keeps the draft's composition. */
-export const keptReason = "這個網站保留草稿構圖，排列、大小和留白要在草稿上改（選取後按 AI 修改），再依草稿更新網站";
 /**
  * Checks the drawn page after applying: each section changed on screen, and an asked-for
  * arrangement really shows that many items side by side (phones stack them, as set).
@@ -81,10 +86,18 @@ export function verifyRendered(root: ParentNode, expects: RenderExpect[], before
     // A page drawn from the draft's placement (保留構圖): the section is its elements.
     const kept = !el && !!x.ids?.some((id) => root.querySelector(`[data-page-id="${id}"]`));
     if (!el && !kept) { failed.push({ n: x.n, reason: "畫面上找不到這一區", nothing: true }); continue; }
-    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId, x.ids)) { failed.push({ n: x.n, reason: kept && (x.columns !== undefined || x.larger?.length || x.roomier?.length) ? keptReason : "畫面上看不出改變", nothing: true }); continue; }
+    if (before[x.sectionId] !== undefined && before[x.sectionId] === drawnSignature(root, x.sectionId, x.ids)) { failed.push({ n: x.n, reason: "畫面上看不出改變", nothing: true }); continue; }
     if (kept) {
-      // Positions come from the draft here, so arrangement, size and spacing are the draft's to change.
-      if (x.columns !== undefined || x.larger?.length || x.roomier?.length) failed.push({ n: x.n, reason: keptReason });
+      // Elements are placed one by one here (keptLayout.ts): each part is measured on them.
+      const boxOf = (id: string) => root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.getBoundingClientRect();
+      if (x.larger?.length && x.larger.filter((id) => (boxOf(id)?.width ?? 0) > (widths[id] ?? Infinity) * 1.05).length < x.larger.length) failed.push({ n: x.n, reason: "圖片在畫面上沒有變大" });
+      if (x.roomier?.length && !((widths["top:" + x.sectionId] ?? Infinity) + 4 < Math.min(...(x.ids ?? []).map((id) => boxOf(id)?.top ?? Infinity)) - (root.querySelector(".draft-layout")?.getBoundingClientRect().top ?? 0))) failed.push({ n: x.n, reason: "上下留白在畫面上沒有變多" });
+      if (x.columns !== undefined && x.items?.length) {
+        const page = root.querySelector<HTMLElement>(".rendered-page") ?? (root as HTMLElement);
+        const want = page.getBoundingClientRect?.().width <= 700 ? 1 : Math.min(x.columns, x.items.length);
+        const first = x.items.slice(0, want).map(boxOf).filter((b): b is DOMRect => !!b);
+        if (first.length !== want || new Set(first.map((b) => Math.round(b.left))).size !== want || (want > 1 && new Set(first.map((b) => Math.round(b.top))).size !== 1)) failed.push({ n: x.n, reason: `畫面上不是一排 ${want} 個` });
+      }
       if (x.moving?.length && !x.moving.every((id) => /\b(fade-in|slide-up|scale-in|blur-in|stagger-reveal)\b/.test(root.querySelector<HTMLElement>(`[data-page-id="${id}"]`)?.dataset.effects ?? ""))) failed.push({ n: x.n, reason: "動畫沒有加到每一個項目" });
       continue;
     }

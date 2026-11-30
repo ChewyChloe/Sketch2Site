@@ -24,6 +24,7 @@ import { ShortcutsPanel } from "./ShortcutsPanel";
 import { AccountButton } from "./AccountButton";
 import { DraftAiEdit } from "./DraftAiEdit";
 import { applySiteEditToDraft } from "./draftAiEdit";
+import { movedPlacements } from "./keptLayout";
 import { InspectorSection } from "./InspectorSection";
 import { PanelResizer } from "./PanelResizer";
 import { Select } from "./Select";
@@ -515,6 +516,14 @@ export default function App() {
       const mapped = applySiteEditToDraft(draft, before, after, touched);
       next = mapped.draft === draft ? syncSiteChange(draft, before, after) : mapped.draft;
     } else next = syncSiteChange(draft, before, after);
+    // A site that keeps the draft's composition moved some elements (another arrangement, bigger
+    // pictures, more room): the draft takes the same positions, so both stay one composition.
+    const moved = movedPlacements(before, after);
+    if (moved.size) {
+      const base: CanvasSpec = next ?? draft;
+      const bottom = Math.max(...[...moved.values()].map((i) => i.y + i.height));
+      next = { ...base, nodes: base.nodes.map((n) => { const m = moved.get(n.id); return m ? { ...n, x: m.x, y: m.y, width: m.width, height: m.height } : n; }), metadata: { ...base.metadata, height: Math.min(4800, Math.max(base.metadata.height, Math.ceil(bottom + 80))) } };
+    }
     if (!next) return;
     // Edits made on the site don't make the site outdated.
     const inSync = draftInSync(draft);

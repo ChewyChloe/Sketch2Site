@@ -118,6 +118,8 @@
 /* ---------- Cross-section rhythm ---------- */
 /* Alternate: every other content section sits on the soft tint. */
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section:not(.role-hero):not(.role-footer):not(.role-cta):not([data-locked]):nth-child(even) { background: color-mix(in srgb, var(--accent, #888) 7%, var(--pg-page, #fff)) !important; }
+/* A brand's own section background is the tint. */
+.rendered-page.rendered-page[data-branded][data-ad-rhythm="alternate"]:not([data-theme="midnight"]) .page-main > .page-section:not(.role-hero):not(.role-footer):not(.role-cta):not([data-locked]):nth-child(even) { background: var(--pg-soft, color-mix(in srgb, var(--accent, #888) 7%, var(--pg-page, #fff))) !important; }
 /* …and the closing invitation is the one deep band. */
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section.role-content:not([data-locked]):has(.page-button):has(+ .role-footer),
 .rendered-page.rendered-page[data-ad-rhythm="alternate"] .page-main > .page-section.role-cta:not([data-locked]) {

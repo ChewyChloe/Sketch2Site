@@ -648,6 +648,18 @@ const S = {
     await shot("18-proposal-added");
     console.log("status:", await page.getByRole("status").first().textContent().catch(() => ""));
   },
+  // Free: the first page (or args[1]) of the site in 預覽 at desktop width, whole page, quickly.
+  async quick() {
+    await page.setViewportSize({ width: Number(args[2] ?? 1440), height: 900 });
+    await open("預覽"); await page.waitForTimeout(1200);
+    const frame = page.getByTestId("preview-frame");
+    if (args[1] && args[1] !== "1") { const nav = frame.locator('nav[aria-label="網站頁面"] a').nth(Number(args[1]) - 1); await nav.click({ force: true }).catch(() => {}); await page.waitForTimeout(900); }
+    await page.evaluate(async () => { const s = document.querySelector(".preview-scroll"); for (const el of [s, document.scrollingElement].filter(Boolean)) { for (let y = 0; y <= el.scrollHeight; y += 400) { el.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } el.scrollTo(0, 0); } });
+    await page.waitForTimeout(700);
+    const tall = await frame.evaluate((f) => Math.ceil(f.scrollHeight + f.getBoundingClientRect().top + 40));
+    await page.setViewportSize({ width: Number(args[2] ?? 1440), height: Math.min(Math.max(900, tall), 12000) }); await page.waitForTimeout(600);
+    await frame.screenshot({ path: `${outDir}${args[0] ?? "quick"}.png` });
+  },
   async look() { await open(args[0]); await shot(args[1] ?? "look"); },
 };
 try {

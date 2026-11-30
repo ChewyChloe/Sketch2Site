@@ -88,3 +88,18 @@ describe("direction words under a brand font", () => {
     expect(ds.map((d) => d.name + d.why).join()).not.toMatch(/襯線/);
   });
 });
+
+describe("three candidates on a kept composition are three art directions (2026-12-01)", () => {
+  it("spreads type, scale, ornament, signature and opening motion when the model repeats itself", async () => {
+    const { spreadArts } = await import("./directions");
+    const { detailOf } = await import("./artDirectionSchema");
+    const art = { thesis: "安靜", typeSystem: "editorial-serif", space: "generous", imagery: "framed", signature: "rule-lines", accent: "one-accent", motion: { hero: "fade-in", headings: null, actions: null, images: null } } as const;
+    const ds = spreadArts(["forest", "midnight", "mono"].map((theme, i) => ({ name: "方向" + i, why: "理由", concept: "none", theme, composition: "tidy", plan: null, compose: null, art })) as never);
+    const arts = ds.map((d) => d.art!);
+    for (const key of ["typeSystem", "signature", "space"] as const) expect(new Set(arts.map((a) => a[key])).size).toBe(3);
+    for (const key of ["scale", "ornament", "rhythm"] as const) expect(new Set(arts.map((a) => detailOf(a)[key])).size).toBe(3);
+    expect(new Set(arts.map((a) => a.motion.hero)).size).toBe(3);
+    expect(arts[0].typeSystem).toBe("editorial-serif");
+    expect(arts.every((a) => ["natural", "warm"].includes(detailOf(a).photo))).toBe(true);
+  });
+});

@@ -1,3 +1,4 @@
+import { relayoutKept } from "./keptLayout";
 import {MotionSchema,LegacyEffectSchema,legacyMotion,updateMotion,type MotionId,type MotionInstance} from "./motion";
 import { imageSource } from "./assetRef";
 import { z } from "zod";
@@ -790,7 +791,9 @@ export function applyPatchBatch(
     if ((p.operation === "set-space" || p.operation === "set-art-plan") && sectionContaining(candidate, target.id)?.lock?.layout) return fail("LOCKED");
     if (p.operation === "set-section-layout") {
       const view = [candidate, ...(candidate.subpages ?? [])].find(view => view.sections.some(section => section.id === target.id));
-      if (!view || view.draftLayout) return fail("PROPERTY_NOT_ALLOWED");
+      // A view that keeps the draft's composition takes an arrangement too: its elements are placed
+      // again from it (keptLayout.ts).
+      if (!view) return fail("PROPERTY_NOT_ALLOWED");
     }
     const updated = updateNode(target, p);
     if (typeof updated === "string") return fail(updated);
@@ -813,14 +816,16 @@ export function applyPatchBatch(
     const now = new Map(allSections(candidate).map((sec) => [sec.id, sec]));
     if (allSections(original).some((sec) => now.get(sec.id) && lockViolation(sec, now.get(sec.id)!))) return fail("LOCKED");
   }
+  // On a view drawn from draft positions, a changed arrangement, spacing or picture size moves the
+  // section's elements (and what is below them).
+  candidate = relayoutKept(original, candidate);
   const checked = PageSchema.safeParse(candidate);
   if (!checked.success) return fail("INVALID_PAGE");
   const after = reconcilePage(original, checked.data);
   if (!validateScope(original, after, batch.patches))
     return fail("SCOPE_VIOLATION");
   const diff = diffPages(original, after);
-  const placementChanged = batch.patches.some(p => p.operation === "move-node" && p.payload.positionOnly)
-    && !equalDraftPlacements(original, after);
+  const placementChanged = !equalDraftPlacements(original, after);
   const changed = diff.changes.length > 0 || diff.structureChanged || placementChanged;
   const history = changed ? commitHistory(state.history, after) : state.history;
   return {

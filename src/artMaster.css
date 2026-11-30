@@ -1,0 +1,99 @@
+/* The finishing layer of the art direction (after artDirection.css and artDetail.css).
+   2026-12-01 review of three real generated sites: they were tidy and timid. Pictures sat in grey
+   mats, display type stayed at wireframe size, lists were small print and pages ended without a
+   closing gesture. These rules give each choice conviction: type with presence, pictures without
+   boxes, lists set as typography, and one closing mark. Locked sections keep their look; an
+   author's own font size, colour and brand always win. Nothing here moves a kept composition. */
+
+/* ---------- Pictures: the photograph is the object, not a card ---------- */
+/* "framed" was a grey mat with an outline around every picture. It is now a clean photograph with
+   a fine keyline set off from its edge (a print on a wall), and only where there is room for it. */
+.rendered-page.rendered-page[data-ad-imagery="framed"] .page-image { padding: 0; background: none; outline: 0; }
+.rendered-page.rendered-page[data-ad-imagery="framed"] .page-image img { border-radius: 0 !important; }
+/* One picture standing alone in the opening carries the keyline; pictures in a set do not. */
+.rendered-page.rendered-page[data-ad-imagery="framed"] .role-hero:not([data-locked]) .page-image:not(:has(.page-frame)) img { outline: 1px solid color-mix(in srgb, var(--ink, currentColor) 26%, transparent); outline-offset: clamp(6px, 0.7cqi, 10px); }
+/* A picture grid is a set of photographs, never a set of cards. */
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]) .page-grid > .page-image { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+
+/* ---------- A kept composition: the drawn box is the intent ---------- */
+/* The draft is a wireframe. A headline box drawn 1040 by 200 asks for a headline that fills it,
+   not for the wireframe's 32 px. Type is set from the box (and the longest phrase, so it never
+   breaks a phrase), unless the author set a size. */
+@container (min-width: 601px) {
+  .rendered-page.rendered-page .draft-placement > h1.page-heading:not([style*="font-size:"]) {
+    font-size: clamp(28px, calc(min(var(--box-h, 120) * 0.42, var(--box-w, 600) / (var(--phrase, 8) + 1)) / 14.4 * 1cqi), 132px);
+    line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .rendered-page.rendered-page .draft-placement > :is(h2, h3).page-heading:not([style*="font-size:"]) {
+    font-size: clamp(22px, calc(min(var(--box-h, 80) * 0.5, var(--box-w, 600) / (var(--phrase, 6) + 1)) / 14.4 * 1cqi), 64px);
+    line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .rendered-page.rendered-page .draft-placement > .page-paragraph:not([style*="font-size:"]) { font-size: clamp(15px, 1.5cqi, 22px); line-height: 1.8; max-width: 34em; }
+}
+/* The art direction reaches a kept composition too: type voice, photo treatment, finish. */
+.rendered-page.rendered-page[data-ad-type="editorial-serif"] .draft-placement > .page-heading:not([style*="font-family:"]) { font-weight: 400; letter-spacing: 0.02em; }
+.rendered-page.rendered-page[data-ad-type="grotesk"] .draft-placement > .page-heading:not([style*="font-family:"]) { font-weight: 900; letter-spacing: -0.02em; }
+.rendered-page.rendered-page[data-ad-type="mono-accent"] .draft-placement > :is(h2, h3).page-heading:not([style*="font-family:"]) { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+.rendered-page[data-ad-photo="warm"] .draft-placement > .page-image:not(:has(.page-frame)) img { filter: sepia(0.14) saturate(0.92) contrast(1.02); }
+.rendered-page[data-ad-photo="mono"] .draft-placement > .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.06); }
+/* Signature devices on a kept composition: section headings carry the device, positions do not change. */
+.rendered-page[data-ad-ornament="index"] .draft-layout, .rendered-page[data-ad-signature="oversized-numbers"] .draft-layout { counter-reset: kept-index; }
+.rendered-page[data-ad-ornament="index"] .draft-placement > :is(h2, h3).page-heading::before {
+  counter-increment: kept-index; content: counter(kept-index, decimal-leading-zero) "  —"; display: block; margin-bottom: 0.9em;
+  font: 500 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: 0.14em; color: var(--muted, currentColor); opacity: 0.8;
+}
+.rendered-page[data-ad-ornament="hairline"] .draft-placement > :is(h2, h3).page-heading { box-shadow: 0 -1px 0 color-mix(in srgb, var(--ink, currentColor) 32%, transparent); padding-top: 0.28em; line-height: 1.1; }
+.rendered-page[data-ad-signature="oversized-numbers"] .draft-placement > :is(h2, h3).page-heading { position: relative; }
+.rendered-page[data-ad-signature="oversized-numbers"] .draft-placement > :is(h2, h3).page-heading::after {
+  counter-increment: kept-index; content: counter(kept-index, decimal-leading-zero);
+  position: absolute; right: 0; bottom: -0.08em; font-size: 2.6em; line-height: 0.8; font-weight: 200; letter-spacing: -0.04em; opacity: 0.16; pointer-events: none;
+}
+
+/* ---------- Lists as typography ---------- */
+/* Text-only cards (what we care about, questions, steps) read as an index: a rule, a large title
+   and a quiet line, instead of small print in boxes. */
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) {
+  background: none !important; box-shadow: none !important; outline: 0 !important;
+  border: 0 !important; border-top: 1px solid color-mix(in srgb, var(--ink, currentColor) 30%, transparent) !important; border-radius: 0 !important;
+  padding: clamp(18px, 2cqi, 28px) 0 clamp(20px, 2.4cqi, 36px) !important;
+}
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) > .page-paragraph:first-child:not([style*="font-size:"]) {
+  font-size: clamp(20px, 2.1cqi, 30px); line-height: 1.3; letter-spacing: 0.01em; color: var(--ink, inherit); font-weight: 600;
+}
+.rendered-page.rendered-page[data-ad-type="editorial-serif"] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) > .page-paragraph:first-child:not([style*="font-family:"]) { font-family: var(--pg-heading-font, inherit); font-weight: 600; }
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) > .page-paragraph:first-child::first-line { font-size: 1em; font-weight: inherit; }
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) > .page-paragraph + .page-paragraph { margin-top: 0.5em; max-width: 30em; opacity: 0.82; }
+
+/* ---------- The closing mark ---------- */
+/* A site without a footer section still closes with its name set large, once. */
+.rendered-page.rendered-page[data-ad-mark="footer-wordmark"] > .page-footer, .rendered-page.rendered-page[data-ad-mark="footer-wordmark"] .page-footer {
+  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px;
+  padding: clamp(56px, 8cqi, 128px) clamp(20px, 4cqi, 48px) clamp(24px, 3cqi, 40px);
+}
+.rendered-page.rendered-page[data-ad-mark="footer-wordmark"] .page-footer > .page-footer-brand {
+  font-size: clamp(44px, 11cqi, 168px); line-height: 0.95; letter-spacing: -0.02em; font-weight: 700; color: var(--ink, currentColor);
+  font-family: var(--pg-heading-font, inherit); word-break: keep-all; overflow-wrap: anywhere;
+}
+.rendered-page.rendered-page[data-ad-type="editorial-serif"][data-ad-mark="footer-wordmark"] .page-footer > .page-footer-brand { font-weight: 400; letter-spacing: 0.02em; }
+.rendered-page.rendered-page[data-ad-mark="footer-wordmark"] .page-footer > a { padding-bottom: 0.8em; letter-spacing: 0.08em; font-size: 12px; }
+
+/* ---------- The opening ---------- */
+/* An opening is a statement, not a banner with air around it: less empty room above and below, a
+   wider stage, the words set as large as their longest phrase allows and centred against the picture. */
+.rendered-page.rendered-page[data-ad-scale] .page-main > .role-hero:not([data-locked]):not([data-space-pad]) { padding-block: clamp(48px, 7cqi, 112px) !important; }
+@container (min-width: 801px) {
+  .rendered-page.rendered-page[data-ad-scale] .page-main > .role-hero:not([data-locked]) > .page-container { max-inline-size: min(1320px, 100%) !important; }
+  .rendered-page.rendered-page[data-ad-scale] .role-hero:not([data-locked]) [data-section-arrangement="split"] { align-items: center !important; column-gap: clamp(32px, 5cqi, 88px) !important; }
+  .rendered-page.rendered-page[data-ad-scale]:not([data-hero]) .role-hero:not([data-locked]) [data-section-arrangement="split"] h1.page-heading:not([style*="font-size:"]) {
+    font-size: clamp(36px, calc(42cqi / (var(--phrase, 8) * 1.06 + 0.6)), 104px) !important;
+  }
+}
+/* The line under a list title reads at text size, not as a footnote. */
+.rendered-page.rendered-page[data-ad-scale] .page-section:not([data-locked]):not(.role-pricing) .page-card:not(:has(img, .page-button, form)) > .page-paragraph + .page-paragraph:not([style*="font-size:"]) { font-size: clamp(15px, 1.2cqi, 17px); line-height: 1.8; }
+
+/* ---------- Details found on real pages ---------- */
+/* A picture in a drawn frame fills the frame: a composition's crop ratio left the frame's lower
+   part empty, so only its top corners looked rounded. */
+.rendered-page.rendered-page.rendered-page .page-image .page-frame > .page-frame-photo > img { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; object-fit: cover !important; }
+/* Generous is room to breathe, not a third of a screen of nothing between sections. */
+.rendered-page.rendered-page[data-ad-space="generous"] .page-main > .page-section:not(.role-hero):not([data-locked]):not([data-space-pad]) { padding-block: clamp(64px, 9cqi, 136px) !important; }

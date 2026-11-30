@@ -181,7 +181,7 @@ export function criticResultFrom(page: PageSpec, answer: CriticAnswer): AiCritic
   // A page that keeps the draft's composition places every element itself: section spacing does not
   // move anything there (2026-12-01: 「套用了，但沒有改善」 on 林小晴作品集), so it is advice, not a fix.
   const kept = (n: PageNode | undefined, fix: string) => !!spaceKey(fix) && !!n && keptView(n.id);
-  const keptNote = " （這個網站保留草稿構圖，留白要在草稿上調）";
+  const keptNote = " （這個網站保留草稿構圖，沒有自動改；可以用註解或「間距與寬度」調整這一區）";
   for (const f of answer.findings) {
     const n = nodes.get(f.targetId);
     if (!n) continue;

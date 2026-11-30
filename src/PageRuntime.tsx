@@ -48,6 +48,7 @@ import "./artPlan.css";
 import "./compositionPlan.css";
 import "./artDirection.css";
 import "./artDetail.css";
+import "./artMaster.css";
 import { detailOf, phraseLength } from "./artDirectionSchema";
 import { composeOf } from "./compositionPlan";
 type Effect = PageNode["effects"][number];
@@ -1057,7 +1058,10 @@ export function PageRuntime({
             const showNav = current.draftLayout ? !!(page.chrome?.nav && navStyle && navStyle !== "none") || (!!page.subpages?.length && navStyle !== "none") : !!(page.chrome?.nav || page.subpages?.length);
             const placed = current.draftLayout ? [...current.draftLayout.items].sort((a, b) => a.y - b.y || a.x - b.x).map((p) => sources.get(p.id)!).filter(Boolean) : undefined;
             const nav = showNav ? <PageNav page={page} view={sub?.id ?? null} sections={current.sections} placed={placed} /> : null;
-            const body = <>{current.draftLayout?<div className="draft-layout" style={{aspectRatio:`1440 / ${current.draftLayout.height}`}}>{[...current.draftLayout.items].sort((a,b)=>a.y-b.y||a.x-b.x).map(p=><div className="draft-placement" key={p.id} style={{aspectRatio:`${p.width} / ${p.height}`,'--draft-left':`${p.x/14.4}%`,'--draft-top':`${p.y/current.draftLayout!.height*100}%`,'--draft-width':`${p.width/14.4}%`,'--draft-height':`${p.height/current.draftLayout!.height*100}%`,zIndex:p.zIndex} as CSSProperties}><RenderNode node={sources.get(p.id)!}/></div>)}</div>:<><main className="page-main">{current.sections.map(section=><RenderNode key={section.id} node={section}/>)}</main>{page.chrome?.footer&&!current.sections.some(s=>s.role==="footer")&&<footer className="page-footer"><span className="page-footer-brand">{page.brand?.logoAlt && <BrandLogo src={page.brand.logoAlt}/>}{page.metadata.title}</span><a href={"#page-"+current.sections[0].id}>回到頂端 ↑</a></footer>}</>}</>;
+            // The page ends a little below its last element, not at the bottom of the blank canvas
+            // (a 1800 px canvas with content to 1190 left a third of the site empty).
+            const draftHeight = current.draftLayout ? Math.max(480, Math.min(current.draftLayout.height, Math.ceil(Math.max(...current.draftLayout.items.map((i) => i.y + i.height)) + 120))) : 0;
+            const body = <>{current.draftLayout?<div className="draft-layout" style={{aspectRatio:`1440 / ${draftHeight}`}}>{[...current.draftLayout.items].sort((a,b)=>a.y-b.y||a.x-b.x).map(p=><div className="draft-placement" key={p.id} style={{aspectRatio:`${p.width} / ${p.height}`,'--draft-left':`${p.x/14.4}%`,'--draft-top':`${p.y/draftHeight*100}%`,'--draft-width':`${p.width/14.4}%`,'--draft-height':`${p.height/draftHeight*100}%`,'--box-w':p.width,'--box-h':p.height,zIndex:p.zIndex} as CSSProperties}><RenderNode node={sources.get(p.id)!}/></div>)}</div>:<><main className="page-main">{current.sections.map(section=><RenderNode key={section.id} node={section}/>)}</main>{page.chrome?.footer&&!current.sections.some(s=>s.role==="footer")&&<footer className="page-footer"><span className="page-footer-brand">{page.brand?.logoAlt && <BrandLogo src={page.brand.logoAlt}/>}{page.metadata.title}</span><a href={"#page-"+current.sections[0].id}>回到頂端 ↑</a></footer>}</>}</>;
             if (!nav) return body;
             if (navStyle === "side-left" || navStyle === "side-right") return <div className={"page-with-side " + navStyle}>{nav}<div className="page-side-body">{body}</div></div>;
             return <>{nav}{body}</>;

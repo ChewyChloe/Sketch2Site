@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assignPlans, ComposeSchema, distinctCompositions, planIds, planText, type PlanId } from "./compositionPlan";
-import { ArtDirectionSchema } from "./artDirectionSchema";
+import { ArtDirectionSchema, detailOf } from "./artDirectionSchema";
 import { applyArt } from "./artDirection";
 import { preferredPlans } from "./preferences";
 import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageNode, type PageSpec, type ThemeId } from "./pageSpec";
@@ -176,6 +176,42 @@ export function keepLayout(d: Direction): Direction {
   const art = d.art ? { ...d.art, imagery: d.art.imagery === "full-bleed" ? "framed" as const : d.art.imagery } : d.art;
   return { ...d, concept: "none", composition: "tidy", plan: null, compose: null, art };
 }
+/**
+ * Three candidates on one kept composition must be three art directions, not one in three colours
+ * (2026-12-01: the model gave all three the same type, picture treatment and finish). The first
+ * keeps its direction; in the others, every choice that repeats an earlier candidate's moves to the
+ * next unused value, so they differ in type voice, scale, picture treatment, ornament, rhythm,
+ * signature and opening motion. Nothing here moves an element.
+ */
+export function spreadArts(ds: Direction[]): Direction[] {
+  type Art = NonNullable<Direction["art"]>;
+  const next = <T,>(options: readonly T[], used: T[], now: T): T => (used.includes(now) ? options.find((o) => !used.includes(o)) ?? now : now);
+  const done: Art[] = [];
+  return ds.map((d) => {
+    if (!d.art) return d;
+    const a = d.art, det = detailOf(a);
+    const u = <K extends keyof Art>(k: K) => done.map((x) => x[k]);
+    const ud = <K extends keyof ReturnType<typeof detailOf>>(k: K) => done.map((x) => detailOf(x)[k]);
+    const art: Art = !done.length ? { ...a, detail: det } : {
+      ...a,
+      typeSystem: next(["editorial-serif", "grotesk", "mono-accent", "quiet-sans"] as const, u("typeSystem"), a.typeSystem),
+      imagery: next(["framed", "rounded", "contained"] as const, u("imagery") as ("framed" | "rounded" | "contained")[], a.imagery as "framed" | "rounded" | "contained"),
+      signature: next(["rule-lines", "oversized-numbers", "offset-captions", "edge-type"] as const, u("signature") as never[], a.signature as never),
+      space: next(["generous", "balanced", "tight"] as const, u("space"), a.space),
+      motion: { ...a.motion, hero: next(["fade-in", "split-line-assembly", "blur-in", "slide-up"] as const, done.map((x) => x.motion.hero) as never[], (a.motion.hero ?? "fade-in") as never) },
+      detail: {
+        ...det,
+        scale: next(["editorial", "poster", "quiet"] as const, ud("scale"), det.scale),
+        // Only gentle treatments are spread: black-and-white or duotone would repaint the owner's own work.
+        photo: next(["natural", "warm"] as const, ud("photo"), det.photo),
+        ornament: next(["hairline", "index", "numbers", "none"] as const, ud("ornament"), det.ornament),
+        rhythm: next(["alternate", "quiet", "band"] as const, ud("rhythm"), det.rhythm),
+      },
+    };
+    done.push(art);
+    return { ...d, art };
+  });
+}
 // Three art directions for the same layout when no AI directions came back: different type,
 // spacing, photo treatment and finish on the page's own palette (the brand still wins).
 const keepArts: { name: string; why: string; art: NonNullable<Direction["art"]> }[] = [
@@ -203,7 +239,7 @@ export function styleDirections(page: PageSpec): Direction[] {
 /** Directions for a kept layout: the AI's own (geometry removed) when they still differ, else local ones. */
 export function keptDirections(page: PageSpec, fromAi?: Direction[] | null): Direction[] {
   if (fromAi?.length === 3) {
-    const ds = fromAi.map(keepLayout);
+    const ds = spreadArts(fromAi.map(keepLayout));
     const keys = new Set(ds.map((d) => d.theme + JSON.stringify(d.art ?? null)));
     if (keys.size === 3) return ds;
   }

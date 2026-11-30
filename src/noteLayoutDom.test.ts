@@ -18,25 +18,21 @@ describe("more room is checked on the drawn page", () => {
 });
 
 // 2026-12-01 real edit on 林小晴作品集 (保留構圖): the page is drawn from the draft's placement, sections
-// have no box of their own, and a correct edit was undone as 「畫面上找不到這一區」.
+// have no box of their own, and a correct edit was undone as 「畫面上找不到這一區」. Each part is now
+// measured on the section's own elements.
 describe("a page that keeps the draft's composition", () => {
-  const draw = (effects: string) => { document.body.innerHTML = `<div id="root"><div class="draft-layout"><div class="draft-placement"><h2 data-page-id="h" data-effects="">作品</h2></div><div class="draft-placement"><img data-page-id="i1" data-effects="${effects}"></div></div></div>`; return document.getElementById("root")!; };
-  it("finds the section by its elements, keeps a motion that shows, and says arrangement belongs to the draft", async () => {
-    const { keptReason } = await import("./noteLayout");
+  const draw = (effects: string) => { document.body.innerHTML = `<div id="root"><div class="draft-layout"><div class="draft-placement"><h2 data-page-id="h" data-effects="">作品</h2></div><div class="draft-placement"><img data-page-id="i1" data-effects="${effects}"></div><div class="draft-placement"><img data-page-id="i2" data-effects="${effects}"></div></div></div>`; return document.getElementById("root")!; };
+  it("finds the section by its elements and keeps a motion that shows", () => {
     let root = draw("");
-    const x = { n: 1, sectionId: "s", ids: ["h", "i1"], moving: ["i1"], columns: 2 };
+    const x = { n: 1, sectionId: "s", ids: ["h", "i1", "i2"], moving: ["i1", "i2"] };
     const before = { s: drawnSignature(root, "s", x.ids) };
     expect(before.s).not.toBeNull();
     root = draw("fade-in");
-    const failed = verifyRendered(root, [x], before);
-    expect(failed.map((f) => f.reason)).toEqual([keptReason]);
-    expect(failed.every((f) => !f.nothing)).toBe(true);
+    expect(verifyRendered(root, [x], before)).toEqual([]);
   });
-  it("nothing changed on screen is still said, with the reason when only arrangement was asked", async () => {
-    const { keptReason } = await import("./noteLayout");
+  it("nothing changed on screen is still said", () => {
     const root = draw("");
-    const x = { n: 1, sectionId: "s", ids: ["h", "i1"], columns: 2 };
-    const failed = verifyRendered(root, [x], { s: drawnSignature(root, "s", x.ids) });
-    expect(failed).toEqual([{ n: 1, reason: keptReason, nothing: true }]);
+    const same = verifyRendered(root, [{ n: 1, sectionId: "s", ids: ["h", "i1", "i2"], columns: 2, items: ["i1", "i2"] }], { s: drawnSignature(root, "s", ["h", "i1", "i2"]) });
+    expect(same).toEqual([{ n: 1, reason: "畫面上看不出改變", nothing: true }]);
   });
 });
