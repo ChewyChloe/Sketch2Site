@@ -1,3 +1,22 @@
+## 設計品質與剩餘問題（2026-12-01，累計付費 57 次，US$0.0884）
+
+狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。詳見 docs/ACCEPTANCE_AI_20261201.md 第 10 節。
+
+- DONE：生成網站的設計改動（src/artMaster.css、品牌紙色、保留構圖的字級與收尾、候選差異）。
+  - 三個網站前後對照：docs/acceptance-ai-20261201/design/。真實重新生成 A、B 確認。
+- DONE：保留構圖的網站可從網站端改排列、大小、留白，位置同步回草稿。真實 PASS（B）。
+- DONE：版本還原時草稿一起還原。E2E PASS。
+- DONE：展開收合問答（AI 可套用、列式外觀、鍵盤、手機、匯出）。真實 PASS（C）、E2E PASS。
+- DONE：自動補圖只用記錄為使用者上傳的圖；整張模糊或標籤不符的圖不放；失敗時再試一張。真實 PASS（A）。
+- DONE：網路搜尋最多 3 次。真實 PASS。
+- PARTIAL：Critic 不改回屋主指定的留白。單元測試 PASS；真實 Critic 這次沒有提到留白，未驗證。
+- BLOCKED（等你操作）：部署隔離與 Preview 真實 AI 驗收。
+  - Cloudflare 的 production branch 目前是開發分支；GitHub 沒有 main。
+  - 步驟：docs/DEPLOY_ISOLATION_20261201.md。本機有保護用的工作流程修改，尚未推送。
+  - 保留給 Preview：5 次文字、1 張圖。
+- 本機未推送的 commit：c36173d 之後全部（推送會更新 Production，所以先不推）。
+- 測試：單元與伺服器 977 項 PASS。E2E 各 shard 摘要：docs/acceptance-ai-20261201/e2e-shards.txt。
+
 ## 第二輪真實 AI 驗收（2026-11-29～12-01，付費 43 次，US$0.04712）
 
 狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。測試：PASS／FAIL／NOT TESTED。詳見 docs/ACCEPTANCE_AI_20261201.md。

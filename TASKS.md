@@ -1,3 +1,18 @@
+## 設計品質與剩餘問題（2026-12-01）
+
+- DONE：生成網站設計改動；保留構圖的三個候選拉開差異。
+- DONE：保留構圖的網站端排列、大小、留白修改，同步草稿。
+- DONE：版本還原時草稿一起還原。
+- DONE：展開收合問答。
+- DONE：自動補圖的相關性、清晰度、上傳判斷。
+- DONE：部署隔離方案與工作流程保護（本機）。
+- BLOCKED：你要做的（docs/DEPLOY_ISOLATION_20261201.md）：
+  1. GitHub 建立 main；Cloudflare production branch 改成 main，關閉自動部署。
+  2. Preview 環境設定 D1、變數、Google 登入來源。
+  3. 告訴我，我再推送；之後你在 Preview 依清單操作驗收。
+- NOT STARTED：Production 部署（暫緩）。
+- 待決定：A 的菜單與關於頁要放店家自己的照片，或用 AI 生成（還有 2 張額度，其中 1 張保留給 Preview）。
+
 ## 第二輪真實 AI 驗收（2026-11-29～12-01）
 
 - DONE：移除 Unsplash，保留舊專案的照片與標示。

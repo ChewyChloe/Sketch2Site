@@ -55,8 +55,10 @@ Preview 的 AI 路由和 Production 用同一套保護：擁有者登入、D1 �
 
 | | 文字與視覺 | 圖片 | 費用 |
 | --- | --- | --- | --- |
-| 本機 | 11 次 | 1 張 | US$0.25 |
-| Preview | 8 次 | 1 張 | US$0.10 |
+| 已用（本機，至 2026-12-01） | 55 次 | 2 張 | US$0.0884 |
+| Preview（保留） | 5 次 | 1 張 | US$0.10 |
+
+清單實際需要 4 次文字與 1 張圖。
 
 Preview 的上限寫在 Preview 的環境變數和它自己的 D1，重新部署不會重置。
 
@@ -77,7 +79,7 @@ Preview 的上限寫在 Preview 的環境變數和它自己的 D1，重新部署
 | `SKETCH_AI_OWNER_EMAIL` | Text | 你的登入信箱 |
 | `OPENAI_API_KEY` | Secret | 和 Production 相同的 Project key |
 | `SKETCH_AI_ENABLED`、`SKETCH_AI_BILLING_CONFIRMED`、`SKETCH_AI_TEST_APPROVED`、`SKETCH_AI_MODEL_REVIEWED`、`SKETCH_AI_PRICING_REVIEWED` | Text | `true` |
-| `SKETCH_AI_MAX_CALLS` | Text | `8` |
+| `SKETCH_AI_MAX_CALLS` | Text | `5` |
 | `SKETCH_AI_BUDGET_USD` | Text | `0.10` |
 | `SKETCH_AI_INPUT_USD_PER_MILLION`／`OUTPUT`／`CACHED_INPUT`／`CACHE_WRITE` | Text | `0.1`／`0.5`／`0.01`／`0.125` |
 | `SKETCH_AI_TEST_CANVAS_SHA256` | Text | 和 Production 相同 |
@@ -90,12 +92,12 @@ Preview 的上限寫在 Preview 的環境變數和它自己的 D1，重新部署
 5. 變數改完後要重新部署才會生效：Deployments → 最新的 Preview → ⋯ → Retry deployment。
 6. 審批窗口最長一小時。過期後 AI 路由自動關閉，要再驗收就改 `SKETCH_AI_TEST_EXPIRES_AT`。
 
-### 驗收清單（你在 Preview 上操作，共 8 次以內）
+### 驗收清單（你在 Preview 上操作，共 5 次以內）
 
 | # | 操作 | 應看到 | 次數 |
 | --- | --- | --- | --- |
 | 1 | 未登入開 `/api/generation/status` | `OWNER_REQUIRED` | 0 |
-| 2 | 登入後開 `/api/generation/status` | `configured: true`、`remainingCalls: 8` | 0 |
+| 2 | 登入後開 `/api/generation/status` | `configured: true`、`remainingCalls: 5` | 0 |
 | 3a | 首頁 → 範例草稿「個人作品集」→ 不做任何修改 → 生成網站 | 三個方向；選一個 → 使用此版本 | 1 |
 | 3b | 回草稿 → 描述網站 → 參考圖片加一張 → 等分析完成 | 顯示學到的風格（色調、明暗、氣氛） | 1 |
 | 4 | 網站上點標題 → 註解「標題更溫暖，字放大一些」→ 送出 → 套用 | 字變大、文字改寫；前後比較 | 1 |

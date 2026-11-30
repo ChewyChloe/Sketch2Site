@@ -1,4 +1,4 @@
-{"text":41,"images":2,"usd":0.04712,"left":{"text":19,"images":2,"usd":0.45288}}
+{"text":55,"images":2,"usd":0.088421,"left":{"text":5,"images":2,"usd":0.411579}}
 server-01.log	inspiration-analyse	PASS	0.000620	2611	717	6990
 server-01.log	generate	PASS	0.000987	3428	1289	8328
 server-01.log	generate	PASS	0.000640	3316	1118	7280
@@ -42,3 +42,17 @@ server-23.log	generate	PASS	0.001090	3525	1991	12522
 server-23.log	generate	PASS	0.000522	3358	976	7152
 server-23.log	generate	PASS	0.000677	3515	1167	8919
 server-23.log	generate	PASS	0.000631	3358	1195	8031
+server-24.log	rewrite	PASS	0.000589	4421	294	4515
+server-25.log	rewrite	PASS	0.000242	3898	99	2081
+server-25.log	inspiration-search	PASS	0.032980	25973	765	12404
+server-25.log	critic	PASS	0.000665	3526	624	5779
+server-25.log	generate	PASS	0.000836	2927	1087	7580
+server-25.log	generate	PASS	0.000582	3008	965	7260
+server-26.log	generate	PASS	0.001065	3441	1442	9015
+server-26.log	generate	PASS	0.000622	3329	1078	6763
+server-26.log	generate	PASS	0.000624	3322	1085	7851
+server-26.log	generate	PASS	0.000680	3441	1290	8151
+server-26.log	generate	PASS	0.000563	3329	1059	6569
+server-27.log	generate	PASS	0.000675	3441	1280	7877
+server-27.log	generate	PASS	0.000680	3329	1293	6949
+server-27.log	generate	PASS	0.000499	3322	932	5526
