@@ -240,7 +240,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
         {discovered && (
           <>
             <ul className="web-inspiration-stages" aria-label="各設計網站的情況">
-              {discovered.sources.map((x) => <li key={x.source}>{galleryNames[x.source]}：{galleryStatus[x.status]}{x.status === "ok" ? `，${x.found} 個案例` : ""}</li>)}
+              {discovered.sources.map((x) => <li key={x.source}>{galleryNames[x.source]}：{galleryStatus[x.status]}{x.status === "ok" ? `，${x.found} 個案例` : x.status !== "empty" && aiReady ? "；可以改用下方的「AI 搜尋與分析」，從公開搜尋結果找它的案例" : x.status !== "empty" ? "；其他來源照常可用，也可以直接貼上網址" : ""}</li>)}
             </ul>
             {discovered.cases.length > 0 && (
               <ul className="web-inspiration-found" aria-label="找到的案例">
