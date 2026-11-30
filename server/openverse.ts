@@ -73,7 +73,12 @@ export function relevant(r: Pick<Result, "title" | "tags">, query: string): bool
   const words = [...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !notSubject.has(w)))];
   if (!words.length) return true;
   const title = (r.title ?? "").toLowerCase();
-  return words.some((w) => new RegExp(`\\b${w}`).test(title));
+  const named = (text: string) => words.some((w) => new RegExp(`\\b${w}`).test(text));
+  if (!named(title)) return false;
+  // Tags say what is in the picture (many are machine labels). When a picture has a real set of
+  // them and none names the subject either, the title is about something else (a place, a series).
+  const tags = (r.tags ?? []).map((t) => t.name.toLowerCase());
+  return tags.length < 4 || named(tags.join(" "));
 }
 export function rejectReason(r: Result, q: Pick<PictureQuery, "ratio"> & { query?: string }): string {
   if (!licences.has(r.license)) return "licence";

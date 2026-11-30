@@ -34,6 +34,37 @@ export async function post<T>(path: string, body: unknown, csrf: string, signal?
   return data as T;
 }
 
+/**
+ * How much detail a picture has: the mean strength of its edges on a small grey copy (0 to 255).
+ * Clear photographs measure about 15 to 26; a picture that is soft all over measures under 10 and
+ * reads as a blur at the size of a website frame (2026-12-01: two such macro shots became the
+ * opening pictures of 菜單 and 關於).
+ */
+export function detailScore(grey: ArrayLike<number>, width: number, height: number): number {
+  let sum = 0, n = 0;
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const i = y * width + x;
+    sum += Math.abs(grey[i - 1] + grey[i + 1] + grey[i - width] + grey[i + width] - 4 * grey[i]); n++;
+  }
+  return n ? sum / n : 0;
+}
+export const minDetail = 11;
+/** The detail of a stored picture, or null where it cannot be measured (no canvas). */
+async function storedDetail(ref: string): Promise<number | null> {
+  try {
+    const asset = await readAsset(ref);
+    if (!asset?.blob || typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
+    const bitmap = await createImageBitmap(asset.blob);
+    const w = 160, h = Math.max(8, Math.round(160 * bitmap.height / bitmap.width));
+    const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d"); if (!ctx) return null;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data, grey = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) grey[i] = (data[i * 4] * 299 + data[i * 4 + 1] * 587 + data[i * 4 + 2] * 114) / 1000;
+    return detailScore(grey, w, h);
+  } catch { return null; }
+}
+
 /** A photographer's series: the same creator and the same start of the title. */
 export const series = (p: { creator?: string | null; title: string }) => (p.creator ?? "") + "|" + p.title.replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 18).toLowerCase();
 /** The first unused picture from a series not on the site yet; on the last try, any unused one. */
@@ -141,6 +172,9 @@ export async function fillPictures(draft: CanvasSpec, signal?: AbortSignal, only
         if (!pick) { none++; continue; }
         used.add(pick.id); seen.add(series(pick));
         const got = await takePicture(pick.id, signal, csrf!);
+        // A picture that is a blur all over is not placed; the frame is offered other ways instead.
+        const detail = await storedDetail(got.ref);
+        if (detail !== null && detail < minDetail) { none++; continue; }
         placed.set(n.id, got.ref);
         credits[got.ref] = got.credit;
       } catch (e) {

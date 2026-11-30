@@ -25,6 +25,7 @@ import { AccountButton } from "./AccountButton";
 import { DraftAiEdit } from "./DraftAiEdit";
 import { applySiteEditToDraft } from "./draftAiEdit";
 import { movedPlacements } from "./keptLayout";
+import { setVersionDraftSource } from "./versions";
 import { InspectorSection } from "./InspectorSection";
 import { PanelResizer } from "./PanelResizer";
 import { Select } from "./Select";
@@ -502,6 +503,8 @@ export default function App() {
     if (syncSaves) void save();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncSaves]);
+  // Site versions keep the draft that goes with them (versions.ts).
+  useEffect(() => { setVersionDraftSource(() => state.current.present); return () => setVersionDraftSource(null); }, []);
   function syncFromSite(before: PageSpec, after: PageSpec) {
     const draft = state.current.present;
     const ids = new Set(draft.nodes.map((n) => n.id));
@@ -2047,7 +2050,14 @@ node ? (
               <small>{spec.metadata.siteRestored ? (confirmUpdate ? "會換成草稿目前的內容，還原的版本仍在版本紀錄裡" : "網站會換成草稿目前的內容") : "你在網站上的修改會保留"}</small>
             </div>
           )}
-          <Preview ref={previewRef} onRestore={(label) => { setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) })); setSyncSaves((n) => n + 1); }} clean={cleanView} aiReady={aiReady} brief={noteBrief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
+          <Preview ref={previewRef} onRestore={(label, saved) => {
+            // The version's own draft comes back with the site (one undo step); an older version
+            // saved without a draft leaves the draft as it is and says the two differ.
+            const draft = saved === undefined ? null : CanvasSchema.safeParse(saved);
+            if (draft?.success) setHistory((h) => commit(h, markSiteBuilt(draft.data, true)));
+            else setHistory((h) => ({ ...h, present: markSiteRestored(h.present, label) }));
+            setSyncSaves((n) => n + 1);
+          }} clean={cleanView} aiReady={aiReady} brief={noteBrief} onSiteChange={syncFromSite} device={phoneView ? "mobile" : "desktop"} onDeviceChange={(d) => setPhoneView(d === "mobile")} />
         </div>
         {mode === "home" && (
           <HomePage

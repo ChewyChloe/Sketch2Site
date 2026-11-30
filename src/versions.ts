@@ -19,9 +19,15 @@ const VersionSchema = z
     kind: z.enum(versionKinds),
     at: z.iso.datetime(),
     page: z.unknown(),
+    // The draft as it was with this version of the site (2026-12-01): restoring a version brings
+    // both back, so the draft and a later 更新網站 do not return newer content.
+    draft: z.unknown().optional(),
   })
   .strict();
-export type SiteVersion = { id: string; label: string; kind: VersionKind; at: string; page: PageSpec };
+export type SiteVersion = { id: string; label: string; kind: VersionKind; at: string; page: PageSpec; draft?: unknown };
+// Where the current draft comes from (set by the app; the site workspace does not hold the draft).
+let draftSource: (() => unknown) | null = null;
+export function setVersionDraftSource(source: (() => unknown) | null) { draftSource = source; }
 const ListSchema = z.array(VersionSchema).max(maxVersions);
 
 const keyFor = async (store: IDBObjectStore) => {
@@ -68,14 +74,23 @@ async function withList<T>(mode: IDBTransactionMode, work: (list: SiteVersion[])
 export const listVersions = () => withList("readonly", (list) => ({ result: [...list].reverse() }));
 
 /** Adds a version unless it is identical to the newest one. Oldest versions drop off past the limit. */
-export function addVersion(label: string, kind: VersionKind, page: PageSpec) {
+const copy = (draft: unknown) => { try { return draft === undefined ? undefined : JSON.parse(JSON.stringify(draft)); } catch { return undefined; } };
+export async function addVersion(label: string, kind: VersionKind, page: PageSpec, draftNow?: unknown) {
   const clean = PageSchema.parse(page);
-  return withList("readwrite", (list) => {
+  const draft = copy(draftNow ?? draftSource?.());
+  const added = await withList("readwrite", (list) => {
     const last = list.at(-1);
     if (last && JSON.stringify(last.page) === JSON.stringify(clean)) return { result: null };
-    const version: SiteVersion = { id: crypto.randomUUID(), label: label.trim().slice(0, 40) || "未命名版本", kind, at: new Date().toISOString(), page: clean };
+    const version: SiteVersion = { id: crypto.randomUUID(), label: label.trim().slice(0, 40) || "未命名版本", kind, at: new Date().toISOString(), page: clean, ...(draft !== undefined ? { draft } : {}) };
     return { list: [...list, version].slice(-maxVersions), result: version };
   });
+  // The draft follows a site change a moment later (it syncs from the site): the version takes
+  // the draft as it stands once that has happened.
+  if (added && draftNow === undefined && draftSource) setTimeout(() => {
+    const later = copy(draftSource?.());
+    if (later !== undefined && JSON.stringify(later) !== JSON.stringify(draft)) void withList("readwrite", (list) => ({ list: list.map((v) => (v.id === added.id ? { ...v, draft: later } : v)), result: true })).catch(() => undefined);
+  }, 200);
+  return added;
 }
 
 export function renameVersion(id: string, label: string) {

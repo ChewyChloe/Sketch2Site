@@ -150,5 +150,8 @@ describe("results must show what was searched for (real search, 2026-12-01)", ()
     expect(relevant({ title: "Old film camera on a desk", tags: [] }, "camera contact sheets window warm natural light photography")).toBe(true);
     expect(relevant({ title: "Group photo of 9 ladies and 10 gentlemen, probably", tags: [{ name: "camera" }, { name: "contact" }] }, "camera contact")).toBe(false);
     expect(relevant({ title: "Sunset", tags: [] }, "warm natural light")).toBe(true);
+    // The title names the subject but a full set of tags describes something else: not placed.
+    expect(relevant({ title: "Pour over coffee, Gastown", tags: ["blur", "abstract", "macro", "orange", "texture"].map((name) => ({ name })) }, "pour over coffee")).toBe(false);
+    expect(relevant({ title: "Pour over coffee", tags: ["coffee", "cup", "cafe", "drink"].map((name) => ({ name })) }, "pour over coffee")).toBe(true);
   });
 });

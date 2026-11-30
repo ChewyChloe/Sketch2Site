@@ -100,7 +100,7 @@ export type PreviewHandle = {
   ): Promise<{ ok: boolean; error?: string }>;
 };
 import { DeviceToggle } from "./DeviceToggle";
-export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false, clean = false, onRestore }: { ref?: Ref<PreviewHandle>; /** A saved version was restored on the site (the draft is left as it is). */ onRestore?: (label: string) => void; brief?: NoteBrief; /** 預覽: the site alone, no editing tools, nothing selectable. */ clean?: boolean; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
+export default function Preview({ ref, brief, onSiteChange, device: deviceProp, onDeviceChange, aiReady = false, clean = false, onRestore }: { ref?: Ref<PreviewHandle>; /** A saved version was restored on the site (the draft is left as it is). */ onRestore?: (label: string, draft?: unknown) => void; brief?: NoteBrief; /** 預覽: the site alone, no editing tools, nothing selectable. */ clean?: boolean; /** AI is set up (checked once by the app): AI-only actions show only then. */ aiReady?: boolean; onSiteChange?: (before: import("./pageSpec").PageSpec, after: import("./pageSpec").PageSpec) => void; device?: "desktop" | "mobile"; onDeviceChange?: (d: "desktop" | "mobile") => void }) {
   const pendingEdits = useRef(false);
   const resetProperties = useRef<() => void>(() => {});
   const selectionHead = useRef<string[]>([]);
@@ -679,13 +679,13 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     keepDraft.current = true;
     update({ ...now, history: commitHistory(now.history, v.page), revision: now.revision + 1 });
     keepDraft.current = false;
-    void addVersion("還原：" + v.label.replace(/^(還原：)+/, ""), "restore", v.page).catch(() => undefined);
-    onRestore?.(v.label);
+    void addVersion("還原：" + v.label.replace(/^(還原：)+/, ""), "restore", v.page, v.draft).catch(() => undefined);
+    onRestore?.(v.label, v.draft);
     setTimeline(false);
     setSelected(null);
     setReplay((n) => n + 1);
     setPatchError(false);
-    setNotice(`已還原「${v.label}」，按「撤銷修改」可以回到剛才`);
+    setNotice(v.draft !== undefined ? `已還原「${v.label}」，草稿也一起回到那一版` : `已還原「${v.label}」，按「撤銷修改」可以回到剛才`);
   };
   const runCheck = () => {
     const page = current.current.history.present;

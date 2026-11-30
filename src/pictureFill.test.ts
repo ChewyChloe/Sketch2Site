@@ -77,3 +77,14 @@ describe("only the owner's own photos go into frames that must show the real thi
     } finally { (globalThis as { localStorage?: unknown }).localStorage = was; }
   });
 });
+
+describe("a picture that is a blur all over is not placed (two real macro shots, 2026-12-01)", () => {
+  it("measures edges: a flat or softly graded picture is low, a detailed one is high", async () => {
+    const { detailScore, minDetail } = await import("./pictureSearch");
+    const w = 64, h = 48;
+    const soft = Uint8Array.from({ length: w * h }, (_, i) => 100 + ((i % w) / w) * 40);
+    const sharp = Uint8Array.from({ length: w * h }, (_, i) => (((i % w) >> 2) + (Math.floor(i / w) >> 2)) % 2 ? 220 : 40);
+    expect(detailScore(soft, w, h)).toBeLessThan(minDetail);
+    expect(detailScore(sharp, w, h)).toBeGreaterThan(minDetail);
+  });
+});

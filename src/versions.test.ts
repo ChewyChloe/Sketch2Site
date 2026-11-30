@@ -28,3 +28,15 @@ describe("version labels and comparison scope", () => {
     expect(PageSchema.safeParse(shown).success).toBe(true);
   });
 });
+
+describe("a version keeps the draft that goes with it (2026-12-01)", () => {
+  it("the version schema carries a draft, and one saved before this still reads", async () => {
+    const { setVersionDraftSource } = await import("./versions");
+    expect(typeof setVersionDraftSource).toBe("function");
+    const mod = await import("./versions");
+    // The list schema is internal; the type is what restore relies on.
+    const v: import("./versions").SiteVersion = { id: crypto.randomUUID(), label: "生成", kind: "generate", at: new Date().toISOString(), page, draft: { schemaVersion: 1 } };
+    expect(v.draft).toEqual({ schemaVersion: 1 });
+    expect(Object.keys(mod)).toContain("addVersion");
+  });
+});

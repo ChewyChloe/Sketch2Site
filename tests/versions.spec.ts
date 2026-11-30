@@ -95,3 +95,44 @@ test("phone width: the timeline fits without sideways scrolling", async ({ page 
   await expect(panel.getByRole("list", { name: "版本時間軸" }).getByRole("listitem")).toHaveCount(1);
   expect(await panel.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
 });
+
+// 2026-12-01: restoring a site version left the draft at its newer state, so a later 更新網站 brought
+// the newer content back. A version now keeps the draft that goes with it.
+test("restoring a version brings its draft back too", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  const id = (n: number) => `76000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const node = (n: number, type: string, y: number, content: string) => ({ id: id(n), type, x: 80, y, width: 600, height: 90, content, effects: [], parentId: null, assetId: null, zIndex: n });
+  const draft = { schemaVersion: 1, constraints: [], metadata: { name: "小島咖啡", width: 1440, height: 1200 }, nodes: [node(1, "heading", 80, "最初的標題"), node(2, "text", 220, "第一版的段落")] };
+  await page.goto("/?draft");
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  await page.evaluate((d) => new Promise<void>((res) => { const r = indexedDB.open("sketch2site", 3); r.onsuccess = () => { const tx = r.result.transaction("drafts", "readwrite"); tx.objectStore("drafts").put(d, "current"); tx.oncomplete = () => { r.result.close(); res(); }; }; }), draft);
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("草稿已就緒");
+  await expect(page.locator('[data-testid="canvas-node"]')).toHaveCount(2);
+  await openWebsiteWorkspace(page);
+  await load(page, "小島咖啡", "最初的標題");
+  await pageAction(page, "版本紀錄");
+  let panel = page.getByRole("dialog", { name: "網站版本" });
+  await panel.getByLabel("版本名稱").fill("第一版");
+  await panel.getByRole("button", { name: "存成新版本" }).click();
+  await expect(panel.getByRole("list", { name: "版本時間軸" }).getByRole("listitem")).toHaveCount(1);
+  await panel.getByRole("button", { name: "關閉版本" }).click();
+
+  // The draft changes after that version: the paragraph is removed.
+  await page.getByRole("tab", { name: "草稿", exact: true }).or(page.getByRole("link", { name: "草稿", exact: true })).or(page.getByRole("button", { name: "草稿", exact: true })).first().click();
+  await page.locator('[data-testid="canvas-node"]').filter({ hasText: "第一版的段落" }).click();
+  await page.keyboard.press("Delete");
+  await expect(page.locator('[data-testid="canvas-node"]')).toHaveCount(1);
+
+  await openWebsiteWorkspace(page);
+  await pageAction(page, "版本紀錄");
+  panel = page.getByRole("dialog", { name: "網站版本" });
+  const item = panel.getByRole("list", { name: "版本時間軸" }).getByRole("listitem").filter({ hasText: "第一版" });
+  await item.getByRole("button", { name: "還原", exact: true }).click();
+  const confirm = page.getByRole("button", { name: "還原這一版" });
+  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  await expect(page.getByRole("status").filter({ hasText: "草稿也一起回到那一版" })).toBeVisible();
+  await page.getByRole("tab", { name: "草稿", exact: true }).or(page.getByRole("link", { name: "草稿", exact: true })).or(page.getByRole("button", { name: "草稿", exact: true })).first().click();
+  await expect(page.locator('[data-testid="canvas-node"]')).toHaveCount(2);
+  await expect(page.locator('[data-testid="canvas-node"]').filter({ hasText: "第一版的段落" })).toBeVisible();
+});
