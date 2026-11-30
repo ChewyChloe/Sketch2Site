@@ -158,9 +158,15 @@ jobs:
             sleep 10
           done
           [ "$code" = 200 ] || { echo "Site answered $code"; exit 1; }
-          # AI routes must still require the owner's sign-in.
-          body=$(curl -s "$URL/api/generation/status")
-          echo "AI status without sign-in: $body"
+          # AI routes must still require the owner's sign-in. A new deployment can answer with a
+          # Cloudflare placeholder page for a few seconds before its Functions are live
+          # (2026-12-01), so the check waits for a JSON answer before judging it.
+          for i in 1 2 3 4 5 6 7 8; do
+            body=$(curl -s "$URL/api/generation/status")
+            echo "$body" | grep -q '^{' && break
+            sleep 10
+          done
+          echo "AI status without sign-in: $(echo "$body" | head -c 200)"
           echo "$body" | grep -q '"OWNER_REQUIRED"' || { echo "AI routes are not protected"; exit 1; }
           echo "### Deployed ${TARGET}: $URL" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit ${GITHUB_SHA}; AI routes answer OWNER_REQUIRED without sign-in." >> "$GITHUB_STEP_SUMMARY"
