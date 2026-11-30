@@ -32,8 +32,9 @@ function inspect() {
   const rootBox = root.getBoundingClientRect();
   const visible = (el) => { const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05 && r.width > 1 && r.height > 1; };
   const intended = (el, what) => Boolean(el.closest(`[data-intent~="${what}"]`));
-  const textEls = [...root.querySelectorAll("h1,h2,h3,h4,p,li,a,button,label,span,small,strong,em,figcaption,td,th")]
-    .filter((el) => visible(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  // Word pieces of a split Chinese heading (.ph) are measured as the heading, not one by one.
+  const textEls = [...root.querySelectorAll("h1,h2,h3,h4,p,li,a,button,label,span:not(.ph),small,strong,em,figcaption,td,th")]
+    .filter((el) => visible(el) && [...el.childNodes].some((n) => (n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && n.classList.contains("ph"))));
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const background = (el) => {

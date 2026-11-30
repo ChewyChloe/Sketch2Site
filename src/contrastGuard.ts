@@ -48,7 +48,8 @@ export function readableColour(fg: RGB, bg: RGB, target: number): RGB | null {
   return contrast(ends[0], bg) >= contrast(ends[1], bg) ? ends[0] : ends[1];
 }
 
-const TEXT = "h1,h2,h3,h4,p,li,a,button,label,small,strong,em,figcaption,td,th,span";
+// A Chinese heading split into words (.ph, PageRuntime) is judged as the heading, not word by word.
+const TEXT = "h1,h2,h3,h4,p,li,a,button,label,small,strong,em,figcaption,td,th,span:not(.ph)";
 /** Applies the floor to a rendered page; returns how many elements were adjusted. */
 export function guardContrast(root: HTMLElement): number {
   let fixed = 0;
@@ -56,7 +57,7 @@ export function guardContrast(root: HTMLElement): number {
   for (const el of root.querySelectorAll<HTMLElement>("[data-contrast-fixed]")) { el.style.removeProperty("color"); el.removeAttribute("data-contrast-fixed"); }
   const els = [...root.querySelectorAll<HTMLElement>(TEXT)].slice(0, 800);
   for (const el of els) {
-    if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())) continue;
+    if (!el.childNodes.length || ![...el.childNodes].some((n) => (n.nodeType === 3 && n.textContent?.trim()) || (n instanceof HTMLElement && n.classList.contains("ph")))) continue;
     // The owner's colour (inline, or chosen in the text toolbar: data-ts "color") is kept.
     if (el.style.getPropertyValue("color") || el.closest('[data-ts~="color"]')) continue;
     if (el.closest("[data-intent~=\"contrast\"]")) continue;

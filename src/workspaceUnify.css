@@ -157,3 +157,13 @@
 .direction-card { align-content: start; }
 /* 存成我的風格: its name field and buttons on their own line under the variants. */
 .habit-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; padding: 0 12px; }
+/* Menus opened from the dark tool row are light panels: dark text again (2026-12-01, UI test:
+   their items inherited the tool row's cream text and nearly vanished). */
+.preview-workspace:not(.is-clean) > .visual-tools .workbench-menu-content {
+  --ui-ink: #0d0e11; --ui-muted: #55534d; --ui-line: #d9d7cf; --ui-hover: #eef1ef;
+  --ctl-ink: #0d0e11; --ctl-muted: #55534d; --ctl-line: #d9d7cf; --ctl-hover: #eef1ef;
+  color: #0d0e11 !important; background: #fff !important;
+}
+.preview-workspace:not(.is-clean) > .visual-tools .workbench-menu-content :is(button, .menu-label, span, label) { color: #0d0e11 !important; }
+.preview-workspace:not(.is-clean) > .visual-tools .workbench-menu-content button:hover:not(:disabled) { background: #eef1ef !important; }
+.preview-workspace:not(.is-clean) > .visual-tools .workbench-menu-content button[aria-pressed="true"] { background: #e3fbea !important; font-weight: 800; }

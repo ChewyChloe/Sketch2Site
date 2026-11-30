@@ -51,3 +51,13 @@ describe("contrast floor leaves deliberate lettering alone", () => {
     expect(document.getElementById("outline")!.hasAttribute("data-contrast-fixed")).toBe(false);
   });
 });
+
+describe("contrast floor on a Chinese heading split into words", () => {
+  it("judges and fixes the heading itself, not each word piece", () => {
+    document.body.innerHTML = `<div class="rendered-page" style="background:#ffffff"><h2 id="split"><span class="ph">圖書館</span><span class="ph">座位</span></h2></div>`;
+    const style = document.createElement("style"); style.textContent = "#split { color: rgb(200, 200, 200); }"; document.head.append(style);
+    guardContrast(document.querySelector(".rendered-page") as HTMLElement);
+    expect(document.getElementById("split")!.hasAttribute("data-contrast-fixed")).toBe(true);
+    expect(document.querySelectorAll(".ph[data-contrast-fixed]")).toHaveLength(0);
+  });
+});

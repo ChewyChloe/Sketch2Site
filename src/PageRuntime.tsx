@@ -180,12 +180,36 @@ function drawnRow(grid: PageNode) {
   const widths = kids.map((k) => k.frame!.w);
   return Math.max(...widths) / Math.min(...widths) > 1.15;
 }
-// A heading's closing punctuation stays with the character before it: with keep-all and
-// overflow-wrap, Chrome can otherwise leave a lone 「。」 on the last line (2026-11-29 acceptance).
+// Chinese headings break between words, never inside one (2026-12-01, real-AI review: 糾｜紛,
+// 沒關｜係, a lone 市 or 測 on the last line, a comma alone on a line). The browser does not know
+// where Chinese words end, so the heading is split into words (Intl.Segmenter, the same idea
+// as Chrome's auto-phrase for Japanese); each word stays whole, punctuation stays with the word
+// before it and an opening bracket with the word after it. siteQuality.css lets such a heading
+// break only between those words. Without a segmenter, only the punctuation is kept together.
+const opening = /^[《「『（〈【〔(\[]+$/u, closing = /^[。，、！？；：」』）》〉】〕…．.,!?:;)\]]+$/u;
+const cjk = /[\u3400-\u9fff\uf900-\ufaff]/u;
+let segmenter: Intl.Segmenter | null | undefined;
+function phrases(text: string): string[] | null {
+  if (segmenter === undefined) segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("zh-Hant", { granularity: "word" }) : null;
+  if (!segmenter || !cjk.test(text)) return null;
+  const out: string[] = [];
+  let carry = "";
+  for (const { segment } of segmenter.segment(text)) {
+    if (/^\s+$/u.test(segment)) { if (out.length) out[out.length - 1] += segment; else carry += segment; continue; }
+    if (closing.test(segment) && out.length) { out[out.length - 1] += segment; continue; }
+    if (opening.test(segment)) { carry += segment; continue; }
+    out.push(carry + segment); carry = "";
+  }
+  if (carry) out.push(carry);
+  return out;
+}
 function gluePunctuation(text?: string) {
-  const m = text?.match(/^([\s\S]*?)(\S[。，、！？；：」』）》〉…．.,!?]+)$/u);
-  if (!m || !m[1]) return text;
-  return <>{m[1]}<span style={{ whiteSpace: "nowrap" }}>{m[2]}</span></>;
+  if (!text) return text;
+  const words = phrases(text);
+  if (words) return <>{words.map((w, i) => <span key={i} className="ph">{w}</span>)}</>;
+  const parts = text.split(/(\S[。，、！？；：」』）》〉…．.,!?]+)/u);
+  if (parts.length < 2) return text;
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} style={{ whiteSpace: "nowrap" }}>{p}</span> : p))}</>;
 }
 
 export function FrameBox({ look, children, className = "", ratio }: { look?: ImageLook; children: ReactNode; className?: string; ratio?: number }) {

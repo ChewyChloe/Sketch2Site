@@ -99,18 +99,25 @@ export function playReferenceTypography(host: HTMLElement, effect: MotionInstanc
         }
         case "reading-hop": {
             r.entrance(() => {
-                const original = Array.from(host.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
-                if (!original?.textContent) return;
-                const text = original.textContent;
-                const glyphs = segment(text).slice(0, 28);
+                // The text may sit in word pieces (.ph, Chinese headings split into words), not only
+                // directly in the element: walk every text node of the original words.
+                const texts: Text[] = [];
+                const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, { acceptNode: node => (node.parentElement?.closest("[aria-hidden='true']") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+                for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n as Text).textContent) texts.push(n as Text);
+                if (!texts.length) return;
                 const range = document.createRange(), origin = host.getBoundingClientRect();
                 const boxes: DOMRect[] = [];
-                let offset = 0;
-                for (const glyph of glyphs) {
-                    range.setStart(original, offset);
-                    offset += glyph.length;
-                    range.setEnd(original, offset);
-                    if (glyph.trim()) boxes.push(range.getBoundingClientRect());
+                let count = 0;
+                for (const original of texts) {
+                    let offset = 0;
+                    for (const glyph of segment(original.textContent ?? "")) {
+                        if (count >= 28) break;
+                        range.setStart(original, offset);
+                        offset += glyph.length;
+                        range.setEnd(original, offset);
+                        if (glyph.trim()) boxes.push(range.getBoundingClientRect());
+                        count++;
+                    }
                 }
                 if (boxes.length < 2) return;
                 const bar = layer("ref-reading-hop");

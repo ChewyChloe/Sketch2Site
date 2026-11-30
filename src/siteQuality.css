@@ -17,3 +17,8 @@
     min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box;
   }
 }
+
+/* Chinese headings split into words (PageRuntime phrases): break only between words, never inside
+   one, so no word is cut and no punctuation starts a line. (2026-12-01) */
+.rendered-page .page-heading:has(> .ph) { word-break: normal !important; overflow-wrap: normal !important; line-break: strict; }
+.rendered-page .page-heading > .ph { white-space: nowrap; }
