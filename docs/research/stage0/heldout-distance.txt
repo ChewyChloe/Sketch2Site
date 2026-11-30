@@ -1,0 +1,3 @@
+law-firm ↔ kids-art: 0.93
+law-firm ↔ indie-games: 0.62
+kids-art ↔ indie-games: 0.58

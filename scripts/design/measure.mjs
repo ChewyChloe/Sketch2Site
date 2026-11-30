@@ -143,7 +143,15 @@ for (const file of files) {
       const reloaded = page.waitForEvent("load");
       await page.getByLabel("開啟專案檔").setInputFiles({ name: name + ".sketch2site.json", mimeType: "application/json", buffer: Buffer.from(text) });
       await reloaded;
-      await openSite();
+      if (/"page"\s*:\s*null/.test(text)) {
+        // A draft without a site (held-out cases): build it locally, as the app does without AI.
+        await page.goto(base + "/?draft");
+        await page.getByRole("status").filter({ hasText: "草稿已就緒" }).first().waitFor({ timeout: 20000 });
+        await page.getByRole("button", { name: "生成網站", exact: true }).click();
+        const candidate = page.getByRole("main", { name: "生成候選預覽" });
+        await candidate.getByRole("button", { name: "使用此版本", exact: true }).click({ timeout: 30000 });
+        await candidate.waitFor({ state: "detached", timeout: 20000 });
+      } else await openSite();
     } else {
       await page.getByLabel("載入頁面檔案").setInputFiles({ name: name + ".json", mimeType: "application/json", buffer: Buffer.from(text) });
     }

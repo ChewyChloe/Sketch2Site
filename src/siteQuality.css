@@ -1,0 +1,19 @@
+/* Quality floor for generated sites (2026-12-01). Only objective problems live here: things no
+   design intends. Aesthetic choices (spacing, corners, columns, line breaks) do not belong here.
+
+   A picture never stretches out of its own shape. In a box with both sides fixed (a kept
+   composition draws every picture at the size the owner drew), the browser's default
+   object-fit: fill squashed it (B: a 900×1040 portrait drawn 1.65× too wide). The picture is now
+   cropped to the box instead; a fit chosen on the element itself (style, contain) still wins. */
+/* Lowest specificity on purpose: any fit a design chooses (ArtPlan, contained imagery, logos,
+   screenshots) overrides it; it only replaces the browser default. */
+.rendered-page :where(.page-image) :where(img) { object-fit: cover; }
+
+/* Touch targets: on phones every link and button the visitor taps alone is at least 44px tall
+   (WCAG 2.5.5 / Apple HIG). The text keeps its size and position: only the tappable area grows
+   (2026-12-01: the site name was 22–31px, 回到頂端 31px, 選單 43px). */
+@container (max-width: 600px) {
+  .rendered-page :is(.page-nav .page-brand, .page-nav-menu, .page-footer > a, .page-footer a.page-footer-top) {
+    min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box;
+  }
+}

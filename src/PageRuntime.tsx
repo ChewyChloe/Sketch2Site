@@ -9,6 +9,7 @@ import {useSignatureMotion} from "./SignatureMotion";
 import {useReferenceMotion} from "./ReferenceMotion";
 import {useExtendedMotion,LetterAssembly,AccentStroke,DisclosurePanel,TabbedPanels} from "./ExtendedMotion";
 import {FoldReveal} from "./FoldReveal";
+import { guardContrast } from "./contrastGuard";
 import {PhysicsTags} from "./PhysicsTags";
 import {CountUp,CurvedText,FlipCard,useReducedMotion} from "./MotionRuntime";
 import {MediaView} from "./MediaRuntime";
@@ -49,6 +50,7 @@ import "./compositionPlan.css";
 import "./artDirection.css";
 import "./artDetail.css";
 import "./artMaster.css";
+import "./siteQuality.css";
 import { detailOf, phraseLength } from "./artDirectionSchema";
 import { composeOf } from "./compositionPlan";
 type Effect = PageNode["effects"][number];
@@ -954,6 +956,18 @@ export function PageRuntime({
       target.focus({ preventScroll: true });
     } else if (id === "") rootRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [view]);
+  // Quality floor: readable text on whatever is actually behind it (contrastGuard.ts). Run when
+  // the page or the view changes and when its width changes; it touches the rendered page only.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === "undefined") return;
+    let frame = requestAnimationFrame(() => guardContrast(root));
+    const again = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => guardContrast(root)); };
+    const late = window.setTimeout(again, 600);
+    const ro = new ResizeObserver(again);
+    ro.observe(root);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(late); ro.disconnect(); };
+  }, [input, view]);
   const result = useMemo(() => {
     const checked = validatePage(input);
     return checked.ok

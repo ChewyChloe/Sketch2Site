@@ -10,6 +10,7 @@ import { composeLabels, planText, type PlanId } from "./compositionPlan";
 import { applyArt, describeArt } from "./artDirection";
 import type { Direction } from "./directions";
 import { describeTaste, preferredPlans, recordTaste, resetTaste } from "./preferences";
+import { diffDirections, recordDecisions } from "./decisionLog";
 import { applyDirection, directionsFor, keptDirections, firstTwo, sameDirection, variantAccent, variantsFor, type Ask, type Variant } from "./directions";
 export default function CandidatePreview({
   candidate,
@@ -70,6 +71,26 @@ export default function CandidatePreview({
     const order = preferredPlans(plans);
     return ds.map((d, i) => ({ ...d, plan: order[i] }));
   }, [candidate, brief]);
+  // Decision log (decisionLog.ts): what the model chose, what is shown, and why they differ.
+  const logged = useRef<unknown>(null);
+  useEffect(() => {
+    if (logged.current === candidate) return;
+    logged.current = candidate;
+    const kept = candidate.page.layoutFreedom === "keep" || candidate.page.layoutFreedom === "exact";
+    const why = (field: string) =>
+      kept && /^(concept|composition|plan|compose|theme)\b/.test(field) ? "保留構圖：不改版面，構圖與概念由程式清除或統一"
+      : kept && /^art\./.test(field) ? "保留構圖：三個方向的美術設定由程式拉開差異（spreadArts）"
+      : field === "plan" ? "依你過去的選擇調整構圖順序"
+      : "程式調整";
+    void recordDecisions({
+      at: new Date().toISOString(),
+      source: candidate.directions ? "ai" : "local",
+      layoutFreedom: candidate.page.layoutFreedom ?? null,
+      model: (candidate.directions ?? []) as unknown as Record<string, unknown>[],
+      shown: directions as unknown as Record<string, unknown>[],
+      rewrites: diffDirections(candidate.directions as unknown[] | undefined, directions, why),
+    });
+  }, [candidate, directions]);
   useEffect(() => { if (!candidate.page.plan && !hasImplicitLayoutLock(candidate.page) && candidate.page.layoutFreedom !== "keep" && candidate.page.layoutFreedom !== "exact") setPlan(directions[0]?.plan ?? undefined); }, [directions, candidate.page]);
   const [variant, setVariant] = useState(0);
   const [compareOpen, setCompareOpen] = useState(true);
