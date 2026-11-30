@@ -15,7 +15,7 @@ import { recordTaste } from "./preferences";
 import { copyStyle, dropPlacement, movePatch, nudge, pastePatches, sameKind, type CopiedStyle } from "./siteMove";
 import { VersionTimeline } from "./VersionTimeline";
 import { CompareView } from "./CompareView";
-import { addVersion, listVersions, sectionLabel, type SiteVersion } from "./versions";
+import { addVersion, currentDraft, listVersions, sectionLabel, type SiteVersion } from "./versions";
 import {MotionControlsFields} from "./MotionControls";
 import {motionCatalog,defaultControls,type MotionControls} from "./motionCatalog";
 import {motionDuration,createMotion,numericContent,combinationReason,targetReason,type MotionId} from "./motion";
@@ -134,9 +134,13 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     accept: async (page, target, replacing) => {
       if (pendingEdits.current)
         return { ok: false, error: "請先套用或捨棄屬性修改" };
+      // The draft this site was built from, taken now: the version keeps it even if the owner edits
+      // the site straight away (2026-12-01: an edit made within a moment was saved into 最初版本's
+      // draft, so restoring it could not bring the draft back).
+      const draftNow = currentDraft();
       const result = await persistence.acceptGeneration(page, target);
       if (result.ok) {
-        void listVersions().then((v) => addVersion(v.length ? "重新生成的版本" : "最初版本", "generate", page)).catch(() => undefined);
+        void listVersions().then((v) => addVersion(v.length ? "重新生成的版本" : "最初版本", "generate", page, draftNow ?? undefined)).catch(() => undefined);
         setSource("");
         setSelected(null);
         setNotice("");
@@ -404,6 +408,25 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     publishSelection([]);
     setAnnotations({ past: [], present: [], future: [] });
   }, [session.sessionId]);
+  // Ctrl/⌘+Z undoes and Ctrl/⌘+Shift+Z or Ctrl+Y redoes in the 網站 workspace too (2026-12-01:
+  // the draft's shortcut handler stops in this mode, so the keys did nothing here).
+  const travelKey = useRef<(d: "undo" | "redo") => void>(() => {});
+  travelKey.current = travel;
+  const workspace = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k !== "z" && k !== "y") return;
+      const root = workspace.current;
+      if (!root || !root.getClientRects().length || root.classList.contains("is-clean")) return;
+      if (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true],[contenteditable=''],.animation-library")) return;
+      e.preventDefault();
+      travelKey.current(e.shiftKey || k === "y" ? "redo" : "undo");
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) {
@@ -736,6 +759,8 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
       await importProjectFile(await file.text());
       const { projectSwitch } = await import("./projects");
       projectSwitch.reloading = true;
+      // Open the imported project itself after the reload, not the home page (2026-12-01).
+      try { sessionStorage.setItem("sketch2site.openDraft", "1"); } catch { /* it is still listed on the home page */ }
       window.location.reload();
     } catch (e) {
       setPatchError(true);
@@ -854,7 +879,7 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     </>
   );
   return (
-    <main className={"preview-workspace" + (clean ? " is-clean" : "")} aria-label={clean ? "網站預覽" : "網站編輯"}>
+    <main ref={workspace} className={"preview-workspace" + (clean ? " is-clean" : "")} aria-label={clean ? "網站預覽" : "網站編輯"}>
       {timeline && <VersionTimeline current={session.history.present} onRestore={restoreVersion} onClose={() => setTimeline(false)} />}
       {compare && (
         <CompareView
@@ -1045,8 +1070,9 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
           >
             重播動畫
           </button>
-          <div className="menu-label">主題</div>
-          {pickableThemes.map((id) => {
+          {/* A site drawn from design tokens has no theme: the list would change nothing (2026-12-01). */}
+          {current.current.history.present.design ? null : <div className="menu-label">主題</div>}
+          {!current.current.history.present.design && pickableThemes.map((id) => {
             const page = current.current.history.present;
             return (
               <button

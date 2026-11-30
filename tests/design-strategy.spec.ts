@@ -97,3 +97,41 @@ test("token directions: the strategy is shown, the page is drawn from the tokens
   await openWebsiteWorkspace(page);
   await expect(page.getByTestId("preview-frame").locator(".rendered-page").first()).toHaveAttribute("data-d-texture", "paper");
 });
+
+test("on a token site: 字變大 grows the heading, Ctrl+Z undoes it, no theme list, the closing button is centred", async ({ page }) => {
+  await generate(page);
+  await page.getByRole("button", { name: "使用此版本" }).click();
+  const frame = page.getByTestId("preview-frame");
+  const site = frame.locator(".rendered-page").first();
+  await expect(site).toHaveAttribute("data-design", "");
+  // UI test 2026-12-01: the size field started from the draft's 32px, so 字變大 made a big heading smaller.
+  await page.getByRole("button", { name: "工具", exact: true }).click();
+  const heading = frame.locator(".page-main > .page-section:not(.role-hero) h2.page-heading").first();
+  await heading.click();
+  const bar = page.getByRole("toolbar", { name: "直接修改這個元件" });
+  await expect(bar).toBeVisible();
+  // Measured once selected (opening the tools narrows the page, and the heading scales with it).
+  const before = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  // The field shows the desktop size: on-screen size scaled back to a 1440px page.
+  const width = await site.evaluate((el) => (el as HTMLElement).clientWidth);
+  await expect(bar.getByLabel("字級大小")).toHaveValue(String(Math.min(120, Math.round(before * Math.max(1, 1440 / width)))));
+  await bar.getByRole("button", { name: "字變大" }).click();
+  await expect.poll(() => heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(Math.min(before, 119));
+  await expect(heading).toHaveAttribute("style", /font-size/);
+  // Ctrl+Z works in the 網站 workspace too.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  // (The page widens when the tools close, so the owner's size setting itself is what must be gone.)
+  await expect.poll(() => heading.evaluate((el) => el.getAttribute("style") ?? "")).not.toContain("font-size");
+  await expect(page.getByText("已撤銷修改")).toBeVisible();
+  // A token site has no theme: the 檢視 menu does not offer one.
+  await page.locator(".visual-tools .workbench-menu > summary").filter({ hasText: "檢視" }).click();
+  await expect(page.locator(".visual-tools .workbench-menu-content .theme-swatch")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // The closing call to action is centred as a whole, its button too.
+  const cta = site.locator(".role-cta").last();
+  if (await cta.count()) {
+    const [b, s] = await Promise.all([cta.locator(".page-button").first().boundingBox(), cta.boundingBox()]);
+    expect(Math.abs(b!.x + b!.width / 2 - (s!.x + s!.width / 2))).toBeLessThan(24);
+  }
+});

@@ -329,7 +329,8 @@ export function directionsFor(page: PageSpec, brief?: { mood?: string; ask?: Ask
   if (page.layoutFreedom === "keep" || page.layoutFreedom === "exact") return keptDirections(page);
   const current: Direction = {
     name: page.concept ? conceptText[page.concept].name : themeLabels[page.theme ?? "classic"] + (page.composition === "editorial" ? "編排" : "整齊"),
-    why: page.concept ? conceptText[page.concept].idea : "照你的描述選的色調，每一段" + (page.composition === "editorial" ? "排法不同" : "整齊排好"),
+    // Only claim the description when there is one (2026-12-01).
+    why: page.concept ? conceptText[page.concept].idea : (brief?.mood ? "照你的描述選的色調" : "依網站內容選的色調") + "，每一段" + (page.composition === "editorial" ? "排法不同" : "整齊排好"),
     concept: page.concept ?? "none",
     theme: page.theme && page.theme !== "sunrise" ? page.theme : "classic",
     composition: page.composition === "editorial" ? "editorial" : "tidy",

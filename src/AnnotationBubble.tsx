@@ -94,7 +94,9 @@ export function AnnotationBubble({
       return;
     }
     if (!result.ok) return setStatus({ ok: false, message: result.message });
-    if (result.patches.length && !onApply(result.patches, result.scope)) return setStatus({ ok: false, message: "這樣改不了，頁面沒有變動" });
+    // Nothing to change (e.g. 已經是最大的標題): say so as is, without "已" or an undo hint (2026-12-01).
+    if (!result.patches.length) return setStatus({ ok: false, message: result.summary.join("、") || "頁面沒有變動" });
+    if (!onApply(result.patches, result.scope)) return setStatus({ ok: false, message: "這樣改不了，頁面沒有變動" });
     const extra = result.skipped.length ? `（看不懂：${result.skipped.join("、")}）` : "";
     setStatus({ ok: true, message: "已" + result.summary.join("、") + (extra ? "，" + extra.replace(/^[，。\s]+/, "") : "") });
     setText("");

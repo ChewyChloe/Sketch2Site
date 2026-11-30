@@ -637,6 +637,9 @@ export function materializeWithFill(canvasInput: unknown, layout: unknown, fill:
   const checked = answer?.data && mode !== "create" ? { ...answer.data, proposals: [] } : answer?.data;
   const filled = applyFill(canvas, checked, mode);
   let page = materialize(filled.canvas, layout);
+  // An untitled draft takes the suggested site name for the site's own title (2026-12-01: the
+  // generated header read 未命名草稿). The project's name is left to the owner.
+  if (filled.siteName && /^未命名/.test(canvas.metadata.name)) page = { ...page, metadata: { ...page.metadata, title: filled.siteName } };
   const ai = filled.canvas.metadata.aiContent;
   if (ai && filled.applied.length) page = { ...page, aiContent: Object.fromEntries(Object.entries(ai).filter(([id]) => filled.applied.includes(id))) };
   return {

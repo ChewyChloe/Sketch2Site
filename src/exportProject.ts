@@ -176,7 +176,8 @@ export async function exportProjectFiles(
   // 明體 (brand serif, serif themes and art directions): Noto Serif TC, only when the page uses it.
   files.push(...(await exportFontFiles(pageText, undefined, [notoSansTC, ...(usesRounded ? [huninn] : []), ...(usesSerif(page as never) ? [notoSerifTC] : [])])));
   // A design concept uses the Latin display fonts; they ride along in the same fonts.css.
-  if ((page as { concept?: string }).concept) {
+  // A site drawn from design tokens names them too (EB Garamond, Hanken Grotesk, Space Mono).
+  if ((page as { concept?: string }).concept || (page as { design?: unknown }).design) {
     const display = await exportDisplayFonts();
     const css = files.find((f) => f.path === "src/fonts.css");
     if (css) css.content = String(css.content) + "\n" + display.css;

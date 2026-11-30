@@ -1849,7 +1849,7 @@ node ? (
           {mode === "draft" && (
             <div className="layout-choice">
               <WorkbenchMenu label={layoutModeNames[spec.metadata.layoutMode ?? "preserve"]}>
-                {([["keep", layoutModeNames.keep, "照你的排法，只修對齊、留白和字級"], ["preserve", layoutModeNames.preserve, "每個元件留在原本的位置"], ["reflow", layoutModeNames.reflow, "讓 AI 重新安排區塊和圖文"]] as const).map(([value, name, hint]) => (
+                {([["keep", layoutModeNames.keep, "照你的排法，只修對齊、留白和字級"], ["preserve", layoutModeNames.preserve, "每個元件留在原本的位置"], ["reflow", layoutModeNames.reflow, "重新安排區塊和圖文的位置"]] as const).map(([value, name, hint]) => (
                   <button key={value} type="button" className="layout-option" aria-pressed={(spec.metadata.layoutMode ?? "preserve") === value} disabled={generating} onClick={(e) => { change({ ...spec, metadata: { ...spec.metadata, layoutMode: value } }); e.currentTarget.closest("details")?.removeAttribute("open"); }}>
                     <strong>{name}</strong><small>{hint}</small>
                   </button>

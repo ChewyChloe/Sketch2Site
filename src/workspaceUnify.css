@@ -39,16 +39,16 @@
   color: var(--ws-cream) !important;
   border-bottom: 1px solid #33363b !important;
 }
-.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary, .ui-select-button, select) {
+.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary, .ui-select-button, select):not(.workbench-menu-content *) {
   color: var(--ws-cream) !important;
   background: transparent !important;
   border-color: transparent !important;
   border-radius: 100px !important;
   box-shadow: none !important;
 }
-.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary):hover:not(:disabled) { background: #2c3031 !important; color: var(--ws-green) !important; }
+.preview-workspace:not(.is-clean) > .visual-tools :is(button, summary):hover:not(:disabled):not(.workbench-menu-content *) { background: #2c3031 !important; color: var(--ws-green) !important; }
 .preview-workspace:not(.is-clean) > .visual-tools :is(button, summary):disabled { opacity: .4; }
-.preview-workspace:not(.is-clean) > .visual-tools button[aria-pressed="true"] { background: var(--ws-green) !important; color: var(--ws-ink) !important; font-weight: 800; }
+.preview-workspace:not(.is-clean) > .visual-tools button[aria-pressed="true"]:not(.workbench-menu-content *) { background: var(--ws-green) !important; color: var(--ws-ink) !important; font-weight: 800; }
 .preview-workspace:not(.is-clean) > .visual-tools :is(.ui-select-button, select) { border: 1px solid #3b3f42 !important; }
 .preview-workspace:not(.is-clean) > .visual-tools > :is(small, span, p) { color: var(--ws-dark-muted); }
 .preview-workspace:not(.is-clean) > .visual-tools button :is(span, svg) { color: inherit !important; }
@@ -146,3 +146,14 @@
   .text-toolbar-slot > .text-toolbar .tt-size input { width: 36px; }
   .text-toolbar-slot > .text-toolbar .tt-ai { padding: 0 9px 0 7px; }
 }
+
+/* UI test fixes (2026-12-01) */
+.brief-keep { white-space: nowrap; }
+/* The actions stay in view at the bottom of a long panel or phone sheet. */
+.brief-panel .brief-actions { position: sticky; bottom: -20px; z-index: 2; margin: 0 -22px -20px; padding: 12px 22px 20px; background: linear-gradient(transparent, #fff 14px); }
+/* Enlarged and side-by-side views dim the page behind them. */
+.direction-big { box-shadow: 6px 6px 0 #0d0e11, 0 0 0 100vmax rgb(13 14 17 / .55) !important; }
+/* Cards line up: their rows start at the top whatever lines a card has. */
+.direction-card { align-content: start; }
+/* 存成我的風格: its name field and buttons on their own line under the variants. */
+.habit-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; padding: 0 12px; }

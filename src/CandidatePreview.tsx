@@ -194,7 +194,8 @@ export default function CandidatePreview({
     ...(d.strategy ? [
       `感受：${d.strategy.feeling}`,
       `第一眼：${d.strategy.firstGlance}`,
-      ...d.strategy.decisions.map((x) => "・" + x.intent),
+      // Only decisions the page actually draws; the others are listed once, under 目前畫不出.
+      ...d.strategy.decisions.filter((x) => !d.strategy!.gaps.some((g) => g.includes(`「${x.intent}」`))).map((x) => "・" + x.intent),
       ...d.strategy.avoid.map((x) => `不用${x.what}：${x.why}`),
       ...(d.strategy.gaps.length ? [`目前畫不出：${d.strategy.gaps.join("；")}`] : []),
     ] : []),
@@ -355,16 +356,16 @@ export default function CandidatePreview({
               {v.label}
             </button>
           ))}
-          {saving2 === null ? (
-            <button type="button" className="concept-chip habit-save" onClick={() => setSaving2(currentName)}>存成我的風格</button>
-          ) : (
-            <form className="habit-form" onSubmit={(e) => { e.preventDefault(); if (saving2.trim()) keepHabit(saving2.trim()); }}>
-              <input aria-label="風格名稱" maxLength={12} value={saving2} autoFocus onChange={(e) => setSaving2(e.target.value)} />
-              <button type="submit" className="concept-chip">儲存</button>
-              <button type="button" className="concept-chip" onClick={() => setSaving2(null)}>取消</button>
-            </form>
-          )}
+          <button type="button" className="concept-chip habit-save" aria-expanded={saving2 !== null} onClick={() => setSaving2(saving2 === null ? currentName : null)}>存成我的風格</button>
         </div>
+        {/* Below the chip row, not inside it: on a phone the row scrolls sideways and hid 儲存 (2026-12-01). */}
+        {saving2 !== null && (
+          <form className="habit-form" onSubmit={(e) => { e.preventDefault(); if (saving2.trim()) keepHabit(saving2.trim()); }}>
+            <input aria-label="風格名稱" maxLength={12} value={saving2} autoFocus onChange={(e) => setSaving2(e.target.value)} />
+            <button type="submit" className="concept-chip">儲存</button>
+            <button type="button" className="concept-chip" onClick={() => setSaving2(null)}>取消</button>
+          </form>
+        )}
         {habitNote && <p className="habit-note" role="status">{habitNote}</p>}
         {big !== null && directions[big] && (
           <div className="direction-big" role="dialog" aria-label={"放大看：" + directions[big].name}>

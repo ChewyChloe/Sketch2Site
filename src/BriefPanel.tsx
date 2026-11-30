@@ -16,7 +16,7 @@ import { retrieveDesignCases, searchDesignCases } from "./designRetrieval";
 import { GenerationReview } from "./GenerationReview";
 import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WebInspiration } from "./WebInspiration";
 import { FillModeChooser, LayoutModeChooser } from "./FillModeChooser";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
@@ -239,8 +239,23 @@ export function BriefPanel({
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
   );
+  // Opens just below the app's top bar, however many rows it wraps into (2026-12-01: at 768px the
+  // bar wraps and the panel covered 品牌 and 描述網站). Phones use the bottom sheet instead.
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = root.current, bar = document.querySelector(".topbar");
+      if (!el || !bar) return;
+      const top = Math.round(bar.getBoundingClientRect().bottom + 8);
+      el.style.top = window.innerWidth > 760 ? top + "px" : "";
+      el.style.maxHeight = window.innerWidth > 760 ? `calc(100vh - ${top + 16}px)` : "";
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
   return (
-    <div className="brief-panel" role="dialog" aria-label="描述你的網站">
+    <div ref={root} className="brief-panel" role="dialog" aria-label="描述你的網站">
       <div className="brief-head">
         <h2>描述你的網站</h2>
         <button type="button" className="brief-close" aria-label="關閉" onClick={() => onClose(brief)}><svg className="x-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -260,7 +275,8 @@ export function BriefPanel({
       {/* The four answers read as one sentence with blanks (2026-12-01: the owner missed the first
           fill-in version); the blank being answered opens its choices below the sentence. */}
       <p className="brief-sentence">
-        這是一個給 {blank("audience")} 看的 {blank("purpose")} 網站，感覺要 {blank("mood")}，最想讓人注意到 {blank("focus")}。
+        {/* Each blank stays with the punctuation after it, so no line starts with a comma. */}
+        這是一個給 {blank("audience")} 看的 {blank("purpose")} 網站，感覺要 <span className="brief-keep">{blank("mood")}，</span>最想讓人注意到 <span className="brief-keep">{blank("focus")}。</span>
       </p>
       {active && (
         <div className="brief-choices" id="brief-choices" role="group" aria-label={"選擇" + blankLabels[active]}>

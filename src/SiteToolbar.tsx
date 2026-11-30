@@ -51,13 +51,22 @@ export function SiteToolbar({
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   // Whether the element already reads as bold on the page (headings usually do; serif themes do not).
   const [shownBold, setShownBold] = useState(false);
+  // The size the element actually has on the page (2026-12-01: the toolbar started from the draft's
+  // default 32px, so 字變大 on a 72px heading set it to 36px and made it smaller).
+  const [shownSize, setShownSize] = useState<number | undefined>(undefined);
   useLayoutEffect(() => {
     const host = stage.current;
     if (!host) return;
     const place = () => {
       const el = host.querySelector<HTMLElement>(`[data-page-id="${node.id}"]`);
       if (!el) return setPos(null);
-      setShownBold(Number.parseInt(getComputedStyle(el).fontWeight, 10) >= 600);
+      const cs = getComputedStyle(el);
+      setShownBold(Number.parseInt(cs.fontWeight, 10) >= 600);
+      // Text sizes are desktop sizes that scale with the page width (textCss: size/14.4 cqi), so
+      // the size shown is the desktop one: what is on screen, scaled back to a 1440px page.
+      const pageWidth = el.closest<HTMLElement>(".rendered-page")?.clientWidth || 1440;
+      const px = Math.round(Number.parseFloat(cs.fontSize) * Math.max(1, 1440 / pageWidth));
+      setShownSize(Number.isFinite(px) ? Math.min(120, Math.max(12, px)) : undefined);
       const r = el.getBoundingClientRect(), s = host.getBoundingClientRect();
       const h = box.current?.offsetHeight ?? 52, w = box.current?.offsetWidth ?? 420;
       // Above the element when there is room, otherwise just below it; never past the sides.
@@ -76,7 +85,8 @@ export function SiteToolbar({
   const isImage = node.type === "image";
   // A heading the theme already shows bold: the 粗體 button shows that, and turning it off means normal weight.
   const heavy = node.type === "heading" && (node.text?.bold !== undefined || shownBold);
-  const shown: TextStyle = heavy && node.text?.bold === undefined ? { ...node.text, bold: true } : node.text ?? {};
+  const base: TextStyle = { ...(node.text?.size === undefined && shownSize ? { size: shownSize } : {}), ...node.text };
+  const shown: TextStyle = heavy && node.text?.bold === undefined ? { ...base, bold: true } : base;
   const setText = (patch: Partial<TextStyle> | null) => {
     if (patch && heavy && "bold" in patch && patch.bold === undefined && shown.bold) patch = { ...patch, bold: false };
     if (patch && heavy && patch.bold === true) patch = { ...patch, bold: undefined };

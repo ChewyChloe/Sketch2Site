@@ -21,7 +21,7 @@ export type LayoutModeId = "keep" | "preserve" | "reflow";
 const layoutModes: { id: LayoutModeId; name: string; hint: string }[] = [
   { id: "keep", name: "保留構圖", hint: "照你的排法，只修對齊、留白和字級" },
   { id: "preserve", name: "保留位置", hint: "每個元件留在原本的位置" },
-  { id: "reflow", name: "重新構圖", hint: "讓 AI 重新安排區塊和圖文" },
+  { id: "reflow", name: "重新構圖", hint: "重新安排區塊和圖文的位置" },
 ];
 /** How far the AI may move the draft's layout: a separate choice from how much it writes. */
 export function LayoutModeChooser({ mode, onChange }: { mode: LayoutModeId; onChange: (mode: LayoutModeId) => void }) {

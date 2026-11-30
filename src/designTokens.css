@@ -152,3 +152,37 @@
 .rendered-page[data-design][data-d-align="center"]:is([data-d-labels="tag"], [data-d-labels="sticker"]) .page-section:not(.role-hero) h2.page-heading { align-self: center; margin-inline: auto; }
 /* Centred designs centre their actions too. */
 .rendered-page[data-design][data-d-align="center"] .page-stack > .page-button { align-self: center !important; }
+
+/* ---- Alignment the owner chose (2026-12-01, UI test) ----
+   On a token page the older align rules (data-theme only) do not reach, so 間距與寬度 › 對齊 on a
+   section and 屬性 › 對齊 on a heading changed nothing. The owner's choice wins over the token. */
+.rendered-page[data-design] .page-section:is(.align-center, .align-end) :is(.page-stack, .page-container) { align-items: var(--d-sec-align) !important; }
+.rendered-page[data-design] .page-section.align-center { --d-sec-align: center; --d-sec-text: center; }
+.rendered-page[data-design] .page-section.align-end { --d-sec-align: flex-end; --d-sec-text: end; }
+.rendered-page[data-design] .page-section:is(.align-center, .align-end) :is(.page-heading, .page-paragraph):not([data-ts~="align"]) { text-align: var(--d-sec-text) !important; }
+.rendered-page[data-design] .page-section:is(.align-center, .align-end) .page-paragraph { margin-inline: auto; }
+.rendered-page[data-design] .page-heading.align-center:not([data-ts~="align"]) { text-align: center !important; align-self: stretch; }
+.rendered-page[data-design] .page-heading.align-end:not([data-ts~="align"]) { text-align: end !important; align-self: stretch; }
+/* A closing call to action is centred as a whole: its button follows its centred words. */
+.rendered-page[data-design] .role-cta .page-stack > .page-button { align-self: center !important; }
+.rendered-page[data-design] .role-cta :is(.page-heading, .page-paragraph):not([data-ts~="align"]) { text-align: center !important; margin-inline: auto; }
+.rendered-page[data-design]:is([data-d-labels="tag"], [data-d-labels="sticker"]) .role-cta h2.page-heading { align-self: center; margin-inline: auto; }
+
+/* ---- Quality fixes from the real-AI review (2026-12-01) ---- */
+/* Headings keep CJK words whole and break at punctuation first, as the older looks do. */
+.rendered-page[data-design] .page-heading { word-break: keep-all; overflow-wrap: anywhere; }
+/* Empty picture frames take the design's own colours (a fixed pale tint vanished on dark pages). */
+.rendered-page[data-design] .page-image-placeholder {
+  background: color-mix(in srgb, var(--d-ink-c) 8%, var(--d-surface-c)) !important;
+  border: 1px solid color-mix(in srgb, var(--d-ink-c) 22%, transparent) !important;
+  color: color-mix(in srgb, var(--d-ink-c) 78%, var(--d-surface-c)) !important;
+  border-radius: var(--d-img-radius, var(--d-radius, 0px));
+}
+/* Section numbers inside a tag or sticker label take the label's own text colour. */
+.rendered-page[data-design]:is([data-d-labels="tag"], [data-d-labels="sticker"])[data-d-numerals="on"] .page-main > .page-section:not(.role-hero) h2.page-heading::before { color: currentColor; opacity: .75; }
+/* The phone gallery strip bleeds exactly to the page edge (its bleed must match the container's padding). */
+@container (max-width: 600px) {
+  .rendered-page.rendered-page.rendered-page.rendered-page.rendered-page[data-design][data-gallery="strip"] .role-gallery:not([data-locked]) .page-grid {
+    margin-inline: calc(-1 * clamp(20px, 4cqi, 56px)); padding-inline: clamp(20px, 4cqi, 56px); scroll-padding-inline: clamp(20px, 4cqi, 56px);
+  }
+}

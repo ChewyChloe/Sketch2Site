@@ -67,7 +67,10 @@ export function critique(root: HTMLElement, page: PageSpec): CriticResult {
     const [a, b, c] = [sections[i - 1], sections[i], sections[i + 1]];
     if (a.style.tone === b.style.tone && b.style.tone === c.style.tone && !["hero", "footer"].includes(b.role ?? "")) {
       const next = b.style.tone === "soft" ? "plain" : "soft";
-      findings.push({ id: "rhythm:" + b.id, title: "連續三段同一個底色", why: "整頁像一大塊，看不出段落；中間這段換個底色", targetId: b.id, fixed: fix(b.id, { tone: next }) });
+      // Name the section, so two such findings can be told apart (2026-12-01).
+      const headingOf = (n: typeof b): string => n.type === "heading" && n.content ? n.content : (n.children ?? []).map(headingOf).find(Boolean) ?? "";
+      const name = headingOf(b).slice(0, 12);
+      findings.push({ id: "rhythm:" + b.id, title: name ? `連續三段同一個底色：「${name}」` : "連續三段同一個底色", why: "整頁像一大塊，看不出段落；中間這段換個底色", targetId: b.id, fixed: fix(b.id, { tone: next }) });
       i++;
     }
   }

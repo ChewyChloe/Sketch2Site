@@ -64,10 +64,12 @@ export type DesignTokens = z.infer<typeof DesignTokensSchema>;
 const fontStacks: Record<NonNullable<DesignTokens["headingFont"]>, string> = {
   sans: '"Inter", "Noto Sans TC", system-ui, sans-serif',
   serif: '"EB Garamond", Georgia, "Noto Serif TC", serif',
-  rounded: '"Arial Rounded MT Bold", "Hanken Grotesk", "Noto Sans TC", sans-serif',
+  // Huninn (粉圓) gives Chinese the rounded voice too (2026-12-01: Chinese stayed plain sans).
+  rounded: '"Arial Rounded MT Bold", "Huninn", "jf-openhuninn-2.0", "Noto Sans TC", sans-serif',
   mono: '"Space Mono", ui-monospace, "Noto Sans TC", monospace',
   display: '"Hanken Grotesk", "Inter", "Noto Sans TC", sans-serif',
-  hand: '"Comic Neue", "Chalkboard SE", "Noto Sans TC", cursive',
+  // No handwritten Chinese font is bundled: Huninn is the closest; a hand-lettered look stays a gap.
+  hand: '"Comic Neue", "Chalkboard SE", "Huninn", "jf-openhuninn-2.0", "Noto Sans TC", cursive',
 };
 const shadows = (kind: DesignTokens["shadow"], offset: number) =>
   kind === "hard" ? `${offset}px ${offset}px 0 var(--d-ink)` : kind === "soft" ? `0 ${Math.max(2, offset)}px ${Math.max(8, offset * 3)}px rgb(0 0 0 / .14)` : "none";

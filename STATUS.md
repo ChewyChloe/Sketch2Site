@@ -1,3 +1,10 @@
+## 真實 AI 測試與多代理介面測試（2026-12-01）
+
+- 付費：23 次、US$0.0336（上限 50 次、US$3；其中 2 次是我誤執行腳本）。報告：docs/research/stage3/STAGE3_REPORT.md 第 8 節。
+- 生成網站的上限：輸出 8,192 token、逾時 60 秒（你核准）。
+- 多代理介面測試：回報 39 個問題，重現 38 個；修正 29 個（含部分修正），另 8 個未處理已列原因。見 docs/research/stage3/UI_TEST_20261201.md。
+- 測試：單元 993 PASS；完整 E2E 回歸 466 PASS、1 FAIL（舊的版本還原時序問題，已找到根因並修正，重跑 24 次全過）、8 跳過；版本與生成相關 E2E 27 項 PASS。
+
 ## 設計生成架構：階段 3 設計策略（2026-12-01，付費 0 次）
 
 狀態：DONE／PARTIAL／BLOCKED／NOT STARTED。詳見 docs/research/stage3/STAGE3_REPORT.md。

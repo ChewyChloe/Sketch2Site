@@ -210,7 +210,7 @@ export function NoteMarkers({ notes, stage, page }: { notes: StagedNote[]; stage
         range.selectNodeContents(el);
         const t = el.textContent?.trim() ? range.getBoundingClientRect() : null;
         const r = t && t.width > 0 ? t : el.getBoundingClientRect();
-        return [{ key: note.key, n: i + 1, top: Math.max(2, r.top - s.top - 12), left: Math.max(2, r.left - s.left - 14) }];
+        return [{ key: note.key, n: i + 1, top: Math.max(2, r.top - s.top - 12), left: Math.max(2, r.left - s.left - 28) }];
       }));
     };
     place();
