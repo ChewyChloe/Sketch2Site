@@ -3,7 +3,7 @@ import { combinationReason, createMotion, targetReason, type MotionInstance } fr
 import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
 import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
 import { stageSceneLabels, stageScenes, stageSceneSection } from "./stageScenes";
-import { worldLabels, worldLightLabels, worldLights, worlds } from "./worlds";
+import { worldLightLabels, worldLights, worldShelfLabels, worldShelves, worldWallLabels, worldWalls } from "./worlds";
 
 // Motion and interaction per design direction (2026-12-01). Each direction decides how its site
 // moves: a preset from the library, or a motion the AI designs itself ("ai-motion": a start pose
@@ -69,7 +69,7 @@ export const DirectionMotionAnswerSchema = z
     scene: z.object({ kind: z.enum(stageScenes), strength: num(0.2, 1), why: text(30), ref: z.string().trim().max(40).nullable() }).strict().nullable(),
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
         // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
-    world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().nullable().default(null),
+    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), why: text(30) }).strict().nullable().default(null),
     // The interactive kind's idea: the site's own action as something the visitor does (Interact.tsx).
     idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().nullable().default(null),
     // This direction's own opening words, a different angle from the other two.
@@ -97,7 +97,7 @@ export const DirectionMotionSchema = z
     scene: z.object({ kind: z.enum(stageScenes), strength: z.number().min(0.2).max(1), why: text(30), ref: z.string().max(40).optional() }).strict().optional(),
     refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
     pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).optional(),
-    world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().optional(),
+    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), why: text(30) }).strict().optional(),
     // Which of the three kinds this direction is (set by its position, see asKind).
     kind: z.enum(directionKinds).optional(),
     idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().optional(),
@@ -115,7 +115,7 @@ export function asKind(m: DirectionMotion | null, kind: DirectionKind): Directio
   const { world, pieces, scene, idea, ...rest } = m ?? { picks: [], refs: [] };
   // The interactive one always has an idea to act out; a plain one stands in when none was given.
   if (kind === "interactive") return { ...rest, kind, ...(pieces ? { pieces } : {}), idea: idea ?? { verb: "換個畫面", options: [{ label: "第一眼", line: "先看看這裡" }, { label: "再看看", line: "換個角度" }, { label: "換一張", line: "還有這一面" }], why: "點一下，整個首屏跟著換" } };
-  if (kind === "world") return { ...rest, kind, world: world ?? { kind: "showroom", light: "day", why: "用網站自己的照片佈置" } };
+  if (kind === "world") return { ...rest, kind, world: world ?? { light: "day", shelves: "objects", wall: "pictures", why: "用網站自己的照片佈置" } };
   return { ...rest, kind, ...(scene ? { scene } : {}) };
 }
 
@@ -232,7 +232,7 @@ export function applyDirectionMotion(input: PageSpec, m: DirectionMotion | null 
     for (const pick of m.picks.filter((p) => p.slot === "buttons")) for (const n of slotTargets(page, "buttons")) { if (n.effects.length || press.has(n.id)) continue; const e = instanceFor(pick, n); if (e) press.set(n.id, e); }
     const set = (n: PageNode): PageNode => { const e = press.get(n.id); const next = e ? { ...n, effects: [e] } : n; return next.children ? { ...next, children: next.children.map(set) } : next; };
     const navStyle: NavStyle | undefined = m.nav && page.chrome?.nav !== false ? m.nav : undefined;
-    return { page: { ...page, sections: page.sections.map(set), ...(navStyle ? { chrome: { nav: true, footer: page.chrome?.footer ?? true, ...page.chrome, navStyle } } : {}), extras: { ...page.extras, world: { kind: m.world.kind, light: m.world.light } } }, placed: [], missed: [] };
+    return { page: { ...page, sections: page.sections.map(set), ...(navStyle ? { chrome: { nav: true, footer: page.chrome?.footer ?? true, ...page.chrome, navStyle } } : {}), extras: { ...page.extras, world: { light: m.world.light, shelves: m.world.shelves, wall: m.world.wall } } }, placed: [], missed: [] };
   }
   const add = new Map<string, MotionInstance>();
   const taken = new Set<string>();
@@ -312,7 +312,7 @@ export function describeMotion(m: DirectionMotion | null | undefined): string[] 
     ...(m.kind ? [`類型：${directionKindLabels[m.kind]}`] : []),
     ...(m.idea && m.kind === "interactive" ? [`巧思：「${m.idea.verb}」，${m.idea.why}`] : []),
     ...(m.copy ? [`首屏文字：「${m.copy.headline}」`] : []),
-    ...(m.world ? [`整頁 3D 世界：${worldLabels[m.world.kind]}（${worldLightLabels[m.world.light]}），${m.world.why}`] : []),
+    ...(m.world ? [`整頁 3D 世界：${worldWallLabels[m.world.wall]}、架上放${worldShelfLabels[m.world.shelves]}（${worldLightLabels[m.world.light]}），${m.world.why}`] : []),
     ...(m.scene && !m.world ? [`3D 場景：${stageSceneLabels[m.scene.kind]}，${m.scene.why}${m.scene.ref ? `（參考 ${m.scene.ref}）` : ""}`] : []),
     ...m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`),
   ];

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { worldCorner, type WorldId, type WorldLight } from "./worlds";
+import { worldCorner, type WorldLight, type WorldShelves, type WorldWall } from "./worlds";
 
 // The bookshop world (2026-12-01): one long shop built from the site's own colours, words and
 // pictures. Each section is a corner of it (a wall of books, a table of open books, a picture
@@ -15,8 +15,10 @@ export type WorldStation = {
 };
 export type WorldData = {
   colours: { paper: string; ink: string; accent: string; accent2: string; surface: string };
-  kind: WorldId;
   light: WorldLight;
+  /** What stands on the shelves, and what the opening wall is. */
+  shelves: WorldShelves;
+  wall: WorldWall;
   font: string;
   stations: WorldStation[];
   /** Which station is in view, as a number: 0 is the first, 1.5 is halfway from the second to the third. */
@@ -58,9 +60,9 @@ function photoTexture(img: HTMLImageElement, aspect: number) {
 }
 
 export function createWorld(host: HTMLElement, data: WorldData): World {
-  // The showroom is the same room dressed for any subject: shelves of objects instead of books,
-  // and a wall of the site's own pictures where the bookshop has its wall of books.
-  const show = data.kind === "showroom";
+  // What fills the shelves: [width from, width spread, height from, height spread, gap from, gap spread, empty chance].
+  const fill = ({ books: [0.07, 0.09, 0.44, 0.24, 0.008, 0, 0.07], objects: [0.2, 0.3, 0.18, 0.42, 0.12, 0.2, 0.16], plants: [0.24, 0.2, 0.26, 0.34, 0.16, 0.22, 0.12], records: [0.026, 0.012, 0.6, 0.03, 0.006, 0, 0.05], boxes: [0.5, 0.34, 0.34, 0.2, 0.06, 0.08, 0.1] } as const)[data.shelves];
+  const loose = data.shelves === "books";
   const paper = new THREE.Color(data.colours.paper), ink = new THREE.Color(data.colours.ink), accent = new THREE.Color(data.colours.accent), accent2 = new THREE.Color(data.colours.accent2), surface = new THREE.Color(data.colours.surface);
   const night = data.light === "night" || lum(paper) < 0.25;
   const dusk = !night && data.light === "dusk";
@@ -112,7 +114,9 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   for (let i = 0; i < lines.count; i++) { m4.makeTranslation(-60 + i * 1.2, 0.003, 6); lines.setMatrixAt(i, m4); }
   scene.add(lines);
 
-  const bookTones = [accent, accent2, ink.clone().lerp(paper, 0.25), accent.clone().lerp(paper, 0.45), accent2.clone().lerp(ink, 0.35), surface.clone().lerp(ink, 0.12), accent.clone().lerp(ink, 0.4), new THREE.Color("#e9dfcf")];
+  const paletteTones = [accent, accent2, ink.clone().lerp(paper, 0.25), accent.clone().lerp(paper, 0.45), accent2.clone().lerp(ink, 0.35), surface.clone().lerp(ink, 0.12), accent.clone().lerp(ink, 0.4), new THREE.Color("#e9dfcf")];
+  const green = (h: string) => new THREE.Color(h);
+  const bookTones = data.shelves === "plants" ? [green("#4f8a55"), green("#7fb069"), green("#2f6b46"), green("#a3c585"), green("#c8794f"), accent] : data.shelves === "boxes" ? [green("#c8a26b"), green("#b58a52"), green("#d9bb8a"), accent, accent2] : paletteTones;
 
   /** A bookcase full of books that fly into place, lean out toward the pointer and hop when clicked. */
   function bookcase(parent: THREE.Object3D, cx: number, width: number, rows: number, z: number, delay0: number) {
@@ -128,11 +132,11 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     for (let r = 0; r < rows; r++) {
       let x = -width / 2 + 0.06;
       while (x < width / 2 - 0.2) {
-        if (rng() < (show ? 0.16 : 0.07)) { x += 0.18 + rng() * 0.3; continue; }
-        const w = show ? 0.2 + rng() * 0.3 : 0.07 + rng() * 0.09, h = show ? 0.18 + rng() * 0.42 : 0.44 + rng() * 0.24, lean = !show && rng() < 0.08 ? (rng() - 0.5) * 0.5 : 0;
+        if (rng() < fill[6]) { x += 0.18 + rng() * 0.3; continue; }
+        const w = fill[0] + rng() * fill[1], h = fill[2] + rng() * fill[3], lean = loose && rng() < 0.08 ? (rng() - 0.5) * 0.5 : 0;
         if (x + w > width / 2 - 0.04) break;
         books.push({ x: x + w / 2, y: base + r * rowH + 0.03 + h / 2, w, h, d: 0.3 + rng() * 0.1, lean, sx: (rng() - 0.5) * 14, sy: 3 + rng() * 7, sz: 4 + rng() * 9, spin: (rng() - 0.5) * 9, delay: delay0 + rng() * 1.1 + r * 0.05, pull: 0, target: 0, kick: 0 });
-        x += w + (show ? 0.12 + rng() * 0.2 : 0.008) + (lean ? 0.06 : 0);
+        x += w + fill[4] + rng() * fill[5] + (lean ? 0.06 : 0);
       }
     }
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
@@ -193,7 +197,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   data.stations.forEach((st, i) => {
     const x0 = i * GAP, g = new THREE.Group(); scene.add(g);
     const kind = worldCorner(i, st.role, st.items.length, st.images.length);
-    if (kind === "wall" && show) {
+    if (kind === "wall" && data.wall === "pictures") {
       // A wall of the site's own pictures: panels fly in to form it and come forward under the pointer.
       const all = data.stations.flatMap((x) => x.images).filter((im, k, arr) => arr.indexOf(im) === k);
       const cols = 4, rows = 3, pw = 1.56, ph = 1.22, gapX = 0.14, gapY = 0.14, cx = x0 + 3.5, cy = 2.9;

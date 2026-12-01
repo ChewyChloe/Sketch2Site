@@ -1,9 +1,15 @@
 // Whole-page 3D worlds (worldScene.ts draws them; names only here, so the page format and the
-// server never load three.js). A world turns the site into one continuous place: scrolling moves
+// server never load three.js). A world turns the site into one continuous room: scrolling moves
 // the camera through it and each section has its own corner. The content stays real HTML on top.
-export const worlds = ["bookshop", "showroom"] as const;
-export type WorldId = (typeof worlds)[number];
-export const worldLabels: Record<WorldId, string> = { bookshop: "走進一座書店", showroom: "走進一間展間" };
+// A world is not a fixed theme: the direction furnishes the room for the site it is for (owner,
+// 2026-12-01: "why is the bookshop its own category?"). It says what stands on the shelves and
+// what the opening wall is; the corners come from what each section holds.
+export const worldShelves = ["books", "objects", "plants", "records", "boxes"] as const;
+export type WorldShelves = (typeof worldShelves)[number];
+export const worldShelfLabels: Record<WorldShelves, string> = { books: "書", objects: "擺件", plants: "植物", records: "唱片", boxes: "木箱" };
+export const worldWalls = ["shelves", "pictures"] as const;
+export type WorldWall = (typeof worldWalls)[number];
+export const worldWallLabels: Record<WorldWall, string> = { shelves: "一整面層架", pictures: "照片牆" };
 export const worldLights = ["day", "dusk", "night"] as const;
 export type WorldLight = (typeof worldLights)[number];
 export const worldLightLabels: Record<WorldLight, string> = { day: "白天", dusk: "黃昏", night: "夜晚" };
