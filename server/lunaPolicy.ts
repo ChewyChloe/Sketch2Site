@@ -26,7 +26,7 @@ export const LUNA_MAX_REQUEST_BYTES=40960;
 export const LUNA_RATES=Object.freeze({input:.10,cachedInput:.01,cacheWrite30m:.125,cacheWrite12h:.25,output:.50});
 // All input is reserved at the worst rate permitted by the pinned 30m cache policy.
 export function reserveLunaMicros(inputTokens:number) {
- if(!Number.isSafeInteger(inputTokens)||inputTokens<1||inputTokens>LUNA_MAX_INPUT_TOKENS) throw new GenerationError('LIMIT');
+ if(!Number.isSafeInteger(inputTokens)||inputTokens<1||inputTokens>maxInputTokens()) throw new GenerationError('LIMIT');
  return Math.ceil(inputTokens*LUNA_RATES.cacheWrite30m+LUNA_MAX_OUTPUT_TOKENS*LUNA_RATES.output);
 }
 export function lunaUsageUsd(usage:{inputTokens:number;outputTokens:number;cachedInputTokens?:number|null;cacheWrite30mTokens?:number|null;cacheWrite12hTokens?:number|null}) {

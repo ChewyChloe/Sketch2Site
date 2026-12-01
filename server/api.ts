@@ -567,8 +567,9 @@ export function createGenerationServer(options: Options = {}) {
     if (
       calls >= (options.maxCalls ?? 5) ||
       reserved + reserve > (options.budgetUsd ?? 0.25) ||
-      // One call's worst case; scaled with the output cap (4,096 → 8,192 tokens, 2026-12-01).
-      reserve > 0.15
+      // One call's worst case; scaled with the output cap (4,096 → 8,192 tokens) and the request
+      // limit (24 → 40 KB), both 2026-12-01. A real call costs about US$0.04 to 0.08.
+      reserve > 0.2
     )
       return failure(res, 429, "LIMIT");
     arrivals.push(now);
