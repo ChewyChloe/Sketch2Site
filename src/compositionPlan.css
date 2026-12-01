@@ -70,7 +70,7 @@
     gap: clamp(24px, 4cqi, 64px) !important;
   }
   .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) .page-heading:not([style*="font-size:"]) {
-    font-size: clamp(40px, 8.4cqi, 128px) !important;
+    font-size: min(clamp(40px, 8.4cqi, 128px), var(--fit-h1, 999px)) !important;
     line-height: 1.02 !important;
     letter-spacing: -0.02em;
     max-width: 16ch;
@@ -217,7 +217,7 @@
 /* Phones: the headline plan keeps a large headline; every plan stays one readable column. */
 @container (max-width: 800px) {
   .rendered-page.rendered-page[data-hero="headline"] .role-hero:not([data-locked~="layout"]) .page-heading:not([style*="font-size:"]) {
-    font-size: clamp(32px, 11cqi, 56px) !important;
+    font-size: min(clamp(32px, 11cqi, 56px), var(--fit-h1, 999px)) !important;
     line-height: 1.06 !important;
   }
   .rendered-page.rendered-page[data-hero] .role-hero:not([data-locked~="layout"]) .page-paragraph {

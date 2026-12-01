@@ -57,7 +57,7 @@
 .rendered-page[data-design] h3.page-heading:not([style*="font-size:"]) { font-size: calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c)) !important; }
 .rendered-page[data-design] h2.page-heading:not([style*="font-size:"]) { font-size: calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)) !important; }
 .rendered-page[data-design] h1.page-heading:not([style*="font-size:"]) {
-  font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 13cqi) !important;
+  font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 13cqi, var(--fit-h1, 999px)) !important;
   line-height: 1.02 !important;
 }
 .rendered-page[data-design] .page-paragraph { max-inline-size: var(--d-measure, 38em); margin: 0; }
@@ -132,7 +132,7 @@
 /* ---- Arrangement on phones ---- */
 @container (max-width: 600px) {
   .rendered-page[data-design] .page-grid { grid-template-columns: repeat(var(--d-mobile-cols, 1), minmax(0, 1fr)) !important; }
-  .rendered-page[data-design] h1.page-heading:not([style*="font-size:"]) { font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 12cqi) !important; }
+  .rendered-page[data-design] h1.page-heading:not([style*="font-size:"]) { font-size: min(calc(var(--d-body-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c) * var(--d-scale-c)), 12cqi, var(--fit-h1, 999px)) !important; }
 }
 /* The last card of an odd row spans the row only when asked to. */
 @container (min-width: 601px) {

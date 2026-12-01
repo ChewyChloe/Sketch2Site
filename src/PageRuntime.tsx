@@ -110,6 +110,23 @@ function playAiMotion(node:PageNode,el:HTMLElement,e:Effect,running:Animation[],
   const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){enter();io.disconnect();}},{threshold:.12});
   io.observe(el);observers.push(io);
 }
+/**
+ * The page's main headline never breaks into more than three lines in its own column (2026-12-01:
+ * a big headline in a narrow split column read 讀過的／書，換／一本／新的故事): the column's width
+ * and the headline's length set --fit-h1, which designTokens.css uses as a cap.
+ */
+function useHeadlineFit(node:PageNode,ref:React.RefObject<HTMLElement|null>){
+ useEffect(()=>{
+  const el=ref.current;
+  if(!el||node.type!=="heading"||node.level!==1||typeof ResizeObserver==="undefined")return;
+  const host=el.parentElement;if(!host)return;
+  const units=Array.from(node.content??"").reduce((a,c)=>a+(/[\u2e80-\u9fff\uff00-\uffef]/.test(c)?1:/\s/.test(c)?.3:.55),0);
+  if(units<4)return;
+  const fit=()=>{const w=el.getBoundingClientRect().width||host.getBoundingClientRect().width;if(w>0)el.style.setProperty("--fit-h1",Math.max(28,(w*3)/(units*1.3))+"px");};
+  const ro=new ResizeObserver(fit);ro.observe(el);fit();
+  return()=>ro.disconnect();
+ },[node,ref]);
+}
 function useAnimations(node:PageNode,ref:React.RefObject<HTMLElement|null>) {
  useEffect(()=>{
   const el=ref.current;if(!el||!node.effects.length||!el.animate)return;
@@ -606,6 +623,7 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
   const ref = useRef<HTMLElement>(null);
   useInteractiveBento(ref, arrangement?.mode === "bento" && arrangement.interactive === true, node.children);
   useAnimations(node, ref);
+  useHeadlineFit(node, ref);
   useExtendedMotion(node,ref);
   useAdvancedMotion(node,ref);
   useSignatureMotion(node,ref);
