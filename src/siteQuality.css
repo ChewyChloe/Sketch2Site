@@ -146,6 +146,7 @@
 
 /* A headline never leaves one character alone on its last line. */
 .rendered-page h1.page-heading, .rendered-page h2.page-heading { text-wrap: balance; }
+.rendered-page.rendered-page.rendered-page .page-heading[data-solid] { word-break: normal !important; text-wrap: balance !important; }
 
 /* Phones. The 3D world: the corner fills the top of the screen, the words a sheet below it. */
 .rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section { align-items: flex-end !important; justify-content: center !important; padding: 46vh 4% 4vh !important; }

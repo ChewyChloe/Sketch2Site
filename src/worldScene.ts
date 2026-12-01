@@ -247,7 +247,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
           bc.update(t);
           if (born < 0) born = t;
           const stand = cover?.userData.stand as THREE.Mesh | undefined;
-          if (stand) { const k = back((t - born - 0.9) / 1.3); stand.position.copy(stand.userData.home as THREE.Vector3); stand.position.z += (1 - k) * 9; stand.position.y += Math.sin(t * 0.9) * 0.03; stand.rotation.y = (1 - k) * 2.4 + Math.sin(t * 0.5) * 0.05; }
+          if (stand) { const k = back((t - born - 0.9) / 1.3); stand.position.copy(stand.userData.home as THREE.Vector3); stand.position.z += (1 - k) * 9; stand.rotation.y = (1 - k) * 2.4; } // hangs still once placed (owner, 2026-12-01: the swaying frame looked restless)
         },
         hover: (r) => bc.hover(r), click: () => bc.click(),
       });

@@ -1055,6 +1055,11 @@ export function PageRuntime({
     addEventListener("hashchange", sync);
     return () => removeEventListener("hashchange", sync);
   }, [live]);
+  // A heading that is one unbroken run of Chinese has nowhere to wrap under keep-all, so it spilled
+  // one character onto the last line. Mark those so they may break between characters and balance.
+  useEffect(() => {
+    for (const h of rootRef.current?.querySelectorAll<HTMLElement>(".page-heading") ?? []) h.toggleAttribute("data-solid", /^[\u3400-\u9fff]{5,}$/.test((h.textContent ?? "").trim()));
+  });
   useEffect(() => {
     const id = pendingScroll.current;
     pendingScroll.current = null;
