@@ -1588,3 +1588,10 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 手機（390×844）：3D 世界改成「角落在上、文字面板在下」；互動方向首屏文字全寬、選項排成底部一列可橫向滑動、橫列改兩欄、緞帶變細變淡、照片軌道卡片加寬。DONE（截圖 outputs/acceptance-r4/run14m2/phone.png）
 - 未測：手機上的實際觸控（拖曳照片、點選項）、純動畫方向的手機畫面（沿用既有版面）、匯出的網站。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
+
+## Demo 影片 v2 片頭片尾（2026-12-01，PARTIAL）
+
+- 依使用者分鏡（docs/storyboards/）重做：片頭「失控的網頁」10 秒、片尾「完成最後一塊拼圖」11 秒，1920×1080、30 fps，無聲。角色新增動作：推地上的區塊、接住掉落的標題、拿大鉛筆畫、推直立的立體字、坐在邊緣晃腳。成品 outputs/rec/deliver/。DONE（第一版，待使用者看過）
+- 與分鏡的差異：畫版面時是站姿不是跪姿；片尾的立體字改從右側推入（從左側會站到網頁外）；沒有音效。
+- 動畫原始檔在 outputs/rec/anim/（未納入版本控制，含使用者的角色模型）。重算：在該資料夾開 `python3 -m http.server 8765`，執行 `node render2.cjs intro2 10 fi2`、`node render2.cjs outro2 11 fo2`，再用 ffmpeg 合成。
+- 未完成：Demo 影片正片（生成與編輯章節要用 Sol 的三種方向重錄）、整支組裝。
