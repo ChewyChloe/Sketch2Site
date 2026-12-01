@@ -118,7 +118,10 @@ function playAiMotion(node:PageNode,el:HTMLElement,e:Effect,running:Animation[],
   const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))go();},{threshold:.12,rootMargin:"0px 0px -18% 0px"});
   // Something at the very end of the page may never get that far up: it plays shortly after it shows.
   const edge=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){clearTimeout(later);later=setTimeout(go,900);}},{threshold:.01});
-  io.observe(el);edge.observe(el);observers.push(io,edge);cleanups.push(()=>clearTimeout(later));
+  // A start pose clipped to nothing counts as not on screen (and lazy pictures would never load):
+  // watch the element's holder then.
+  const watch=String(c.clip??"none")!=="none"&&el.parentElement?el.parentElement:el;
+  io.observe(watch);edge.observe(watch);observers.push(io,edge);cleanups.push(()=>clearTimeout(later));
 }
 /**
  * The page's main headline never breaks into more than three lines in its own column (2026-12-01:
