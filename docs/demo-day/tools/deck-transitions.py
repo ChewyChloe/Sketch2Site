@@ -5,7 +5,7 @@ with "!!" travel between the two slides), with a fade as the fallback for older 
   python3 deck-transitions.py deck.pptx [--no-transitions]"""
 import re, shutil, sys, zipfile
 
-MORPH = {3, 8}
+MORPH = {8}  # 「同一張草稿」→「三種做法」
 FADE = '<p:transition spd="med"><p:fade/></p:transition>'
 MORPH_XML = ('<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
              '<mc:Choice xmlns:p159="http://schemas.microsoft.com/office/powerpoint/2015/09/main" Requires="p159">'
