@@ -3,7 +3,8 @@ import { test, expect } from "@playwright/test";
 import { openPanel, openWebsiteWorkspace, useTemplate } from "./helpers/workbench";
 import { motionFixture } from "./fixtures/motions";
 import { motionFacets } from "../src/motionFacets";
-import { motionIds } from "../src/motionCatalog";
+// The library the author browses (100 presets); ai-motion is designed by the AI per site, not listed.
+import { libraryMotionIds as motionIds } from "../src/motionCatalog";
 
 test("animation browser searches, combines facets, counts and remembers favorites and recents", async ({ page }) => {
   await page.goto("/?draft");
