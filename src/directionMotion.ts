@@ -3,6 +3,7 @@ import { combinationReason, createMotion, targetReason, type MotionInstance } fr
 import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
 import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
 import { stageSceneLabels, stageScenes, stageSceneSection } from "./stageScenes";
+import { worldLabels, worldLightLabels, worldLights, worlds } from "./worlds";
 
 // Motion and interaction per design direction (2026-12-01). Each direction decides how its site
 // moves: a preset from the library, or a motion the AI designs itself ("ai-motion": a start pose
@@ -23,10 +24,15 @@ export const pickableMotionIds = libraryMotionIds.filter((id) => motionCatalog[i
 // Interactive set pieces, one per section (2026-12-01, owner: "why is only the opening an
 // interactive piece?"). Each works on a whole section: a group of cards or pictures, the pictures
 // one by one, or the section itself.
-export const sectionPieces = ["pinned-story-panels", "card-stack-shuffle", "horizontal-scroll-gallery", "card-deck-fan", "sticky-section-morph", "grid-diagonal-turn", "focus-transfer", "scroll-milestones", "layered-parallax", "perspective-tilt", "dolly-frame", "cinematic-image-pan", "cursor-trail-particles"] as const satisfies readonly MotionId[];
+export const sectionPieces = ["pinned-story-panels", "card-stack-shuffle", "horizontal-scroll-gallery", "card-deck-fan", "sticky-section-morph", "grid-diagonal-turn", "layered-parallax", "perspective-tilt", "dolly-frame", "cinematic-image-pan", "cursor-trail-particles"] as const satisfies readonly MotionId[];
 export type SectionPiece = (typeof sectionPieces)[number];
 const pieceOnImages = new Set<SectionPiece>(["perspective-tilt", "dolly-frame", "cinematic-image-pan"]);
 const pieceOnSection = new Set<SectionPiece>(["cursor-trail-particles"]);
+// Every site gets all three kinds, in this order (owner, 2026-12-01): a whole-site 3D world, a flat
+// site with interactive pieces and motion, and a flat site with motion only.
+export const directionKinds = ["world", "interactive", "motion"] as const;
+export type DirectionKind = (typeof directionKinds)[number];
+export const directionKindLabels: Record<DirectionKind, string> = { world: "3D 世界", interactive: "互動＋動畫", motion: "純動畫" };
 const num = (min: number, max: number) => z.number().min(min).max(max);
 /** A motion the AI designs: the start pose (or, for hover and loop, the pose it moves to). */
 export const AiMotionAnswerSchema = z
@@ -64,6 +70,8 @@ export const DirectionMotionAnswerSchema = z
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
     // One interactive set piece per section (by its role), the opening excluded.
     pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).default([]),
+    // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
+    world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().nullable().default(null),
   })
   .strict();
 export type DirectionMotionAnswer = z.infer<typeof DirectionMotionAnswerSchema>;
@@ -87,9 +95,23 @@ export const DirectionMotionSchema = z
     scene: z.object({ kind: z.enum(stageScenes), strength: z.number().min(0.2).max(1), why: text(30), ref: z.string().max(40).optional() }).strict().optional(),
     refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
     pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).optional(),
+    world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().optional(),
+    // Which of the three kinds this direction is (set by its position, see asKind).
+    kind: z.enum(directionKinds).optional(),
   })
   .strict();
 export type DirectionMotion = z.infer<typeof DirectionMotionSchema>;
+
+/**
+ * A direction's motion as one of the three kinds. The 3D one always has a world (the showroom
+ * suits any subject when none was named); the flat ones never do, and only the interactive one
+ * keeps its pieces.
+ */
+export function asKind(m: DirectionMotion | null, kind: DirectionKind): DirectionMotion {
+  const { world, pieces, scene, ...rest } = m ?? { picks: [], refs: [] };
+  if (kind === "world") return { ...rest, kind, world: world ?? { kind: "showroom", light: "day", why: "用網站自己的照片佈置" } };
+  return { ...rest, kind, ...(scene ? { scene } : {}), ...(kind === "interactive" && pieces ? { pieces } : {}) };
+}
 
 /** A known reference: a site the request named (inspiration board or design cases). */
 export type KnownRef = { name: string; url?: string };
@@ -116,7 +138,8 @@ export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[])
   const refs = a.refs.flatMap((r) => { const k = find(r.name); return k && plainWords(r.learned) ? [{ name: k.name, learned: r.learned, ...(k.url ? { url: k.url } : {}) }] : []; });
   const scene = a.scene && plainWords(a.scene.why) ? { kind: a.scene.kind, strength: a.scene.strength, why: a.scene.why, ...(find(a.scene.ref)?.name ? { ref: find(a.scene.ref)!.name } : {}) } : undefined;
   const pieces = a.pieces.filter((p, i, all) => plainWords(p.why) && all.findIndex((q) => q.section === p.section) === i);
-  return { picks, ...(pieces.length ? { pieces } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
+  const world = a.world && plainWords(a.world.why) ? a.world : undefined;
+  return { picks, ...(pieces.length ? { pieces } : {}), ...(world ? { world } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
 }
 
 const isHero = (s: PageNode) => s.role === "hero";
@@ -182,6 +205,15 @@ export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: 
  */
 export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null | undefined, seed = ""): MotionResult {
   if (!m) return { page, placed: [], missed: [] };
+  // A whole-page world is the direction's motion: the page keeps only its navigation and button
+  // feedback, and the world does the rest.
+  if (m.world) {
+    const press = new Map<string, MotionInstance>();
+    for (const pick of m.picks.filter((p) => p.slot === "buttons")) for (const n of slotTargets(page, "buttons")) { if (n.effects.length || press.has(n.id)) continue; const e = instanceFor(pick, n); if (e) press.set(n.id, e); }
+    const set = (n: PageNode): PageNode => { const e = press.get(n.id); const next = e ? { ...n, effects: [e] } : n; return next.children ? { ...next, children: next.children.map(set) } : next; };
+    const navStyle: NavStyle | undefined = m.nav && page.chrome?.nav !== false ? m.nav : undefined;
+    return { page: { ...page, sections: page.sections.map(set), ...(navStyle ? { chrome: { nav: true, footer: page.chrome?.footer ?? true, ...page.chrome, navStyle } } : {}), extras: { ...page.extras, world: { kind: m.world.kind, light: m.world.light } } }, placed: [], missed: [] };
+  }
   const add = new Map<string, MotionInstance>();
   const taken = new Set<string>();
   const placed: MotionResult["placed"] = [], missed: MotionPick[] = [];
@@ -190,7 +222,7 @@ export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null |
   // varied by direction. Everything inside a piece is left to it.
   const sceneRole = m.scene ? stageSceneSection[m.scene.kind] : undefined;
   let turn = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  page.sections.forEach((s) => {
+  if (m.kind === "interactive") page.sections.forEach((s) => {
     if (!s.role || s.role === "hero" || s.role === "footer" || s.lock?.motion) return;
     const own = m.pieces?.find((p) => p.section === s.role)?.piece;
     const kind = pieceGroup(s, "card") ? "cards" : pieceGroup(s, "image") ? "images" : "other";
@@ -257,7 +289,9 @@ export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null |
 export function describeMotion(m: DirectionMotion | null | undefined): string[] {
   if (!m) return [];
   return [
-    ...(m.scene ? [`3D 場景：${stageSceneLabels[m.scene.kind]}，${m.scene.why}${m.scene.ref ? `（參考 ${m.scene.ref}）` : ""}`] : []),
+    ...(m.kind ? [`類型：${directionKindLabels[m.kind]}`] : []),
+    ...(m.world ? [`整頁 3D 世界：${worldLabels[m.world.kind]}（${worldLightLabels[m.world.light]}），${m.world.why}`] : []),
+    ...(m.scene && !m.world ? [`3D 場景：${stageSceneLabels[m.scene.kind]}，${m.scene.why}${m.scene.ref ? `（參考 ${m.scene.ref}）` : ""}`] : []),
     ...m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`),
   ];
 }

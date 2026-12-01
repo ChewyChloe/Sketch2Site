@@ -1,9 +1,9 @@
 // Whole-page 3D worlds (worldScene.ts draws them; names only here, so the page format and the
 // server never load three.js). A world turns the site into one continuous place: scrolling moves
 // the camera through it and each section has its own corner. The content stays real HTML on top.
-export const worlds = ["bookshop"] as const;
+export const worlds = ["bookshop", "showroom"] as const;
 export type WorldId = (typeof worlds)[number];
-export const worldLabels: Record<WorldId, string> = { bookshop: "走進一座書店" };
+export const worldLabels: Record<WorldId, string> = { bookshop: "走進一座書店", showroom: "走進一間展間" };
 export const worldLights = ["day", "dusk", "night"] as const;
 export type WorldLight = (typeof worldLights)[number];
 export const worldLightLabels: Record<WorldLight, string> = { day: "白天", dusk: "黃昏", night: "夜晚" };
