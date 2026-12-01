@@ -1,6 +1,6 @@
 // Layout rules (owner, 2026-12-01: "the layout looks very AI, the type too"): no cards, boxes or
 // box-and-arrow diagrams; words sit on the page and hierarchy comes from size and space; screenshots
-// are large and bleed off an edge; a hand-drawn green ring marks the point, as the product does.
+// are large but stay inside the 0.7" margins (owner: "the pictures all touch the edge"); a hand-drawn green ring marks the point, as the product does.
 // Titles in Noto Serif TC, text in Noto Sans TC (both open licence; install them, or embed on save).
 // Sketch2Site Demo Day deck v2 (3-minute pitch, also read on its own in the written review).
 // Craft borrowed from the reference in docs/DECK_REFERENCE.md: a deliberately flat opening slide,
@@ -63,11 +63,11 @@ const NOTES = [
 let n = 0;
 const note = (s) => s.addNotes(NOTES[n++]);
 
-// 1. Cover: group information (required by the rules); the picture fills the right side
+// 1. Cover: group information (required by the rules); the picture sits inside the margins
 pres.addSection({ title: "開場" });
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "開場" });
-  pic(s, "cover-3d.jpg", 5.6, 0, 7.733, 7.5, "3D 網站畫面");
+  pic(s, "cover-3d.jpg", 6.75, 0.85, 5.9, 5.72, "3D 網站畫面");
   T(s, "MICROSOFT × NCU AI INNOVATION DEMO DAY", { x: 0.7, y: 0.8, w: 4.7, h: 0.4, fontSize: 11, color: C.accent1, charSpacing: 2 });
   T(s, "先畫草稿，\n再做成網站", { x: 0.7, y: 1.7, w: 4.7, h: 2.3, fontSize: 46, bold: true, fontFace: SERIF, color: C.background1, valign: "top" });
   T(s, "Sketch2Site", { x: 0.7, y: 4.1, w: 4.7, h: 0.6, fontSize: 24, fontFace: SERIF, color: C.accent1 });
@@ -131,8 +131,8 @@ pres.addSection({ title: "AI 應用" });
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "AI 應用" });
   s.addText("版面用畫的，不必用文字形容", { placeholder: "title" });
-  pic(s, "draft.jpg", 0, 1.75, 8.0, 4.5, "草稿畫布");
-  label(s, "畫布上的草稿：圖書館二手書交換活動", 0.7, 6.35, 7);
+  pic(s, "draft.jpg", 0.7, 1.75, 7.5, 4.22, "草稿畫布");
+  label(s, "畫布上的草稿：圖書館二手書交換活動", 0.7, 6.1, 7);
   label(s, "再填一句話", 8.6, 1.8, 4);
   const g = { bold: true, color: C.accent2 };
   T(s, [{ text: "這個網站是給" }, { text: "校內學生", options: g }, { text: "看的，用來" }, { text: "辦二手書交換活動、讓人報名", options: g }, { text: "，感覺要" }, { text: "溫暖、像在書店", options: g }, { text: "，最想被注意的是" }, { text: "報名按鈕和活動流程", options: g }, { text: "。" }],
@@ -173,9 +173,9 @@ if (!STATIC) {
 {
   const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "解決方案" });
   s.addText("同一張草稿，三種做法", { placeholder: "title" });
-  clip(s, "clip-3d.mp4", "w3d.jpg", 0, 1.75, 7.1, 3.79, "3D 空間");
-  T(s, "3D 空間", { x: 0.7, y: 5.7, w: 3, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
-  T(s, "整個網站是一間書店，往下捲就像走進去", { x: 0.7, y: 6.2, w: 6.2, h: 0.4, fontSize: 15, color: C.background1 });
+  clip(s, "clip-3d.mp4", "w3d.jpg", 0.7, 1.75, 6.5, 3.47, "3D 空間");
+  T(s, "3D 空間", { x: 0.7, y: 5.4, w: 3, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
+  T(s, "整個網站是一間書店，往下捲就像走進去", { x: 0.7, y: 5.95, w: 6.2, h: 0.4, fontSize: 15, color: C.background1 });
   [["clip-ix.mp4", "wix.jpg", "互動式平面", "訪客選一類書，首屏的照片和文字跟著換"], ["clip-mo.mp4", "wmo.jpg", "平面動畫", "大字標題，捲動時各區塊依序進場"]].forEach(([v, c, a, b], i) => {
     const y = 1.75 + i * 2.45;
     clip(s, v, c, 7.6, y, 3.3, 1.76, a);
@@ -205,13 +205,13 @@ if (!STATIC) {
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
   s.addText("只改寫了註解的地方", { placeholder: "title" });
-  pic(s, "edit-wide.jpg", 0, 1.75, 8.95, 5.75, "編輯畫面");
-  mark(s, "ring", 1.72, 5.86, 0.95, 0.42, "圈出要先確認");
+  pic(s, "edit-wide.jpg", 0.7, 1.75, 7.9, 5.08, "編輯畫面");
+  mark(s, "ring", 2.2, 5.34, 0.85, 0.38, "圈出要先確認");
   T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點文字修改、調間距、把元件拖到別的區塊。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
     { text: "交給 AI", options: { bold: true, breakLine: true } }, { text: "在元件上寫註解，多處一次送出。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
     { text: "圈起來的那一則", options: { bold: true, color: C.accent2, breakLine: true } }, { text: "註解只寫「怪怪的」，AI 沒有亂改，先問我要改哪裡。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
     { text: "不滿意", options: { bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣；沒寫註解的區塊不會變。", options: { color: C.accent3 } }],
-    { x: 9.45, y: 1.8, w: 3.3, h: 5.0, fontSize: 14, color: C.text1, valign: "top" });
+    { x: 9.1, y: 1.8, w: 3.5, h: 5.0, fontSize: 14, color: C.text1, valign: "top" });
   note(s);
 }
 
