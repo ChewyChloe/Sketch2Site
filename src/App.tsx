@@ -67,7 +67,7 @@ import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
 import { fillPictures, uploadsForFill, pageWithPictures, post as freePost, token as freeToken } from "./pictureSearch";
 import { aiPost } from "./aiRequest";
-import { gatherInspiration } from "./autoInspiration";
+import { gatherInspiration, onlyInspirationChanged } from "./autoInspiration";
 import { ImageBriefCard } from "./ImageBriefCard";
 import { DrawToGenerate } from "./DrawToGenerate";
 import { previewRegions, type RegionPreview } from "./regionRequest";
@@ -321,7 +321,9 @@ export default function App() {
   const credits = spec.metadata.assetCredits;
   const imageUrls = useMemo(() => ({ ...remoteUrlsOf(credits), ...localUrls }), [credits, localUrls]);
   if (canvasHead.current !== spec) {
-    canvasVersion.current++;
+    // Saving what the reference sites taught (生成前自動找參考) is not a change to the draft: a
+    // generation started before it must still be accepted.
+    if (!canvasHead.current || !onlyInspirationChanged(canvasHead.current, spec)) canvasVersion.current++;
     canvasHead.current = spec;
   }
   useEffect(
@@ -437,7 +439,7 @@ export default function App() {
                 const brief = { ...b, inspiration: found.hints };
                 spec2 = { ...spec, metadata: { ...spec.metadata, brief, inspirationBoard: found.board } };
                 keepProjectFields({ brief, inspirationBoard: found.board });
-                setPictureNote("參考了 " + found.studied.slice(0, 3).join("、"));
+                setPictureNote((found.seen ? "參考了 " : "參考了（網站無法截圖，只依搜尋結果）") + found.studied.slice(0, 3).join("、"));
               } else setPictureNote("這次沒找到合適的參考網站，直接生成");
             } catch { setPictureNote("參考網站這次找不到，直接生成"); }
           }

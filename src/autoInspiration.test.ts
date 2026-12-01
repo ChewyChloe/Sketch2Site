@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gatherInspiration, ownerSources, type InspirationSteps } from "./autoInspiration";
+import { gatherInspiration, onlyInspirationChanged, ownerSources, type InspirationSteps } from "./autoInspiration";
 import { InspirationBoardSchema, InspirationHintsSchema, type CaseAnalysis } from "./inspiration";
 
 const analysis = (n: number): CaseAnalysis => ({
@@ -36,6 +36,20 @@ describe("生成前自動找參考", () => {
   });
   it("returns nothing when no site was found or none could be captured", async () => {
     expect(await gatherInspiration({ purpose: "p", audience: "a", mood: "m" }, steps({ search: async () => ({ keywords: [], cases: [] }) }))).toBeNull();
-    expect(await gatherInspiration({ purpose: "p", audience: "a", mood: "m" }, steps({ capture: async (urls) => ({ shots: urls.map((url) => ({ url, skipped: "robots" })) }) }))).toBeNull();
+    // No screenshot: the sites the search found still go along, marked as not seen.
+    const unseen = await gatherInspiration({ purpose: "p", audience: "a", mood: "m" }, steps({ capture: async (urls) => ({ shots: urls.map((url) => ({ url, skipped: "unreachable" })) }) }));
+    expect(unseen!.seen).toBe(false);
+    expect(unseen!.hints.sources).toEqual(["bookshop.example", "library.example"]);
+    expect(unseen!.hints.patterns).toEqual(["書店", "圖書館"]);
+    expect(InspirationBoardSchema.safeParse(unseen!.board).success).toBe(true);
   });
+});
+
+it("saving what references taught is not a draft change; anything else is", () => {
+  const nodes = [{ id: "a" }], brief = { purpose: "p", mood: "m" };
+  const a = { nodes, metadata: { name: "x", brief } };
+  expect(onlyInspirationChanged(a, { nodes, metadata: { name: "x", brief: { ...brief, inspiration: { sources: ["s"] } }, inspirationBoard: {} } })).toBe(true);
+  expect(onlyInspirationChanged(a, { nodes, metadata: { name: "y", brief } })).toBe(false);
+  expect(onlyInspirationChanged(a, { nodes, metadata: { name: "x", brief: { ...brief, mood: "n" } } })).toBe(false);
+  expect(onlyInspirationChanged(a, { nodes: [...nodes], metadata: a.metadata })).toBe(false);
 });

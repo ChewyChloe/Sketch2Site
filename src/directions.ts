@@ -208,7 +208,7 @@ export function withDesign(page: PageSpec, d: Direction | null | undefined, v?: 
   const mark = (s: PageNode): PageNode => (s.role && own.has(s.role) ? { ...s, design: { ...own.get(s.role), ...s.design } } : s);
   // Its motion lands where elements accept it; a pick that reaches nothing becomes a gap.
   const moved = applyDirectionMotion(page, d.motion);
-  const missed = moved.missed.map((p) => `「${p.why}」沒有地方可以放`.slice(0, 40));
+  const missed = [...moved.missed.map((p) => `「${p.why}」沒有地方可以放`.slice(0, 40)), ...(moved.sceneMissed ? [moved.sceneMissed.slice(0, 40)] : [])];
   const strategy = d.strategy && missed.length ? { ...d.strategy, gaps: [...d.strategy.gaps, ...missed].filter((g, i, all) => all.indexOf(g) === i).slice(0, 6) } : d.strategy;
   return {
     ...moved.page,

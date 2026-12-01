@@ -2,6 +2,7 @@ import { z } from "zod";
 import { combinationReason, createMotion, targetReason, type MotionInstance } from "./motion";
 import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
 import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
+import { stageSceneLabels, stageScenes, stageSceneSection } from "./stageScenes";
 
 // Motion and interaction per design direction (2026-12-01). Each direction decides how its site
 // moves: a preset from the library, or a motion the AI designs itself ("ai-motion": a start pose
@@ -51,6 +52,8 @@ export const DirectionMotionAnswerSchema = z
     picks: z.array(MotionPickAnswerSchema).max(6),
     nav: z.enum(navStyles).nullable(),
     galleryViews: z.boolean(),
+    // A 3D signature scene drawn with three.js (stageScene.ts), or null.
+    scene: z.object({ kind: z.enum(stageScenes), strength: num(0.2, 1), why: text(30), ref: z.string().trim().max(40).nullable() }).strict().nullable(),
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
   })
   .strict();
@@ -72,6 +75,7 @@ export const DirectionMotionSchema = z
     picks: z.array(MotionPickSchema).max(6),
     nav: z.enum(navStyles).optional(),
     galleryViews: z.boolean().optional(),
+    scene: z.object({ kind: z.enum(stageScenes), strength: z.number().min(0.2).max(1), why: text(30), ref: z.string().max(40).optional() }).strict().optional(),
     refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
   })
   .strict();
@@ -99,7 +103,8 @@ export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[])
     return [{ slot: p.slot, ...(p.preset ? { preset: p.preset } : {}), ...(p.custom ? { custom: p.custom } : {}), why: p.why, ...(ref ? { ref } : {}) }];
   });
   const refs = a.refs.flatMap((r) => { const k = find(r.name); return k && plainWords(r.learned) ? [{ name: k.name, learned: r.learned, ...(k.url ? { url: k.url } : {}) }] : []; });
-  return { picks, ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), refs };
+  const scene = a.scene && plainWords(a.scene.why) ? { kind: a.scene.kind, strength: a.scene.strength, why: a.scene.why, ...(find(a.scene.ref)?.name ? { ref: find(a.scene.ref)!.name } : {}) } : undefined;
+  return { picks, ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
 }
 
 const isHero = (s: PageNode) => s.role === "hero";
@@ -140,7 +145,7 @@ function instanceFor(pick: MotionPick, node: PageNode): MotionInstance | null {
   } catch { /* invalid controls: not placed */ }
   return null;
 }
-export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: number }[]; missed: MotionPick[] };
+export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: number }[]; missed: MotionPick[]; sceneMissed?: string };
 /**
  * Places a direction's motion on a page: each pick on its slot's elements that have no motion yet
  * (the owner's own motions win) and accept it; the page-level navigation and gallery switch too.
@@ -165,19 +170,26 @@ export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null |
     return next.children ? { ...next, children: next.children.map(put) } : next;
   };
   const hasGallery = [...page.sections].some((s) => s.role === "gallery");
+  // The 3D scene needs its section, with pictures where it draws them.
+  const pictures = (s: PageNode): number => (s.type === "image" ? 1 : 0) + (s.children ?? []).reduce((a, c) => a + pictures(c), 0);
+  const sceneHome = m.scene ? page.sections.find((s) => s.role === stageSceneSection[m.scene!.kind] && !s.lock?.motion) : undefined;
+  const sceneFits = !!m.scene && !!sceneHome && (m.scene.kind === "light-dust" || pictures(sceneHome) >= (m.scene.kind === "floating-gallery" ? 2 : 1));
   const nav: NavStyle | undefined = m.nav && page.chrome?.nav !== false ? m.nav : undefined;
   const out: PageSpec = {
     ...page,
     sections: page.sections.map(put),
     ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(put) })) } : {}),
     ...(nav ? { chrome: { nav: true, footer: page.chrome?.footer ?? true, ...page.chrome, navStyle: nav } } : {}),
-    ...(m.galleryViews && hasGallery ? { extras: { ...page.extras, galleryViews: true } } : {}),
+    ...(m.galleryViews && hasGallery || sceneFits ? { extras: { ...page.extras, ...(m.galleryViews && hasGallery ? { galleryViews: true } : {}), ...(sceneFits ? { stage: { scene: m.scene!.kind, section: sceneHome!.role!, strength: m.scene!.strength } } : {}) } } : {}),
   };
-  return { page: out, placed, missed };
+  return { page: out, placed, missed, ...(m.scene && !sceneFits ? { sceneMissed: `「${m.scene.why}」的 3D 場景沒有地方放` } : {}) };
 }
 
 /** One line per placed pick, for the owner to read on the candidate. */
 export function describeMotion(m: DirectionMotion | null | undefined): string[] {
   if (!m) return [];
-  return m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`);
+  return [
+    ...(m.scene ? [`3D 場景：${stageSceneLabels[m.scene.kind]}，${m.scene.why}${m.scene.ref ? `（參考 ${m.scene.ref}）` : ""}`] : []),
+    ...m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`),
+  ];
 }

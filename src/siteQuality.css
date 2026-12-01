@@ -22,3 +22,14 @@
    one, so no word is cut and no punctuation starts a line. (2026-12-01) */
 .rendered-page .page-heading:has(> .ph) { word-break: normal !important; overflow-wrap: normal !important; line-break: strict; }
 .rendered-page .page-heading > .ph { white-space: nowrap; }
+
+/* 3D signature scenes (Stage3D.tsx, stageScene.ts). Content stays above and usable; the plain
+   pictures hide only once the scene is drawing them. */
+.page-stage { position: relative; }
+.page-stage > :not(canvas) { position: relative; z-index: 1; }
+.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
+.stage-back { z-index: 0; }
+.stage-holder { position: relative; }
+.stage-front, .stage-over { z-index: 2; }
+.page-stage.is-live.stage-floating-gallery .stage-holder img,
+.page-stage.is-live.stage-photo-wave .stage-holder > img { visibility: hidden; }

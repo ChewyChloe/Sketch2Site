@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { layoutHost, type SectionArrangement } from "./sectionLayout";
 import { Depth3D } from "./Depth3D";
+import { Stage3D } from "./Stage3D";
 import {useCinematicMotion,cinematicTextIds} from "./CinematicMotion";
 import {CinematicText} from "./CinematicText";
 import {StoryGroup,CardShuffle,FrameSequence,storyGroupIds} from "./StoryMotion";
@@ -318,7 +319,7 @@ const ThemedPage = createContext(false);
 const noExtras = {};
 /** Inside a small preview card: no element ids, so the page shown full size keeps the only copy. */
 export const ThumbnailRender = createContext(false);
-const PageExtras = createContext<{ pricingBuilder?: boolean; galleryViews?: boolean }>({});
+const PageExtras = createContext<NonNullable<PageSpec["extras"]>>({});
 /** Reads a price such as "NT$ 1,200 / 杯" from a card's lines (the first number on the price line). */
 export function priceOf(card: PageNode): number | null {
   const lines = (card.children ?? []).filter((c) => c.type === "paragraph").map((c) => c.content ?? "");
@@ -643,7 +644,9 @@ export const RenderNode = memo(function NodeView({ node, layout }: { node: PageN
       copy: <RenderNode node={{...card, children: card.children.filter((_, index) => index !== imageIndex)}} layout={target} />,
     };
   }).filter(panel => panel !== null) : undefined;
-  const children=node.type==="section"&&node.role==="pricing"&&extras.pricingBuilder?<>{kids}<PricingBuilder section={node}/></>:node.type==="section"&&node.role==="gallery"&&!isLogoWall(node)?<GalleryViews section={node} enableViews={extras.galleryViews}>{kids}</GalleryViews>:kids;
+  const inner=node.type==="section"&&node.role==="pricing"&&extras.pricingBuilder?<>{kids}<PricingBuilder section={node}/></>:node.type==="section"&&node.role==="gallery"&&!isLogoWall(node)?<GalleryViews section={node} enableViews={extras.galleryViews}>{kids}</GalleryViews>:kids;
+  // A 3D signature scene the chosen direction gave this section (stageScene.ts); not in thumbnails.
+  const children=node.type==="section"&&extras.stage&&extras.stage.section===node.role&&!thumbnail?<Stage3D scene={extras.stage.scene} strength={extras.stage.strength}>{inner}</Stage3D>:inner;
   const style = {
     "--breathing-cycle":(breathing?motionNumber(breathing,"cycleMs"):3200)+"ms",
     "--breathing-spread":(breathing?motionNumber(breathing,"spreadPx"):12)+"px",
