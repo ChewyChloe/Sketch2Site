@@ -91,9 +91,7 @@ pres.addSection({ title: "問題與需求" });
   T(s, [{ text: "「照片放右邊，大一點」", options: { breakLine: true } }, { text: "「不是，是右上角」", options: { breakLine: true } }, { text: "「標題不要跟著動」" }], { x: 0.7, y: 3.85, w: 5.2, h: 1.5, fontSize: 18, fontFace: SERIF, color: C.accent3, paraSpaceAfter: 6, valign: "top" });
   T(s, "改一處　動全身", { x: 7.1, y: 1.9, w: 5.5, h: 0.7, fontSize: 30, bold: true, fontFace: SERIF, color: C.text1 });
   T(s, "只想換一個標題，AI 卻把整頁重新生成，原本排好的地方也變動", { x: 7.1, y: 2.7, w: 5.2, h: 0.9, fontSize: 16, color: C.text2, valign: "top" });
-  T(s, [{ text: "同樣會遇到的人", options: { bold: true, color: C.accent2, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "辦活動的社團和系學會、想要自己網站的小店", options: { color: C.text1, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "照片和文字都有，但不會寫程式，也不知道怎麼跟 AI 描述版面", options: { color: C.text1 } }], { x: 7.1, y: 3.85, w: 5.4, h: 2.4, fontSize: 15, valign: "top" });
+  T(s, [{ text: "同樣會遇到的人", options: { bold: true, color: C.accent2, breakLine: true } }, { text: "辦活動的社團和系學會、想要自己網站的小店", options: { paraSpaceBefore: 28, color: C.text1, breakLine: true } }, { text: "照片和文字都有，但不會寫程式，也不知道怎麼跟 AI 描述版面", options: { paraSpaceBefore: 28, color: C.text1 } }], { x: 7.1, y: 3.85, w: 5.4, h: 2.4, fontSize: 15, valign: "top" });
   note(s);
 }
 
@@ -172,9 +170,7 @@ if (!STATIC) {
   s.addText("只改寫了註解的地方", { placeholder: "title" });
   pic(s, "edit-main.jpg", 2.28, 1.75, 6.19, 4.6, "編輯畫面");
   pic(s, "ask.jpg", 0.7, 2.85, 2.88, 3.5, "修改結果清單");
-  T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點選想修改的物件，調整間距、把元件拖到別的區塊", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "也可以交給 AI", options: { bold: true, breakLine: true } }, { text: "寫下註解並暫存，最後一次修正", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "不滿意", options: { bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣，沒寫註解的區塊不會變化", options: { color: C.accent3 } }],
+  T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點選想修改的物件，調整間距、把元件拖到別的區塊", options: { color: C.accent3, breakLine: true } }, { text: "也可以交給 AI", options: { paraSpaceBefore: 28, bold: true, breakLine: true } }, { text: "寫下註解並暫存，最後一次修正", options: { color: C.accent3, breakLine: true } }, { text: "不滿意", options: { paraSpaceBefore: 28, bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣，沒寫註解的區塊不會變化", options: { color: C.accent3 } }],
     { x: 8.85, y: 1.8, w: 3.75, h: 4.5, fontSize: 15, color: C.text1, valign: "top" });
   note(s);
 }
@@ -211,13 +207,13 @@ pres.addSection({ title: "成果與影響" });
   note(s);
 }
 
-// Last. The Sketch2Site home page
+// Last. The home page section "why use Sketch2Site"
 pres.addSection({ title: "結尾" });
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "結尾" });
-  pic(s, "home.jpg", 0.7, 0.7, 11.93, 5.09, "Sketch2Site 首頁");
-  T(s, "Sketch2Site", { x: 0.7, y: 6.1, w: 5, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
-  T(s, "全隊｜呂沛珍", { x: 5.0, y: 6.15, w: 6.5, h: 0.45, fontSize: 15, color: C.accent4, align: "right" });
+  pic(s, "why.jpg", 0.7, 0.7, 11.93, 5.35, "Sketch2Site 首頁：為什麼用 Sketch2Site 做網站");
+  T(s, "Sketch2Site", { x: 0.7, y: 6.3, w: 5, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
+  T(s, "全隊｜呂沛珍", { x: 5.0, y: 6.35, w: 6.5, h: 0.45, fontSize: 15, color: C.accent4, align: "right" });
   note(s);
 }
 
