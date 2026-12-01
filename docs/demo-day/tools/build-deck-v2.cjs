@@ -9,7 +9,9 @@ const pptxgen = require("pptxgenjs");
 const fs = require("fs");
 const { applyTheme } = require("/root/.claude/skills/synced/36746548-5168-4249-b392-4aa251c447a5_6ccabd34-ca77-47ae-a4ba-92f029bd1b15/pptx/scripts/apply_theme.js");
 const IMG = __dirname + "/../v2/deck/";
-const OUT = __dirname + "/../v2/Sketch2Site-DemoDay-v2.pptx";
+// STATIC=1 builds the version for PDF: stills instead of the clips, and no transitions are added afterwards.
+const STATIC = process.env.STATIC === "1";
+const OUT = __dirname + (STATIC ? "/../v2/Sketch2Site-DemoDay-v2-靜態版.pptx" : "/../v2/Sketch2Site-DemoDay-v2.pptx");
 
 const THEME = {
   name: "Sketch2Site",
@@ -41,7 +43,7 @@ const T = (s, text, o) => s.addText(text, { isTextBox: true, margin: 0, ...o });
 const pic = (s, file, x, y, w, h, name) => s.addImage({ path: IMG + file, x, y, w, h, objectName: name, altText: name });
 const box = (s, x, y, w, h, fill, name, line) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.1, fill: { color: fill }, line: line ?? { color: fill }, objectName: name });
 const b64 = (file) => "image/jpeg;base64," + fs.readFileSync(IMG + file).toString("base64");
-const clip = (s, file, cover, x, y, w, h, name) => s.addMedia({ type: "video", path: IMG + file, cover: b64(cover), x, y, w, h, objectName: name });
+const clip = (s, file, cover, x, y, w, h, name) => STATIC ? pic(s, cover, x, y, w, h, name) : s.addMedia({ type: "video", path: IMG + file, cover: b64(cover), x, y, w, h, objectName: name });
 
 const NOTES = [
   "【0:00–0:10】\n各位評審好，我是資管三的呂沛珍。我的作品叫 Sketch2Site：先在畫布上畫出網站草稿，再請 AI 把它做成網站。\n（講完直接按下一頁。）",
@@ -193,7 +195,7 @@ pres.addSection({ title: "解決方案" });
     T(s, a, { x, y: 4.1, w: 3.9, h: 0.45, fontSize: 22, bold: true, color: C.accent1 });
     T(s, b, { x, y: 4.6, w: 3.9, h: 0.7, fontSize: 15, color: C.background1, valign: "top" });
   });
-  T(s, "三段都是實際生成的網站畫面，點一下播放。構圖、標題文案和互動方式各自不同。", { x: 0.6, y: 6.3, w: 11.5, h: 0.4, fontSize: 13, color: C.accent4 });
+  T(s, STATIC ? "三張都是實際生成的網站畫面。構圖、標題文案和互動方式各自不同。" : "三段都是實際生成的網站畫面，點一下播放。構圖、標題文案和互動方式各自不同。", { x: 0.6, y: 6.3, w: 11.5, h: 0.4, fontSize: 13, color: C.accent4 });
   note(s);
 }
 
