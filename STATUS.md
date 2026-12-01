@@ -1595,3 +1595,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 與分鏡的差異：畫版面時是站姿不是跪姿；片尾的立體字改從右側推入（從左側會站到網頁外）；沒有音效。
 - 動畫原始檔在 outputs/rec/anim/（未納入版本控制，含使用者的角色模型）。重算：在該資料夾開 `python3 -m http.server 8765`，執行 `node render2.cjs intro2 10 fi2`、`node render2.cjs outro2 11 fo2`，再用 ffmpeg 合成。
 - 未完成：Demo 影片正片（生成與編輯章節要用 Sol 的三種方向重錄）、整支組裝。
+
+## Demo 影片 v3 初版（2026-12-01，PARTIAL）
+- DONE：整支初版已組裝（無聲，5 分 17 秒），輸出在 outputs/rec/edit/Sketch2Site-demo-v3-silent.mp4（不進版控）。新片頭片尾、v3 字幕、跳剪、三種方向段落（run14 真實 Sol 結果：方向卡片、三張放大圖、三段網站導覽）。
+- 導覽拍法：3D 用 scripts/design/tour-3d.mjs 逐格拍；互動用 scripts/design/tour-flat.mjs 逐格拍（取前 325 格）；純動畫版逐格拍會在第 8 格卡住，改用 motion-video.mjs 即時錄 1080p 後壓到約 13 秒。
+- 未完成：比較、編輯章節仍是舊錄影（畫面是舊網站）；無配音與音效；片尾停留偏短。影片 NOT TESTED（僅抽格檢查）。
+- 恢復方式：cd outputs/rec/edit && python3 cut3.py（第 5–6 章來源是 ch56/take-real-run2.webm 與 marks-run2.json）。
