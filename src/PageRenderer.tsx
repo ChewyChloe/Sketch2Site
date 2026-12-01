@@ -16,8 +16,11 @@ export function PageRenderer({
   selectedId,
   onSelect,
   motionPreview = false,
+  replay = 0,
 }: {
   input: unknown;
+  /** Changing it plays the page from the start again; pictures stay loaded (no blank frames). */
+  replay?: number;
   selectedId?: string | null;
   motionPreview?:boolean;
   onSelect?: (id: string) => void;
@@ -54,7 +57,7 @@ export function PageRenderer({
       }}
     >
       <FormLive.Provider value={false}>
-        <PageRuntime input={input} assetUrls={urls} motionPreview={motionPreview} />
+        <PageRuntime key={replay} input={input} assetUrls={urls} motionPreview={motionPreview} />
       </FormLive.Provider>
     </div>
   );

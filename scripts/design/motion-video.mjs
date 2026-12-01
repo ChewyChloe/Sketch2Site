@@ -28,9 +28,9 @@ for (const file of files) {
   await reloaded;
   await openSite();
   await p.waitForFunction(() => document.querySelector('[data-testid="page-save-status"]')?.textContent === "已儲存", null, { timeout: 20000 });
+  // The cut starts just before 預覽 is pressed, so the opening entrance is in the video.
+  const start = Math.max(0, (Date.now() - t0) / 1000 - 0.05);
   await p.getByRole("button", { name: "預覽", exact: true }).click();
-  await p.waitForTimeout(300);
-  const start = (Date.now() - t0) / 1000;
   await p.waitForTimeout(2500);
   const scroller = await p.evaluateHandle(() => { let s = document.querySelector(".rendered-page"); while (s && !(s.scrollHeight > s.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; return s ?? document.scrollingElement; });
   const total = await scroller.evaluate((s) => s.scrollHeight - s.clientHeight);

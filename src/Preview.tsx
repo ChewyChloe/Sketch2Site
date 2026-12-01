@@ -443,7 +443,9 @@ export default function Preview({ ref, brief, onSiteChange, device: deviceProp, 
     return () => window.removeEventListener("keydown", escape);
   }, []);
   // Entering 預覽 drops any selection (no selection box, toolbar or note box on the site alone).
-  useEffect(() => { if (clean) { setSelected(null); setMode("browse"); } }, [clean]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Opening 預覽 plays the site from the start, so entrances show the way a visitor sees them
+  // (otherwise they already ran while the site was being edited).
+  useEffect(() => { if (clean) { setSelected(null); setMode("browse"); setReplay((n) => n + 1); } }, [clean]); // eslint-disable-line react-hooks/exhaustive-deps
   function select(id: string) {
     if (
       clean ||
@@ -1280,7 +1282,7 @@ options={[{ value: "1", label: "100%" }, { value: "0.75", label: "75%" }, { valu
                   }}
                 >
                   <PageRenderer
-                    key={replay}
+                    replay={replay}
                     input={trialPage ?? page}
                     selectedId={selected}
                     onSelect={mode === "browse" ? select : undefined}
