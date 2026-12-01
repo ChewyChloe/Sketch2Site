@@ -70,7 +70,8 @@ const refineShape = {
 export function compactSchema(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(compactSchema);
   if (!node || typeof node !== "object") return node;
-  const { $schema: _s, ...o } = node as Record<string, unknown>;
+  // "default" is not a structured-output keyword: a field with one is still required.
+  const { $schema: _s, default: _d, ...o } = node as Record<string, unknown>;
   if (o.type === "string") delete o.minLength;
   const any = o.anyOf as Record<string, unknown>[] | undefined;
   if (any?.length === 2 && any[1].type === "null" && typeof any[0].type === "string" && any[0].type !== "object" && any[0].type !== "array") {

@@ -14,7 +14,7 @@ const answer = (over: Partial<DirectionMotionAnswer> = {}): DirectionMotionAnswe
   ],
   nav: "top-autohide", galleryViews: true,
   scene: { kind: "floating-gallery", strength: 0.7, why: "照片在空中漂浮", ref: "invented.example" },
-  refs: [{ name: "locomotive.ca", learned: "捲動時圖文交替" }, { name: "invented.example", learned: "不存在" }],
+  refs: [{ name: "locomotive.ca", learned: "捲動時圖文交替" }, { name: "invented.example", learned: "不存在" }], pieces: [],
   ...over,
 });
 const known = [{ name: "Locomotive", url: "https://locomotive.ca/en" }];
@@ -61,9 +61,13 @@ describe("direction motion", () => {
   it("the rest of the page still moves: headings, card groups and pictures get a scroll entrance", () => {
     const r = applyDirectionMotion(page(), cleanDirectionMotion(answer({ picks: [answer().picks[0]] }), known));
     const rest = r.page.sections.filter((s) => s.role !== "hero").flatMap((s) => all({ ...r.page, sections: [s] }));
+    // Moving on its own or as part of a section's set piece.
+    const moving = new Set<string>();
+    const walk = (n: PageNode, inPiece: boolean) => { if (inPiece || n.effects.length) moving.add(n.id); n.children?.forEach((c) => walk(c, inPiece || (n.effects.length > 0 && n.type !== "image"))); };
+    r.page.sections.filter((s) => s.role !== "hero").forEach((s) => walk(s, false));
     const headings = rest.filter((n) => n.type === "heading");
     expect(headings.length).toBeGreaterThan(0);
-    expect(headings.every((n) => n.effects.length > 0)).toBe(true);
-    expect(rest.filter((n) => n.type === "image").every((n) => n.effects.length > 0)).toBe(true);
+    expect(headings.every((n) => moving.has(n.id))).toBe(true);
+    expect(rest.filter((n) => n.type === "image").every((n) => moving.has(n.id))).toBe(true);
   });
 });

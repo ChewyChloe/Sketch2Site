@@ -1535,3 +1535,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 驗收：用 run7 的同一份 AI 結果重錄三個方向，成品 outputs/acceptance-r4/deliver3/三個方向-動態.mp4。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
 - 補修（同日）：照片用「遮住再揭開」入場時，起始姿勢被瀏覽器判定為不在畫面上，入場永遠不觸發，照片也不載入（「書櫃一角」照片全部不見）。改為看照片外層是否進入畫面。DONE；單元 1007 PASS；影片已重錄。
+
+## 每段一個互動主角（2026-12-01，PARTIAL，暫停）
+
+- 方向動態新增 `pieces`：每段（首屏、頁尾除外）放一個互動主角（分鏡敘事、卡片洗牌、橫向捲動、扇形展開、分層視差等），AI 沒選或選了放不下時，依段落內容與方向名稱補上。PARTIAL：程式與單元測試完成，提示詞尚未要求 AI 填、未經畫面與真實 AI 驗收。
+- 使用者要的是「整個網站是一件作品」的等級（bruno-simon、harukimurakami 等），此項暫停，改提案「作品級世界」，等使用者確認概念。
+- 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。

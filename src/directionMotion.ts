@@ -20,6 +20,13 @@ export const slotLabels: Record<MotionSlot, string> = {
 // Library presets the AI may place (finished ones). ai-motion is chosen through `custom`.
 export const pickableMotionIds = libraryMotionIds.filter((id) => motionCatalog[id].status === "DONE") as [MotionId, ...MotionId[]];
 
+// Interactive set pieces, one per section (2026-12-01, owner: "why is only the opening an
+// interactive piece?"). Each works on a whole section: a group of cards or pictures, the pictures
+// one by one, or the section itself.
+export const sectionPieces = ["pinned-story-panels", "card-stack-shuffle", "horizontal-scroll-gallery", "card-deck-fan", "sticky-section-morph", "grid-diagonal-turn", "focus-transfer", "scroll-milestones", "layered-parallax", "perspective-tilt", "dolly-frame", "cinematic-image-pan", "cursor-trail-particles"] as const satisfies readonly MotionId[];
+export type SectionPiece = (typeof sectionPieces)[number];
+const pieceOnImages = new Set<SectionPiece>(["perspective-tilt", "dolly-frame", "cinematic-image-pan"]);
+const pieceOnSection = new Set<SectionPiece>(["cursor-trail-particles"]);
 const num = (min: number, max: number) => z.number().min(min).max(max);
 /** A motion the AI designs: the start pose (or, for hover and loop, the pose it moves to). */
 export const AiMotionAnswerSchema = z
@@ -55,6 +62,8 @@ export const DirectionMotionAnswerSchema = z
     // A 3D signature scene drawn with three.js (stageScene.ts), or null.
     scene: z.object({ kind: z.enum(stageScenes), strength: num(0.2, 1), why: text(30), ref: z.string().trim().max(40).nullable() }).strict().nullable(),
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
+    // One interactive set piece per section (by its role), the opening excluded.
+    pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).default([]),
   })
   .strict();
 export type DirectionMotionAnswer = z.infer<typeof DirectionMotionAnswerSchema>;
@@ -77,6 +86,7 @@ export const DirectionMotionSchema = z
     galleryViews: z.boolean().optional(),
     scene: z.object({ kind: z.enum(stageScenes), strength: z.number().min(0.2).max(1), why: text(30), ref: z.string().max(40).optional() }).strict().optional(),
     refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
+    pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).optional(),
   })
   .strict();
 export type DirectionMotion = z.infer<typeof DirectionMotionSchema>;
@@ -93,6 +103,7 @@ const sameRef = (a: string, b: string) => {
  * only when they name a site the request gave (nothing invented), with that site's address.
  */
 export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[]): DirectionMotion | null {
+  // Answers saved before set pieces existed have none.
   const parsed = DirectionMotionAnswerSchema.safeParse(input);
   if (!parsed.success) return null;
   const a = parsed.data;
@@ -104,7 +115,8 @@ export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[])
   });
   const refs = a.refs.flatMap((r) => { const k = find(r.name); return k && plainWords(r.learned) ? [{ name: k.name, learned: r.learned, ...(k.url ? { url: k.url } : {}) }] : []; });
   const scene = a.scene && plainWords(a.scene.why) ? { kind: a.scene.kind, strength: a.scene.strength, why: a.scene.why, ...(find(a.scene.ref)?.name ? { ref: find(a.scene.ref)!.name } : {}) } : undefined;
-  return { picks, ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
+  const pieces = a.pieces.filter((p, i, all) => plainWords(p.why) && all.findIndex((q) => q.section === p.section) === i);
+  return { picks, ...(pieces.length ? { pieces } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
 }
 
 const isHero = (s: PageNode) => s.role === "hero";
@@ -145,19 +157,58 @@ function instanceFor(pick: MotionPick, node: PageNode): MotionInstance | null {
   } catch { /* invalid controls: not placed */ }
   return null;
 }
+const piecePool = {
+  cards: ["pinned-story-panels", "card-stack-shuffle", "horizontal-scroll-gallery", "card-deck-fan", "grid-diagonal-turn", "sticky-section-morph"],
+  images: ["layered-parallax", "perspective-tilt", "dolly-frame", "grid-diagonal-turn", "cinematic-image-pan"],
+  other: ["cursor-trail-particles"],
+} as const;
+/** The first group of two or more cards (or pictures) in a section. */
+function pieceGroup(s: PageNode, type: "card" | "image"): PageNode | undefined {
+  let hit: PageNode | undefined;
+  const walk = (n: PageNode) => { if (hit) return; if ((n.children?.length ?? 0) >= 2 && n.children!.every((c) => c.type === type)) hit = n; else n.children?.forEach(walk); };
+  walk(s);
+  return hit;
+}
+function pieceTargets(s: PageNode, piece: SectionPiece): PageNode[] {
+  if (pieceOnSection.has(piece)) return [s];
+  if (pieceOnImages.has(piece)) { const out: PageNode[] = []; const walk = (n: PageNode) => { if (n.type === "image") out.push(n); n.children?.forEach(walk); }; walk(s); return out; }
+  const g = pieceGroup(s, "card") ?? pieceGroup(s, "image");
+  return g ? [g] : [];
+}
 export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: number }[]; missed: MotionPick[]; sceneMissed?: string };
 /**
  * Places a direction's motion on a page: each pick on its slot's elements that have no motion yet
  * (the owner's own motions win) and accept it; the page-level navigation and gallery switch too.
  */
-export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null | undefined): MotionResult {
+export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null | undefined, seed = ""): MotionResult {
   if (!m) return { page, placed: [], missed: [] };
   const add = new Map<string, MotionInstance>();
+  const taken = new Set<string>();
   const placed: MotionResult["placed"] = [], missed: MotionPick[] = [];
+  // Set pieces first: every section past the opening gets one interactive piece, the direction's
+  // own choice or, where it named none (or its choice does not fit), one that suits the content,
+  // varied by direction. Everything inside a piece is left to it.
+  const sceneRole = m.scene ? stageSceneSection[m.scene.kind] : undefined;
+  let turn = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  page.sections.forEach((s) => {
+    if (!s.role || s.role === "hero" || s.role === "footer" || s.lock?.motion) return;
+    const own = m.pieces?.find((p) => p.section === s.role)?.piece;
+    const kind = pieceGroup(s, "card") ? "cards" : pieceGroup(s, "image") ? "images" : "other";
+    const pool = (piecePool[kind] as readonly SectionPiece[]).filter((p) => !(s.role === sceneRole && (pieceOnImages.has(p) || kind === "images")));
+    const order = [...(own ? [own] : []), ...pool.slice(turn % Math.max(1, pool.length)), ...pool];
+    turn += 1;
+    for (const piece of order) {
+      const targets = pieceTargets(s, piece).filter((n) => !n.effects.length && !add.has(n.id) && !taken.has(n.id));
+      const made = targets.flatMap((n) => { try { return targetReason(n, piece) ? [] : [[n, createMotion(piece, n.id)] as const]; } catch { return []; } });
+      if (!made.length) continue;
+      for (const [n, e] of made) { add.set(n.id, e); if (!pieceOnImages.has(piece)) (n.children ?? []).forEach(function mark(c: PageNode) { taken.add(c.id); c.children?.forEach(mark); }); }
+      break;
+    }
+  });
   for (const pick of m.picks) {
     let count = 0;
     for (const n of slotTargets(page, pick.slot)) {
-      if (n.effects.length || add.has(n.id)) continue;
+      if (n.effects.length || add.has(n.id) || taken.has(n.id)) continue;
       const e = instanceFor(pick, n);
       if (!e || combinationReason([e])) continue;
       add.set(n.id, e); count++;
@@ -177,7 +228,7 @@ export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null |
   ];
   for (const [slot, custom] of floor)
     for (const n of slotTargets(page, slot)) {
-      if (n.effects.length || add.has(n.id)) continue;
+      if (n.effects.length || add.has(n.id) || taken.has(n.id)) continue;
       const e = instanceFor({ slot, custom, why: "" }, n);
       if (e && !combinationReason([e])) add.set(n.id, e);
     }
