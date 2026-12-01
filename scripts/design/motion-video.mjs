@@ -34,11 +34,14 @@ for (const file of files) {
   await p.waitForTimeout(2500);
   const scroller = await p.evaluateHandle(() => { let s = document.querySelector(".rendered-page"); while (s && !(s.scrollHeight > s.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; return s ?? document.scrollingElement; });
   const total = await scroller.evaluate((s) => s.scrollHeight - s.clientHeight);
-  for (let y = 0, i = 0; y < total + 400; y += 14, i++) {
+  // Linger on the opening (pointer moving over it), then scroll a screen at a time and stop, so
+  // each section's entrance plays where a visitor would see it.
+  for (let i = 0; i < 90; i++) { await p.mouse.move(300 + 840 * (0.5 + 0.5 * Math.sin(i / 9)), 250 + 400 * (0.5 + 0.5 * Math.cos(i / 13))); await p.waitForTimeout(40); }
+  for (let y = 0, i = 0; y < total + 400; y += 12, i++) {
     await scroller.evaluate((s, y) => { s.scrollTop = y; }, y);
-    await p.mouse.move(300 + 840 * (0.5 + 0.5 * Math.sin(i / 18)), 300 + 300 * (0.5 + 0.5 * Math.cos(i / 23)));
-    await p.waitForTimeout(30);
-    if (i % 60 === 0) await p.waitForTimeout(900);
+    await p.mouse.move(300 + 840 * (0.5 + 0.5 * Math.sin(i / 14)), 300 + 300 * (0.5 + 0.5 * Math.cos(i / 19)));
+    await p.waitForTimeout(25);
+    if (i % 45 === 44) for (let j = 0; j < 30; j++) { await p.mouse.move(300 + 840 * (0.5 + 0.5 * Math.sin((i + j) / 7)), 300 + 300 * (0.5 + 0.5 * Math.cos((i + j) / 9))); await p.waitForTimeout(40); }
   }
   await p.waitForTimeout(800);
   const v = p.video();

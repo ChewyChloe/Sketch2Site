@@ -66,14 +66,14 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.z = 12;
-  const count = Math.round(180 + 520 * strength);
+  const count = Math.round(500 + 1300 * strength);
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), speed = new Float32Array(count);
   const palette = (colours.length ? colours : ["#f2d49b", "#ffffff"]).map((c) => new THREE.Color(c));
   for (let i = 0; i < count; i++) {
     pos.set([(Math.random() - 0.5) * 26, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10], i * 3);
     const c = palette[i % palette.length];
     col.set([c.r, c.g, c.b], i * 3);
-    speed[i] = 0.15 + Math.random() * 0.5;
+    speed[i] = 0.4 + Math.random() * 1.1;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -84,22 +84,38 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
   g.fillStyle = rad; g.fillRect(0, 0, 64, 64);
   // Glowing specks on a dark page; on a light page they would vanish, so they are drawn as soft
   // coloured dots instead.
-  const mat = new THREE.PointsMaterial({ size: (darkPaper ? 0.22 : 0.3) + 0.25 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: darkPaper ? 0.9 : 0.55, depthWrite: false, blending: darkPaper ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const mat = new THREE.PointsMaterial({ size: (darkPaper ? 0.32 : 0.4) + 0.35 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: darkPaper ? THREE.AdditiveBlending : THREE.NormalBlending });
   const points = new THREE.Points(geo, mat);
   scene.add(points);
+  // A few large out-of-focus circles in front, like light through a window.
+  const bokehN = Math.round(14 + 20 * strength), bpos = new Float32Array(bokehN * 3), bcol = new Float32Array(bokehN * 3);
+  for (let i = 0; i < bokehN; i++) { bpos.set([(Math.random() - 0.5) * 22, (Math.random() - 0.5) * 12, 2 + Math.random() * 4], i * 3); const c = palette[(i + 1) % palette.length]; bcol.set([c.r, c.g, c.b], i * 3); }
+  const bgeo = new THREE.BufferGeometry();
+  bgeo.setAttribute("position", new THREE.BufferAttribute(bpos, 3)); bgeo.setAttribute("color", new THREE.BufferAttribute(bcol, 3));
+  const bmat = new THREE.PointsMaterial({ size: 2.2 + 1.6 * strength, map: mat.map, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: mat.blending });
+  const bokeh = new THREE.Points(bgeo, bmat);
+  scene.add(bokeh);
+  let born = -1;
   const ptr = pointer(host);
   const loop = run(host, renderer, camera, (t) => {
     ptr.ease();
+    if (born < 0) born = t;
+    // Fades in over the first 1.2 s; the specks rise and sway, the big circles breathe.
+    const k = Math.min(1, (t - born) / 1.2);
+    mat.opacity = k * (darkPaper ? 0.95 : 0.7);
+    bmat.opacity = k * (darkPaper ? 0.28 : 0.2) * (0.8 + 0.2 * Math.sin(t * 0.7));
     const a = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < count; i++) {
-      let y = a.getY(i) + speed[i] * 0.004;
+      let y = a.getY(i) + speed[i] * 0.01;
       if (y > 8) y = -8;
       a.setY(i, y);
-      a.setX(i, a.getX(i) + Math.sin(t * 0.3 + i) * 0.0015);
+      a.setX(i, a.getX(i) + Math.sin(t * 0.6 + i) * 0.006);
     }
     a.needsUpdate = true;
-    points.rotation.y = ptr.p.x * 0.12;
-    points.rotation.x = ptr.p.y * 0.08;
+    points.rotation.y = ptr.p.x * 0.3;
+    points.rotation.x = ptr.p.y * 0.18;
+    bokeh.position.x = -ptr.p.x * 1.6 + Math.sin(t * 0.2) * 0.8;
+    bokeh.position.y = ptr.p.y * 1.0;
     renderer.render(scene, camera);
   });
   return () => { loop.stop(); ptr.off(); free(scene); renderer.dispose(); renderer.domElement.remove(); };
@@ -137,17 +153,22 @@ export function createFloatingGallery(host: HTMLElement, images: HTMLImageElemen
     });
   };
   const ptr = pointer(host);
-  let laidFor = 0;
+  let laidFor = 0, born = -1;
+  const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   const loop = run(host, renderer, camera, (t) => {
     ptr.ease();
     if (laidFor !== camera.aspect) { layout(); laidFor = camera.aspect; }
+    if (born < 0) born = t;
     const r = host.getBoundingClientRect();
     const scroll = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight; // -1..1 around the centre
-    for (const c of cards) {
-      c.mesh.position.x = c.base.x;
-      c.mesh.position.y = c.base.y + Math.sin(t * 0.6 + c.phase) * 0.12 * (0.5 + strength) - scroll * 0.8 * strength;
-      c.mesh.position.z = c.base.z + Math.cos(t * 0.4 + c.phase) * 0.2;
-    }
+    cards.forEach((c, i) => {
+      // Each card flies in from deep behind the page, one after another.
+      const k = ease((t - born - i * 0.18) / 1.3);
+      c.mesh.position.x = c.base.x * (0.4 + 0.6 * k);
+      c.mesh.position.y = c.base.y + Math.sin(t * 0.6 + c.phase) * 0.18 * (0.5 + strength) - scroll * 1.2 * strength + (1 - k) * -2;
+      c.mesh.position.z = c.base.z + Math.cos(t * 0.4 + c.phase) * 0.3 - (1 - k) * 14;
+      (c.mesh.material as THREE.MeshBasicMaterial).opacity = k;
+    });
     // The whole row turns a little; each card leans toward the pointer on its own.
     group.rotation.y = ptr.p.x * 0.14;
     group.rotation.x = ptr.p.y * 0.07;
@@ -163,14 +184,21 @@ export function createPhotoWave(host: HTMLElement, img: HTMLImageElement, streng
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
-  const uniforms = { map: { value: textureOf(img) }, time: { value: 0 }, mouse: { value: new THREE.Vector2(0, 0) }, amount: { value: 0.05 + 0.12 * strength } };
+  const uniforms = { map: { value: textureOf(img) }, time: { value: 0 }, mouse: { value: new THREE.Vector2(0, 0) }, amount: { value: 0.1 + 0.22 * strength }, land: { value: 0 } };
+  // The sheet's height field and its slope: the slope lights and darkens the folds, so the waves
+  // read as paper rather than a flat picture.
   const mat = new THREE.ShaderMaterial({
     uniforms,
-    vertexShader: `uniform float time; uniform vec2 mouse; uniform float amount; varying vec2 vUv;
-      void main(){ vUv = uv; vec3 p = position; float d = distance(uv*2.0-1.0, mouse);
-      p.z += sin(d*10.0 - time*2.4) * amount * exp(-d*2.2) + sin(uv.x*6.0 + time*0.8) * amount * 0.25;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = texture2D(map, vUv); }`,
+    vertexShader: `uniform float time; uniform vec2 mouse; uniform float amount; uniform float land; varying vec2 vUv; varying float vShade;
+      float h(vec2 uv){ float d = distance(uv*2.0-1.0, mouse);
+        float idle = sin(uv.x*5.0 + time*1.1) * 0.35 + sin(uv.y*4.0 - time*0.9) * 0.25;
+        float burst = (1.0 - land) * sin(uv.x*9.0 - time*6.0) * 1.6;
+        return (sin(d*11.0 - time*3.0) * exp(-d*1.8) + idle + burst) * amount; }
+      void main(){ vUv = uv; vec3 p = position; float z = h(uv); p.z += z;
+        float sx = h(uv + vec2(0.01, 0.0)) - z, sy = h(uv + vec2(0.0, 0.01)) - z;
+        vShade = clamp((sx * -1.2 + sy * 0.8) * 9.0, -0.45, 0.45);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vShade; void main(){ vec4 c = texture2D(map, vUv); gl_FragColor = vec4(c.rgb * (1.0 + vShade), c.a); }`,
   });
   mat.toneMapped = false;
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(ratio * 2, 2, 96, 64), mat);
@@ -178,11 +206,18 @@ export function createPhotoWave(host: HTMLElement, img: HTMLImageElement, streng
   // Cover the frame like the photo did (crop, never letterbox): the plane is 2 high and 2 × ratio wide.
   const fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); camera.position.z = (a > ratio ? ratio / a : 1) / Math.tan((camera.fov * Math.PI) / 360); };
   const ptr = pointer(host);
+  let born = -1;
   const loop = run(host, renderer, camera, (t) => {
     ptr.ease(); fit();
+    if (born < 0) born = t;
+    // The sheet lands: tipped back and rippling hard, it settles flat over 1.6 s.
+    const k = Math.min(1, (t - born) / 1.6), e = 1 - Math.pow(1 - k, 3);
+    uniforms.land.value = e;
     uniforms.time.value = t;
     uniforms.mouse.value.set(ptr.p.x, -ptr.p.y);
-    plane.rotation.y = ptr.p.x * 0.08; plane.rotation.x = ptr.p.y * 0.05;
+    plane.rotation.y = ptr.p.x * 0.16;
+    plane.rotation.x = ptr.p.y * 0.1 - (1 - e) * 0.9;
+    plane.position.z = -(1 - e) * 1.5;
     renderer.render(scene, camera);
   });
   return () => { loop.stop(); ptr.off(); free(scene); renderer.dispose(); renderer.domElement.remove(); };

@@ -88,7 +88,9 @@ function playAiMotion(node:PageNode,el:HTMLElement,e:Effect,running:Animation[],
   const c=e.validatedControls as Record<string,unknown>,num=(k:string,d=0)=>typeof c[k]==="number"?c[k] as number:d;
   const stagger=num("staggerMs");
   const kids=stagger>0?(node.children??[]).flatMap(ch=>{const t=el.querySelector<HTMLElement>('[data-page-id="'+ch.id+'"]');return t?[t]:[];}):[];
-  const targets=kids.length>=2?kids:[el];
+  // A picture a 3D scene draws over is hidden while the scene runs; move its frame instead so the motion stays visible.
+  const own=el.tagName==="IMG"&&el.closest(".page-stage")&&el.parentElement?el.parentElement:el;
+  const targets=kids.length>=2?kids:[own];
   const timing=(i:number):KeyframeAnimationOptions=>({duration:num("durationMs",700),delay:num("delayMs")+i*stagger,easing:aiEasing[String(c.easing)]??aiEasing.smooth,fill:"backwards"});
   targets.forEach(t=>{t.style.transformOrigin=aiOrigin[String(c.origin)]??"50% 50%";});
   const enter=()=>targets.forEach((t,i)=>running.push(t.animate(aiMotionFrames(c),timing(i))));
