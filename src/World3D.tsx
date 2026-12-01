@@ -18,7 +18,7 @@ export function World3D({ light, shelves, wall }: { light: WorldLight; shelves: 
     let cancelled = false, world: World | undefined;
     let scroller: HTMLElement | null = root.parentElement;
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-    const measure = () => { const h = scroller ? scroller.clientHeight : window.innerHeight; root.style.setProperty("--world-vh", h + "px"); root.toggleAttribute("data-world-tall", el.clientWidth < h * 0.95); };
+    const measure = () => { const h = scroller ? scroller.clientHeight : window.innerHeight; root.style.setProperty("--world-vh", h + "px"); root.toggleAttribute("data-world-tall", root.clientWidth < h * 0.95); };
     const ro = new ResizeObserver(measure); ro.observe(scroller ?? document.documentElement); ro.observe(root); measure();
     const sections = [...root.querySelectorAll<HTMLElement>(".page-section")].filter((s) => !s.parentElement?.closest(".page-section"));
     const onSend = (e: Event) => { if ((e.target as Element | null)?.closest?.('form, button[type="submit"]') && (e.type === "submit" || (e.target as Element).closest('button[type="submit"]'))) world?.stamp(); };

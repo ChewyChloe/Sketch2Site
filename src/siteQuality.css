@@ -143,3 +143,25 @@
 /* An empty picture slot has no place on the rail. */
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"] .page-section[data-ix-rail] .page-image:has(.page-image-placeholder) { display: none !important; }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"] .page-section:not([data-ix-stage]) .page-card::before { text-decoration: none !important; border: 0 !important; background: none !important; font-feature-settings: normal; }
+
+/* A headline never leaves one character alone on its last line. */
+.rendered-page h1.page-heading, .rendered-page h2.page-heading { text-wrap: balance; }
+
+/* Phones. The 3D world: the corner fills the top of the screen, the words a sheet below it. */
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section { align-items: flex-end !important; justify-content: center !important; padding: 46vh 4% 4vh !important; }
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section > *, .rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section[data-world-words] > * { width: 100% !important; margin: 0 !important; }
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section[data-world-corner="wall"] { padding-top: 52vh !important; }
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section[data-world-corner="wall"] > * { background: color-mix(in srgb, var(--d-paper, #fffaf0) 80%, transparent) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); padding: 20px !important; border-radius: 22px; }
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section[data-world-words="top"] { align-items: flex-start !important; padding-top: 3vh !important; }
+.rendered-page[data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world="on"][data-world-tall] .page-section[data-world-words="top"] > * { width: auto !important; }
+/* Phones. The interactive kind: words above, the choices in one row along the bottom. */
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .page-section[data-ix-stage] { padding: 0 5% 190px !important; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .page-section[data-ix-stage] > * { width: 100% !important; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .ix-pick { left: 5%; right: 5%; max-width: none; text-align: left; padding-bottom: 22px; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .ix-chips { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .ix-chip { flex: none; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .ix-ribbon path { stroke-width: 8; opacity: .45; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .page-section:not([data-ix-stage]) .page-card { grid-template-columns: 56px minmax(0, 1fr) !important; row-gap: 6px; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .page-section:not([data-ix-stage]) .page-card > :nth-child(n + 2) { grid-column: 2 !important; }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-narrow] .page-section[data-ix-rail] .page-image { flex-basis: 72% !important; }
+.ix-verb { white-space: nowrap; flex: none; }

@@ -49,6 +49,7 @@ export function Interact({ verb, options }: { verb: string; options: Option[] })
     const viewH = () => (scroller ? scroller.clientHeight : window.innerHeight);
     const measure = () => {
       const rr = root.getBoundingClientRect();
+      root.toggleAttribute("data-ix-narrow", rr.width < 720);
       // One screen, less whatever sits above the opening (the navigation bar).
       root.style.setProperty("--ix-vh", Math.max(360, viewH() - Math.max(0, hero.getBoundingClientRect().top - rr.top)) + "px");
       const hr = hero.getBoundingClientRect();
@@ -101,7 +102,7 @@ export function Interact({ verb, options }: { verb: string; options: Option[] })
       cancelled = true; cancelAnimationFrame(frame); ro.disconnect();
       root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       (scroller ?? window).removeEventListener("scroll", onScroll);
-      delete root.dataset.interact; delete hero.dataset.ixStage; sections.forEach((s) => delete s.dataset.ixRail);
+      delete root.dataset.interact; root.removeAttribute("data-ix-narrow"); delete hero.dataset.ixStage; sections.forEach((s) => delete s.dataset.ixRail);
       for (const v of ["--ix-vh", "--ix-x", "--ix-y", "--ix-cx", "--ix-cy", "--ix-scroll", "--d-accent"]) root.style.removeProperty(v);
     };
   }, []);

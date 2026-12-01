@@ -1581,3 +1581,10 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 已知問題：③ 標題折行留下單字（「轉」獨佔一行）；② 編號的 0 上方有一條細線（已加樣式修正，未重新截圖確認）；互動軌道空圖位已隱藏（未重新截圖確認）；3D 與互動的手機畫面、匯出仍未測。
 - 使用者的 OpenAI 花費上限曾擋下 run12、run13（429，無費用）。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
+
+## 小問題與手機畫面（2026-12-01）
+
+- 標題不再留單字獨佔一行（text-wrap: balance）；互動方向的編號細線、軌道上的空圖位已修並重新截圖確認（outputs/acceptance-r4/run14m/desk.png）。DONE
+- 手機（390×844）：3D 世界改成「角落在上、文字面板在下」；互動方向首屏文字全寬、選項排成底部一列可橫向滑動、橫列改兩欄、緞帶變細變淡、照片軌道卡片加寬。DONE（截圖 outputs/acceptance-r4/run14m2/phone.png）
+- 未測：手機上的實際觸控（拖曳照片、點選項）、純動畫方向的手機畫面（沿用既有版面）、匯出的網站。
+- 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
