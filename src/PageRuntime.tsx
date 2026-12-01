@@ -2,6 +2,7 @@ import { flushSync } from "react-dom";
 import { layoutHost, type SectionArrangement } from "./sectionLayout";
 import { Depth3D } from "./Depth3D";
 import { Stage3D } from "./Stage3D";
+import { World3D } from "./World3D";
 import {useCinematicMotion,cinematicTextIds} from "./CinematicMotion";
 import {CinematicText} from "./CinematicText";
 import {StoryGroup,CardShuffle,FrameSequence,storyGroupIds} from "./StoryMotion";
@@ -1041,6 +1042,7 @@ export function PageRuntime({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const previous = useRef<PageSpec | undefined>(undefined);
+  const thumb = useContext(ThumbnailRender);
   // Current page of a multi-page site. Published sites mirror it in the URL hash.
   const live = useContext(FormLive);
   const viewFromHash = () => (live ? location.hash.match(/^#view-([0-9a-f-]{36})$/)?.[1] ?? null : null);
@@ -1184,6 +1186,7 @@ export function PageRuntime({
             }
           }}
         >
+          {page.extras?.world && !thumb && <World3D kind={page.extras.world.kind} light={page.extras.world.light} />}
           {page.concept === "generative-grid" && <GenerativeGrid seed={page.metadata.title} />}
           {(() => {
             const navStyle = page.chrome?.navStyle;

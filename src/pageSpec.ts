@@ -1,3 +1,4 @@
+import { worlds, worldLights } from "./worlds";
 import { ArtPlanSchema, type ArtPlan } from "./artPlan";
 import { SpaceSchema, type Space } from "./designPatch";
 import { AiContentSchema, AssetCreditSchema } from "./smartFillSchema";
@@ -714,7 +715,7 @@ const PageObject = z
     designControl: z.object({ composition: z.literal(true).optional(), style: z.literal(true).optional(), conceptMotion: z.boolean().optional(), layoutConcept: z.enum(conceptIds).nullable().optional(), layoutTheme: z.enum(themeIds).nullable().optional() }).strict().optional(),
     // Interactive extras the author switched on: a pricing builder and a gallery view switch.
     // A 3D signature scene on one section (stageScene.ts), chosen by a design direction.
-    extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional(), stage: z.object({ scene: z.enum(stageScenes), section: z.enum(sectionRoles), strength: z.number().min(0).max(1) }).strict().optional() }).strict().optional(),
+    extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional(), stage: z.object({ scene: z.enum(stageScenes), section: z.enum(sectionRoles), strength: z.number().min(0).max(1) }).strict().optional(), world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights) }).strict().optional() }).strict().optional(),
     brand: BrandSchema.optional(),
     // Site design tokens (designTokens.ts). A site that has them is drawn from them alone, not
     // from the older theme, concept and art-direction looks; one without keeps its exact look.

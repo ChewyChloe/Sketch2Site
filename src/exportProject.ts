@@ -22,6 +22,9 @@ import depthSceneSource from "./depthScene.ts?raw";
 import stageSource from "./Stage3D.tsx?raw";
 import stageSceneSource from "./stageScene.ts?raw";
 import stageScenesSource from "./stageScenes.ts?raw";
+import worldSource from "./World3D.tsx?raw";
+import worldSceneSource from "./worldScene.ts?raw";
+import worldsSource from "./worlds.ts?raw";
 import cinematicTextSource from "./CinematicText.tsx?raw";
 import storyMotionSource from "./StoryMotion.tsx?raw";
 import advancedMotionSource from "./AdvancedMotion.tsx?raw";
@@ -161,6 +164,9 @@ export async function exportProjectFiles(
     { path: "src/Stage3D.tsx", content: stageSource },
     { path: "src/stageScene.ts", content: stageSceneSource },
     { path: "src/stageScenes.ts", content: stageScenesSource },
+    { path: "src/World3D.tsx", content: worldSource },
+    { path: "src/worldScene.ts", content: worldSceneSource },
+    { path: "src/worlds.ts", content: worldsSource },
     { path: "src/physics.ts", content: physicsSource },
     { path: "src/PhysicsTags.tsx", content: physicsTagsSource },
     { path: "src/FoldReveal.tsx", content: foldSource },

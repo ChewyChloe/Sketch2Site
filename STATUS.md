@@ -1541,3 +1541,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 方向動態新增 `pieces`：每段（首屏、頁尾除外）放一個互動主角（分鏡敘事、卡片洗牌、橫向捲動、扇形展開、分層視差等），AI 沒選或選了放不下時，依段落內容與方向名稱補上。PARTIAL：程式與單元測試完成，提示詞尚未要求 AI 填、未經畫面與真實 AI 驗收。
 - 使用者要的是「整個網站是一件作品」的等級（bruno-simon、harukimurakami 等），此項暫停，改提案「作品級世界」，等使用者確認概念。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
+
+## 作品級世界：3D 書店（2026-12-01，PARTIAL）
+
+- 新增整頁 3D 世界（`extras.world`，worldScene.ts／World3D.tsx／worlds.ts）：用網站自己的顏色、文字、照片蓋出一間書店；每段是一個角落（書牆、攤開的書、照片牆、閱讀角、櫃台、全景），捲動時鏡頭移動；書會飛進書架、滑鼠靠近會探出來、點了會跳；步驟的書隨捲動翻開；送出表單會蓋章。文字仍是真實 HTML 面板。沒有 WebGL 或減少動態時顯示一般網頁。
+- PARTIAL：只用手動加上 `extras.world` 的專案檔看過桌機畫面（outputs/acceptance-r4/world4/）；AI 生成流程尚未接上；手機、匯出、互動（滑鼠、蓋章）未實測。
+- 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。

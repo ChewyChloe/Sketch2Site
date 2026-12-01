@@ -1,0 +1,65 @@
+import { useEffect, useRef } from "react";
+import { cornerWords, worldCorner, type WorldId, type WorldLight } from "./worlds";
+import type { World, WorldStation } from "./worldScene";
+
+// A whole-page 3D world behind the site (worldScene.ts). The page's own sections stay real HTML:
+// they float over the world as panels, one screen each, and the camera moves to each section's
+// corner as it scrolls into view. Without WebGL, or when the visitor prefers less motion, nothing
+// here runs and the page is the plain page.
+const loaded = (img: HTMLImageElement) => { img.loading = "eager"; return img.complete ? Promise.resolve() : new Promise<void>((r) => { const done = () => r(); img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); }); };
+export function World3D({ kind, light }: { kind: WorldId; light: WorldLight }) {
+  const holder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = holder.current, root = el?.closest<HTMLElement>(".rendered-page");
+    if (!el || !root || kind !== "bookshop") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const probe = document.createElement("canvas");
+    if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return;
+    let cancelled = false, world: World | undefined;
+    let scroller: HTMLElement | null = root.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    const measure = () => { const h = scroller ? scroller.clientHeight : window.innerHeight; root.style.setProperty("--world-vh", h + "px"); root.toggleAttribute("data-world-tall", el.clientWidth < h * 0.95); };
+    const ro = new ResizeObserver(measure); ro.observe(scroller ?? document.documentElement); ro.observe(root); measure();
+    const sections = [...root.querySelectorAll<HTMLElement>(".page-section")].filter((s) => !s.parentElement?.closest(".page-section"));
+    const onSend = (e: Event) => { if ((e.target as Element | null)?.closest?.('form, button[type="submit"]') && (e.type === "submit" || (e.target as Element).closest('button[type="submit"]'))) world?.stamp(); };
+    void (async () => {
+      try {
+        const imgs = sections.map((s) => [...s.querySelectorAll("img")]);
+        await Promise.all([document.fonts?.ready, ...imgs.flat().map(loaded)]);
+        const { createBookshop } = await import("./worldScene");
+        if (cancelled) return;
+        const css = getComputedStyle(root);
+        const colour = (name: string, fallback: string) => { const v = css.getPropertyValue(name).trim(); return /^#|^rgb/.test(v) ? v : fallback; };
+        const stations: WorldStation[] = sections.map((s, i) => {
+          const role = [...s.classList].find((c) => c.startsWith("role-"))?.slice(5) ?? "";
+          const cards = [...s.querySelectorAll<HTMLElement>(".page-card")].filter((c) => !c.parentElement?.closest(".page-card"));
+          const items = cards.map((c) => { const lines = (c.innerText || c.textContent || "").split("\n").map((l) => l.trim()).filter(Boolean); return { title: lines[0] ?? "", text: lines.slice(1).join(" ") }; });
+          const pictures = imgs[i].filter((im) => im.naturalWidth > 0);
+          const corner = worldCorner(i, role, items.length, pictures.length);
+          s.dataset.worldCorner = corner; s.dataset.worldWords = cornerWords[corner];
+          return { role, title: (s.querySelector("h1,h2,h3")?.textContent ?? "").trim(), items, images: pictures };
+        });
+        const where = () => {
+          const view = el.getBoundingClientRect(), mid = view.top + view.height / 2;
+          const centres = sections.map((s) => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; });
+          if (mid <= centres[0]) return 0;
+          for (let i = 0; i < centres.length - 1; i++) if (mid < centres[i + 1]) return i + (mid - centres[i]) / Math.max(1, centres[i + 1] - centres[i]);
+          return centres.length - 1;
+        };
+        world = createBookshop(el, {
+          colours: { paper: colour("--d-paper", "#f6efe2"), ink: colour("--d-ink", "#2a211a"), accent: colour("--d-accent", "#a3352b"), accent2: colour("--d-accent2", "#c98a3c"), surface: colour("--d-surface", "#fffaf0") },
+          light, font: getComputedStyle(root.querySelector("h1,h2") ?? root).fontFamily || "sans-serif", stations, where,
+        });
+        root.dataset.world = "on";
+        root.addEventListener("submit", onSend, true); root.addEventListener("click", onSend, true);
+      } catch { /* the plain page stays */ }
+    })();
+    return () => {
+      cancelled = true; ro.disconnect(); world?.dispose();
+      root.removeEventListener("submit", onSend, true); root.removeEventListener("click", onSend, true);
+      delete root.dataset.world; root.removeAttribute("data-world-tall"); root.style.removeProperty("--world-vh");
+      sections.forEach((s) => { delete s.dataset.worldCorner; delete s.dataset.worldWords; });
+    };
+  }, [kind, light]);
+  return <div ref={holder} className="world-holder" aria-hidden="true" />;
+}
