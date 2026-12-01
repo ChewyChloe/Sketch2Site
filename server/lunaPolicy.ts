@@ -12,12 +12,16 @@ export function activeModel():ModelId{
  return m===SOL_MODEL?SOL_MODEL:LUNA_MODEL;
 }
 export const LUNA_MAX_INPUT_TOKENS=8192;
+// The local Sol server (the owner's own key and budget) may send the larger request the three kinds
+// of direction need; the public site stays on Luna and its 8,192 cap.
+export const maxInputTokens=()=>activeModel()===SOL_MODEL?16384:LUNA_MAX_INPUT_TOKENS;
 // Generating a site (2026-12-01, approved by the owner): three design strategies with tokens plus
 // copy in 智慧補全／自由創作 need more than 4,096 output tokens, and a longer answer takes longer.
 export const LUNA_MAX_OUTPUT_TOKENS=8192;
 export const LUNA_GENERATION_TIMEOUT_MS=60000;
 // 40 KB (the owner raised it from 24 KB on 2026-12-01, for the three kinds of direction, their idea and own words): each direction now carries motion, interactions and the
-// references it learned from; the 8,192 input-token cap above still bounds the cost.
+// references it learned from; the input-token cap still bounds the cost (8,192 on Luna and the
+// public site; 16,384 on the local Sol server, see maxInputTokens).
 export const LUNA_MAX_REQUEST_BYTES=40960;
 export const LUNA_RATES=Object.freeze({input:.10,cachedInput:.01,cacheWrite30m:.125,cacheWrite12h:.25,output:.50});
 // All input is reserved at the worst rate permitted by the pinned 30m cache policy.

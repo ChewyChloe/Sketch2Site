@@ -1,4 +1,4 @@
-import { activeModel,LUNA_MAX_OUTPUT_TOKENS,LUNA_GENERATION_TIMEOUT_MS,LUNA_MAX_REQUEST_BYTES,LUNA_MAX_INPUT_TOKENS } from "./lunaPolicy";
+import { activeModel,LUNA_MAX_OUTPUT_TOKENS,LUNA_GENERATION_TIMEOUT_MS,LUNA_MAX_REQUEST_BYTES,maxInputTokens } from "./lunaPolicy";
 import OpenAI from "openai";
 import {
   GenerationError,
@@ -248,7 +248,7 @@ export function openAIProvider(
       const r=buildLunaRequest(intent);
       // Includes schema, reasoning config, all roles/boundaries, and tool configuration.
       const result=await client.responses.inputTokens.count({model:r.model,input:r.input,text:r.text,reasoning:r.reasoning,tools:r.tools,tool_choice:r.tool_choice,parallel_tool_calls:r.parallel_tool_calls},{signal});
-      if(result.object!=="response.input_tokens"||!Number.isSafeInteger(result.input_tokens)||result.input_tokens<1||result.input_tokens>LUNA_MAX_INPUT_TOKENS)throw new GenerationError("LIMIT");
+      if(result.object!=="response.input_tokens"||!Number.isSafeInteger(result.input_tokens)||result.input_tokens<1||result.input_tokens>maxInputTokens())throw new GenerationError("LIMIT");
       return result.input_tokens;
     },
     async suggestCopy(input, signal) {
