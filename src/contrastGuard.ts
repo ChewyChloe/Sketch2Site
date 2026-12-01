@@ -63,6 +63,9 @@ export function guardContrast(root: HTMLElement): number {
     if (el.closest("[data-intent~=\"contrast\"]")) continue;
     // Words over the interactive opening sit on a picture the guard cannot see (Interact.tsx shades it).
     if (el.closest("[data-ix-stage], .ix-layer")) continue;
+    // Words in a 3D world sit on a panel in the section's own paper and ink (the guard would read
+    // the page behind the translucent panel and grey them).
+    if (el.closest("[data-world-corner]")) continue;
     const s = getComputedStyle(el);
     // Opacity is not checked: text fading in is judged by its final colours.
     if (s.visibility === "hidden" || s.display === "none") continue;

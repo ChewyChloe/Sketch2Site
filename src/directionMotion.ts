@@ -242,7 +242,9 @@ export function applyDirectionMotion(input: PageSpec, m: DirectionMotion | null 
   // varied by direction. Everything inside a piece is left to it.
   const sceneRole = m.scene ? stageSceneSection[m.scene.kind] : undefined;
   let turn = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  if (m.kind === "interactive") page.sections.forEach((s) => {
+  // Only where a direction names its pieces: the interactive kind styles its own sections
+  // (Interact.tsx), and the generic pieces fought with that (run11: a cramped scroller on the steps).
+  if (m.pieces?.length) page.sections.forEach((s) => {
     if (!s.role || s.role === "hero" || s.role === "footer" || s.lock?.motion) return;
     const own = m.pieces?.find((p) => p.section === s.role)?.piece;
     const kind = pieceGroup(s, "card") ? "cards" : pieceGroup(s, "image") ? "images" : "other";
