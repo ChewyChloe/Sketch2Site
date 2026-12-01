@@ -1565,3 +1565,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - run11（未經手動調整）：① 書房漫步＝3D、白天、架上放書；② 選書小桌＝互動，巧思「挑書景」三個選項；③ 夜場字報＝純動畫、海報式大字。三者各有自己的首屏標題與構圖。成品截圖 outputs/acceptance-r4/run11/。PASS（生成與渲染）
 - 已知問題：② 的「怎麼換」被配上橫向捲動元件，畫面破碎；② 首屏文字位置受構圖設定影響，沒有貼齊左下；① 報名面板在深色區塊時文字被對比檢查改成灰色；離線渲染沒有補上 AI 抓的第三張照片。失敗的三次嘗試（上限擋下）只花了搜尋費 US$0.147。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
+
+## 修正 run11 的四個問題（2026-12-01）
+
+- ② 互動方向：卡片改成大編號橫列（滑過填滿強調色），不再套通用互動元件；首屏文字固定貼齊左下。DONE（用 run11 的 AI 結果重新渲染確認，outputs/acceptance-r4/run11b/）
+- ① 3D 方向：面板內文字不再被對比檢查改成灰色。DONE（同上）
+- 巧思規則改寫：動詞必須是網站自己的核心動作（換一本、點一杯），選項是訪客真的會選的東西，句子寫訪客得到什麼；禁止「逛、看看、挑景」。DONE（程式）／真實 AI NOT TESTED
+- BLOCKED：run12 被 OpenAI 拒絕（429，組織的花費上限已到），沒有產生費用。要等使用者到 platform.openai.com 的 Limits 調整後才能再驗證。恢復方式：啟動 Sol 伺服器後執行 `node outputs/rec/sol-ui.cjs run13`。
+- 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
