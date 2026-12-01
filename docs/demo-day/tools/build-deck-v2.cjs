@@ -170,13 +170,12 @@ if (!STATIC) {
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
   s.addText("只改寫了註解的地方", { placeholder: "title" });
-  pic(s, "edit-wide.jpg", 0.7, 1.75, 7.9, 5.08, "編輯畫面");
-  mark(s, "ring", 2.2, 5.34, 0.85, 0.38, "圈出要先確認");
-  T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點文字修改、調間距、把元件拖到別的區塊", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "交給 AI", options: { bold: true, breakLine: true } }, { text: "在元件上寫註解，多處一次送出", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "圈起來的那一則", options: { bold: true, color: C.accent2, breakLine: true } }, { text: "註解只寫「怪怪的」，AI 沒有亂改，先問我要改哪裡", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "不滿意", options: { bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣；沒寫註解的區塊不會變", options: { color: C.accent3 } }],
-    { x: 9.1, y: 1.8, w: 3.5, h: 5.0, fontSize: 14, color: C.text1, valign: "top" });
+  pic(s, "edit-main.jpg", 3.28, 1.75, 5.19, 4.6, "編輯畫面");
+  pic(s, "ask.jpg", 0.7, 2.85, 2.88, 3.5, "修改結果清單");
+  T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點選想修改的物件，調整間距、把元件拖到別的區塊", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "也可以交給 AI", options: { bold: true, breakLine: true } }, { text: "寫下註解並暫存，最後一次修正", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "不滿意", options: { bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣，沒寫註解的區塊不會變化", options: { color: C.accent3 } }],
+    { x: 8.85, y: 1.8, w: 3.75, h: 4.5, fontSize: 15, color: C.text1, valign: "top" });
   note(s);
 }
 
