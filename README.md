@@ -1,5 +1,23 @@
 # Sketch2Site
-視覺化網站草稿工作台。此版本包含 Phase 0、最小 Phase 1 、Phase 2 受控頁面預覽、Phase 3 局部 Patch 與 Phase 4 本機保存；已提供可選的本機 OpenAI 生成 Adapter；未配置時不呼叫 AI，尚無匯出。
+
+先在畫布上畫出網站草稿，再請 AI 做成網站。
+
+- 在畫布上拖曳標題、照片、表單排出版面，用一句填空說明給誰看、想要的感覺
+- 一張草稿產生三種方向：整頁 3D 空間、互動式平面網站、平面動畫網站
+- 100 種動畫素材可篩選、試看後套用
+- 生成後可直接改字、調間距、拖曳元件，或在元件上寫註解交給 AI 局部修改
+- 上線前檢查、版本紀錄、手機版預覽，最後匯出完整的 React 專案
+
+## Microsoft × NCU AI Innovation 交件資料
+
+| 檔案 | 內容 |
+| --- | --- |
+| `docs/demo-day/v2/Sketch2Site-DemoDay-v2-靜態版.pptx`／`.pdf` | 提案簡報（無轉場） |
+| `docs/demo-day/v2/Sketch2Site-DemoDay-v2.pptx` | 同一份簡報，含轉場與嵌入短片 |
+| `docs/demo-day/v2/逐字稿-v2.md` | 3 分鐘發表講稿 |
+| `docs/demo-day/Sketch2Site-demo-v3.mp4` | 操作影片（含配樂） |
+
+全隊｜呂沛珍｜資訊管理學系三年級
 
 ## 開始
 需要 Node.js 24 LTS、npm 11 及 Chromium（端對端測試）。
@@ -20,7 +38,7 @@ npm audit --cache /workspace/.npm-cache
 ```
 Playwright 使用 /usr/bin/chromium；其他路徑設定 CHROMIUM_PATH。截圖位於 test-results/，不提交 Git。測試有自己的 Vite 服務，先停止占用 5173 的開發服務再跑測試。
 
-相關設計／工程規範見 AGENTS.md；驗證結果與限制見 STATUS.md。正式部署安全標頭另見 SECURITY.md，本輪沒有部署。
+設計與工程規範見 DESIGN_SYSTEM.md、ARCHITECTURE.md；開發流程與驗證紀錄（AGENTS.md、STATUS.md、TASKS.md）在開發分支 claude/gallant-cerf-2vjpdm。正式部署安全標頭另見 SECURITY.md，本輪沒有部署。
 
 
 ## 頁面預覽

@@ -117,7 +117,7 @@ jobs:
           prod=$(curl -fsS -H "Authorization: Bearer ${CF_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/${PROJECT}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.production_branch||""))')
           [ -n "$prod" ] || { echo "::error::Could not read the project's production branch; nothing was deployed."; exit 1; }
           if [ "$prod" = "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Cloudflare's production branch is '${prod}', the branch being pushed. A preview upload would update ${SITE}. Nothing was deployed. See docs/DEPLOY_ISOLATION_20261201.md."
+            echo "::error::Cloudflare's production branch is '${prod}', the branch being pushed. A preview upload would update ${SITE}. Nothing was deployed. See docs/DEPLOY_ISOLATION_20261201.md on branch claude/gallant-cerf-2vjpdm."
             exit 1
           fi
           echo "Production branch is '${prod}'; '${GITHUB_REF_NAME}' deploys as a preview."

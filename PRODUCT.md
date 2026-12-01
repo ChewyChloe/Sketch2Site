@@ -9,7 +9,7 @@ MVP 包含上述核心流程、動畫更新及獨立匯出；不做多人協作�
 ## Phase 0–1 驗收（已完成階段）
 僅 Phase 0 與最小 Phase 1。空白畫布可拖入文字／按鈕／卡片，選取、移動、刪除、附加動畫、Undo/Redo、IndexedDB 儲存與重載；保存穩定 ID 與座標。
 效果放空白處需選擇對象，草稿不播放效果。未完成 AI、預覽與匯出不顯示假操作。
-必要驗證：build、型別、Schema 安全測試、瀏覽器實際拖曳與持久化、桌面視覺檢查。限制與狀態見 STATUS.md。
+必要驗證：build、型別、Schema 安全測試、瀏覽器實際拖曳與持久化、桌面視覺檢查。限制與狀態見開發分支 claude/gallant-cerf-2vjpdm 的 STATUS.md。
 
 
 ## Phase 2 驗收

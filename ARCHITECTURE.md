@@ -128,7 +128,7 @@ Annotation v1：coordinateSpace=preview-css-pixels、id、sessionId、revision�
 WorkbenchMenu為原生details選單，處理外部點擊、Esc與操作後關閉。WorkbenchIcon只含程式碼內固定SVG路徑。AnimationLibrary由草稿與預覽共用，僅列既有六個Registry Preset；小型示意使用可信、記憶體內的PageSpec與原PageRenderer，懸停／聚焦才附加效果，不另建動畫系統，示意ID與正式頁面分離且不持久化。
 共用工具區的呈現分頁不改動資料合約。預覽元件清單使用穩定ID；窄視窗預設關閉，開啟時明確提供關閉按鈕，原Canvas／PageSpec編輯器各自保持原資料狀態。拖放開始時收退窄側欄、drop／dragend／取消時清除視覺狀態，防止拖曳結束後側欄仍越界。
 屬性輸入暫存保留於Preview；切換素材分頁或附加動畫不丟棄尚未套用的文字。來源欄位真的改變、Undo／Redo或更換選取時以有效資料同步；文字／對齊／標題層級與已附加效果的時長，由單一套用建立既有原子Patch批次。附加、替換、移除仍是各自明確操作，均沿原Session／Revision／trusted scope驗證；沒有擴大scope或直接寫入PageSpec。測試對應更新為新選單路徑與真實操作次數，未移除原回歸情境。
-workbench.css僅為編輯器chrome配置，沿用既有Design Tokens，於Renderer樣式之後載入；成品PageSpec的樣式Token與Renderer合約未變。量測與驗收報告見docs/PHASE61_UI_REVIEW.md。
+workbench.css僅為編輯器chrome配置，沿用既有Design Tokens，於Renderer樣式之後載入；成品PageSpec的樣式Token與Renderer合約未變。量測與驗收報告見開發分支 claude/gallant-cerf-2vjpdm 的 docs/PHASE61_UI_REVIEW.md。
 
 ## 免費MVP：獨立React匯出
 PageRuntime.tsx與pageRuntime.css是原Renderer抽出的純執行部分，工作台PageRenderer僅包覆選取控制，不建立第二個渲染／動畫系統。exportProject先驗證目前PageSpec，再以固定模板、受限路徑及ZIP STORE封裝runtime、Schema、純頁面Tokens、page.json、必要資產及鎖定依賴。文字不拼進HTML／JS；HTML入口固定，標題用DOM property，內容仍由React文字插值。匯出不含編輯器、後端、Prompt、Session／Revision、草稿或註記。
@@ -188,7 +188,7 @@ CurvedText仍在共用MotionRuntime。curveRows以Intl.Segmenter字素與Canvas�
 D1 sketch_ai_single_test僅保存一次測試的ID、requestId、站內userId、草稿SHA256、保守預留費用、開始時間及固定outcome，不保存草稿內容、圖片、Key、Prompt或模型原始輸出。固定主鍵的單次INSERT ON CONFLICT保證跨isolate／版本最多一個請求取得額度；任何失敗或不確定結果不退款、不刪除、不重設。沒有新增多專案／雲端草稿同步。
 
 ## 2026-11-17單次Luna安全準備
-server/lunaPolicy.ts固定價格／模型／token與完整payload上限；Provider用共用builder固定Standard／30m cache／無tools。Sites每次付費前必須免費精確計數並匹配D1完整請求proof，不再用heuristic授權。sitesIdentity.ts以dispatch正式登入＋可信owner policy首次綁定D1永久subject；sitesPreflight.ts只在owner頁面載入執行免費model metadata／token counting。新增兩張表不改sketch_ai_single_test。UI及儲存合約不變，詳見docs/LUNA_TEST_REPAIRS.md。
+server/lunaPolicy.ts固定價格／模型／token與完整payload上限；Provider用共用builder固定Standard／30m cache／無tools。Sites每次付費前必須免費精確計數並匹配D1完整請求proof，不再用heuristic授權。sitesIdentity.ts以dispatch正式登入＋可信owner policy首次綁定D1永久subject；sitesPreflight.ts只在owner頁面載入執行免費model metadata／token counting。新增兩張表不改sketch_ai_single_test。UI及儲存合約不變，詳見開發分支 claude/gallant-cerf-2vjpdm 的 docs/LUNA_TEST_REPAIRS.md。
 
 ## 2026-11-18：進階動畫擴充
 公開Catalog保留20個舊ID，新增20個ID，共40種；MotionSchema版本及舊實例合約不變。AdvancedMotion由PageRuntime掛載，與既有ExtendedMotion分工，沒有第二套Renderer。文字呈現層保留原文並以Range量測實際字素／換行；多子項草稿卡片在materialize／verifyPreservation共用相同分行判斷。四個素材家族仍使用同一AnimationLibrary與原Apply／Patch路徑。exportProject複製同一AdvancedMotion與CSS；Runtime無Provider或私人後端依賴。完整資源限制、替代提案及驗證邊界見docs/ADVANCED_MOTIONS.md。
