@@ -1609,3 +1609,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：typecheck PASS、單元 1007 PASS；E2E NOT TESTED；影片僅抽格檢查。
 - 未完成：配音與音效；片尾停留偏短；字幕 35 的畫面停在照片區而不是常見問題。
 - 恢復方式：啟動 Vite（5173）後 cd outputs/rec/edit && python3 cut3.py；要重錄編輯章節需另啟本機 AI 伺服器（8787）。
+
+## 簡報 v2 初版（2026-12-01，PARTIAL）
+- DONE：docs/demo-day/v2/Sketch2Site-DemoDay-v2.pptx（13 頁，講稿在備註與 逐字稿-v2.md）。產生方式：tools/build-deck-v2.cjs 後接 tools/deck-transitions.py（淡入轉場；第 3、8 頁用 Morph）。圖片與三段短片取自 v3 影片畫面（v2/deck/）。
+- 依使用者囑咐：參考《The Last Boring Slide》的手法（第 2 頁故意放平、一頁一件事、備註寫舞台指示、結尾回扣第 3 頁）；文字不用行銷套話；不放費用；數字只用實測並註明來源。
+- 測試：檔案驗證 PASS、LibreOffice 轉圖逐頁檢查無溢出；真實 PowerPoint 開啟、Morph 與影片播放 NOT TESTED（這裡沒有 PowerPoint）。
+- 未完成：使用者審稿；決賽用的 40–60 秒短片；計時彩排。
