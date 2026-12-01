@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { worldCorner, type WorldLight } from "./worlds";
+import { worldCorner, type WorldId, type WorldLight } from "./worlds";
 
 // The bookshop world (2026-12-01): one long shop built from the site's own colours, words and
 // pictures. Each section is a corner of it (a wall of books, a table of open books, a picture
@@ -15,6 +15,7 @@ export type WorldStation = {
 };
 export type WorldData = {
   colours: { paper: string; ink: string; accent: string; accent2: string; surface: string };
+  kind: WorldId;
   light: WorldLight;
   font: string;
   stations: WorldStation[];
@@ -56,7 +57,10 @@ function photoTexture(img: HTMLImageElement, aspect: number) {
   return t;
 }
 
-export function createBookshop(host: HTMLElement, data: WorldData): World {
+export function createWorld(host: HTMLElement, data: WorldData): World {
+  // The showroom is the same room dressed for any subject: shelves of objects instead of books,
+  // and a wall of the site's own pictures where the bookshop has its wall of books.
+  const show = data.kind === "showroom";
   const paper = new THREE.Color(data.colours.paper), ink = new THREE.Color(data.colours.ink), accent = new THREE.Color(data.colours.accent), accent2 = new THREE.Color(data.colours.accent2), surface = new THREE.Color(data.colours.surface);
   const night = data.light === "night" || lum(paper) < 0.25;
   const dusk = !night && data.light === "dusk";
@@ -124,11 +128,11 @@ export function createBookshop(host: HTMLElement, data: WorldData): World {
     for (let r = 0; r < rows; r++) {
       let x = -width / 2 + 0.06;
       while (x < width / 2 - 0.2) {
-        if (rng() < 0.07) { x += 0.18 + rng() * 0.3; continue; }
-        const w = 0.07 + rng() * 0.09, h = 0.44 + rng() * 0.24, lean = rng() < 0.08 ? (rng() - 0.5) * 0.5 : 0;
+        if (rng() < (show ? 0.16 : 0.07)) { x += 0.18 + rng() * 0.3; continue; }
+        const w = show ? 0.2 + rng() * 0.3 : 0.07 + rng() * 0.09, h = show ? 0.18 + rng() * 0.42 : 0.44 + rng() * 0.24, lean = !show && rng() < 0.08 ? (rng() - 0.5) * 0.5 : 0;
         if (x + w > width / 2 - 0.04) break;
         books.push({ x: x + w / 2, y: base + r * rowH + 0.03 + h / 2, w, h, d: 0.3 + rng() * 0.1, lean, sx: (rng() - 0.5) * 14, sy: 3 + rng() * 7, sz: 4 + rng() * 9, spin: (rng() - 0.5) * 9, delay: delay0 + rng() * 1.1 + r * 0.05, pull: 0, target: 0, kick: 0 });
-        x += w + 0.008 + (lean ? 0.06 : 0);
+        x += w + (show ? 0.12 + rng() * 0.2 : 0.008) + (lean ? 0.06 : 0);
       }
     }
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
@@ -189,7 +193,35 @@ export function createBookshop(host: HTMLElement, data: WorldData): World {
   data.stations.forEach((st, i) => {
     const x0 = i * GAP, g = new THREE.Group(); scene.add(g);
     const kind = worldCorner(i, st.role, st.items.length, st.images.length);
-    if (kind === "wall") {
+    if (kind === "wall" && show) {
+      // A wall of the site's own pictures: panels fly in to form it and come forward under the pointer.
+      const all = data.stations.flatMap((x) => x.images).filter((im, k, arr) => arr.indexOf(im) === k);
+      const cols = 4, rows = 3, pw = 1.56, ph = 1.22, gapX = 0.14, gapY = 0.14, cx = x0 + 3.5, cy = 2.9;
+      const panels = Array.from({ length: cols * rows }, (_, k) => {
+        const c = k % cols, r = Math.floor(k / cols), img = all.length && (k % 2 === 0 || all.length > 5) ? all[(k >> (all.length > 5 ? 0 : 1)) % all.length] : undefined;
+        const panel = box(pw, ph, 0.08, mat(bookTones[k % bookTones.length].clone(), 0.6));
+        if (img) { const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.06, ph - 0.06), new THREE.MeshStandardMaterial({ map: photoTexture(img, (pw - 0.06) / (ph - 0.06)), roughness: 0.55 })); pic.position.z = 0.042; panel.add(pic); }
+        const home = new THREE.Vector3(cx + (c - (cols - 1) / 2) * (pw + gapX), cy + ((rows - 1) / 2 - r) * (ph + gapY), -3.1);
+        g.add(panel);
+        return { panel, home, from: new THREE.Vector3((rng() - 0.5) * 16, 2 + rng() * 6, 5 + rng() * 9), spin: (rng() - 0.5) * 7, delay: 0.15 + rng() * 0.9, lift: 0, want: 0 };
+      });
+      lamp(g, x0 + 7.9, -1.6, 3.4);
+      let born = -1;
+      zones.push({
+        pose: { subject: new THREE.Vector3(cx, cy, -3), dist: 10.8, yaw: -0.2, pitch: 0.05, side: 1 },
+        update(t) {
+          if (born < 0) born = t;
+          for (const p of panels) {
+            const k = back((t - born - p.delay) / 1.25), f = 1 - k;
+            p.lift += (p.want - p.lift) * 0.14;
+            p.panel.position.copy(p.home).lerp(p.from, f); p.panel.position.z += p.lift * 0.55;
+            p.panel.rotation.set(p.spin * f, p.spin * f * 0.7, p.spin * f * 0.4 + p.lift * 0.03);
+            p.panel.scale.setScalar(1 + p.lift * 0.06);
+          }
+        },
+        hover(r) { const hit = r.intersectObjects(panels.map((p) => p.panel), true)[0]; for (const p of panels) p.want = hit && (hit.object === p.panel || hit.object.parent === p.panel) ? 1 : 0; return !!hit; },
+      });
+    } else if (kind === "wall") {
       // A wall of books; the site's first picture is the book on display.
       const bc = bookcase(g, x0 + 3.4, 6.4, 6, -2.9, 0.15);
       let cover: THREE.Mesh | undefined;

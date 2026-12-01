@@ -11,7 +11,7 @@ export function World3D({ kind, light }: { kind: WorldId; light: WorldLight }) {
   const holder = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = holder.current, root = el?.closest<HTMLElement>(".rendered-page");
-    if (!el || !root || kind !== "bookshop") return;
+    if (!el || !root) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const probe = document.createElement("canvas");
     if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return;
@@ -26,7 +26,7 @@ export function World3D({ kind, light }: { kind: WorldId; light: WorldLight }) {
       try {
         const imgs = sections.map((s) => [...s.querySelectorAll("img")]);
         await Promise.all([document.fonts?.ready, ...imgs.flat().map(loaded)]);
-        const { createBookshop } = await import("./worldScene");
+        const { createWorld } = await import("./worldScene");
         if (cancelled) return;
         const css = getComputedStyle(root);
         const colour = (name: string, fallback: string) => { const v = css.getPropertyValue(name).trim(); return /^#|^rgb/.test(v) ? v : fallback; };
@@ -46,7 +46,8 @@ export function World3D({ kind, light }: { kind: WorldId; light: WorldLight }) {
           for (let i = 0; i < centres.length - 1; i++) if (mid < centres[i + 1]) return i + (mid - centres[i]) / Math.max(1, centres[i + 1] - centres[i]);
           return centres.length - 1;
         };
-        world = createBookshop(el, {
+        world = createWorld(el, {
+          kind,
           colours: { paper: colour("--d-paper", "#f6efe2"), ink: colour("--d-ink", "#2a211a"), accent: colour("--d-accent", "#a3352b"), accent2: colour("--d-accent2", "#c98a3c"), surface: colour("--d-surface", "#fffaf0") },
           light, font: getComputedStyle(root.querySelector("h1,h2") ?? root).fontFamily || "sans-serif", stations, where,
         });
