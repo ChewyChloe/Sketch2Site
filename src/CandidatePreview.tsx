@@ -1,3 +1,4 @@
+import { describeMotion } from "./directionMotion";
 import { hasImplicitLayoutLock } from "./sectionLayout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteHabit, readHabits, saveHabit, type Habit } from "./habits";
@@ -199,7 +200,11 @@ export default function CandidatePreview({
       ...d.strategy.avoid.map((x) => `不用${x.what}：${x.why}`),
       ...(d.strategy.gaps.length ? [`目前畫不出：${d.strategy.gaps.join("；")}`] : []),
     ] : []),
+    // How it moves (directionMotion.ts): each pick with its reason.
+    ...describeMotion(d.motion).map((t) => "動態：" + t),
   ];
+  /** The real sites a direction learned from, as links (only sites the request named). */
+  const directionRefs = (d: (typeof directions)[number]) => d.motion?.refs ?? [];
   const bigPage = big !== null && directions[big] ? applyDirection(candidate.page, directions[big], undefined) : null;
   return (
     <main className="preview-workspace" aria-label="生成候選預覽">
@@ -337,6 +342,7 @@ export default function CandidatePreview({
               <strong>{d.name}</strong>
               <small>{d.why}</small>
               {d.strategy && <small className="direction-glance">第一眼：{d.strategy.firstGlance}</small>}
+              {directionRefs(d).length > 0 && <small className="direction-glance">參考：{directionRefs(d).map((r) => r.name).join("、")}</small>}
               {d.strategy?.gaps.length ? <small className="direction-gap">有 {d.strategy.gaps.length} 項畫不出，放大看說明</small> : null}
               <button type="button" className="direction-zoom" aria-label={"放大看：" + d.name} onClick={(e) => { e.stopPropagation(); setBig(i); }}>放大看</button>
             </div>
@@ -371,7 +377,8 @@ export default function CandidatePreview({
           <div className="direction-big" role="dialog" aria-label={"放大看：" + directions[big].name}>
             <header>
               <div><strong>{directions[big].name}</strong><small>{directions[big].why}</small>
-                {directionDetail(directions[big]).map((t) => <small key={t} className="direction-detail">{t}</small>)}</div>
+                {directionDetail(directions[big]).map((t) => <small key={t} className="direction-detail">{t}</small>)}
+                {directionRefs(directions[big]).map((r) => <small key={r.name} className="direction-detail direction-ref">參考：{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer">{r.name}</a> : r.name}，{r.learned}</small>)}</div>
               <span>
                 <button type="button" className="primary" onClick={() => { chooseDirection(big); setBig(null); }}>選這個方向</button>
                 <button type="button" onClick={() => setBig(null)}>關閉</button>

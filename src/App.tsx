@@ -65,7 +65,9 @@ import { listProjects, openProject, createProject, renameProject, duplicateProje
 import type { PageSpec } from "./pageSpec";
 import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
-import { fillPictures, uploadsForFill, pageWithPictures } from "./pictureSearch";
+import { fillPictures, uploadsForFill, pageWithPictures, post as freePost, token as freeToken } from "./pictureSearch";
+import { aiPost } from "./aiRequest";
+import { gatherInspiration } from "./autoInspiration";
 import { ImageBriefCard } from "./ImageBriefCard";
 import { DrawToGenerate } from "./DrawToGenerate";
 import { previewRegions, type RegionPreview } from "./regionRequest";
@@ -418,9 +420,30 @@ export default function App() {
       if (demo || aiOff.current) { result = createSiteCandidate(spec); usedLocal = true; }
       else
         try {
+          // 生成前自動找參考: with no inspiration board yet, look for real sites first (paid search
+          // and analysis, free screenshots); what they teach is kept in the brief and sent along.
+          let spec2 = spec;
+          const b = spec.metadata.brief;
+          if (b?.purpose && !b.inspiration && !spec.metadata.inspirationBoard?.analyses.length) {
+            setPictureNote("正在上網找參考網站…");
+            try {
+              const query = { purpose: b.purpose.slice(0, 20), audience: (b.audience ?? "").slice(0, 20), mood: (b.mood ?? "").slice(0, 20), ...(b.note?.trim() ? { note: b.note.trim().slice(0, 100) } : {}) };
+              const found = await gatherInspiration(query, {
+                search: (q) => aiPost("/api/generation/inspiration/search", { requestId: crypto.randomUUID(), query: q, seen: [] }),
+                capture: async (urls) => freePost("/api/generation/inspiration/capture", { urls }, await freeToken()),
+                analyse: (q, images, observed) => aiPost("/api/generation/inspiration/analyse", { requestId: crypto.randomUUID(), owner: q, images, ...(observed.length ? { observed } : {}) }),
+              });
+              if (found) {
+                const brief = { ...b, inspiration: found.hints };
+                spec2 = { ...spec, metadata: { ...spec.metadata, brief, inspirationBoard: found.board } };
+                keepProjectFields({ brief, inspirationBoard: found.board });
+                setPictureNote("參考了 " + found.studied.slice(0, 3).join("、"));
+              } else setPictureNote("這次沒找到合適的參考網站，直接生成");
+            } catch { setPictureNote("參考網站這次找不到，直接生成"); }
+          }
           const got: CandidateResult = multiPage
-            ? await createAiSiteCandidate(spec, (page) => requestGeneration(page, controller.signal))
-            : await requestGeneration(pageDraft(spec, null), controller.signal);
+            ? await createAiSiteCandidate(spec2, (page) => requestGeneration(page, controller.signal))
+            : await requestGeneration(pageDraft(spec2, null), controller.signal);
           result = got;
           // 智慧補全: empty frames get licensed pictures (Openverse) before the site is shown.
           if (got.filledDraft) {
