@@ -46,19 +46,17 @@ const clip = (s, file, cover, x, y, w, h, name) => STATIC ? pic(s, cover, x, y, 
 const label = (s, text, x, y, w, color) => T(s, text, { x, y, w, h: 0.35, fontSize: 13, color: color ?? C.accent3 });
 
 const NOTES = [
-  "【0:00–0:09】\n各位評審好，我是資管三的呂沛珍。我的作品叫 Sketch2Site：先在畫布上畫出網站草稿，再請 AI 把它做成網站。\n（講完直接按下一頁。）",
-  "【0:09–0:27】\n我自己用 AI 做網站時，最花時間的有兩件事。第一，版面和動畫很難用文字描述清楚，要來回修改很多次。第二，只想調整一個標題，整個頁面卻跟著重做。Sketch2Site 要處理的就是這兩件事：讓需求能說清楚，以及只改想改的地方。",
-  "【0:27–0:41】\n使用者在畫布上拖曳標題、照片和表單，排出想要的版面，再填一句話，說明給誰看、做什麼用、想要的感覺，以及最想被注意的地方。草稿的排列本身就是需求的一部分，不必再用文字形容位置。",
-  "【0:41–0:54】\n畫布的操作方式和做簡報接近：拖曳時有參考線自動對齊，文字有工具列可以換字型、字級和顏色，圖層可以調整前後順序或鎖定。品牌設定裡選好配色和字型，整個網站都會套用。",
-  "【0:54–1:13】\n動畫的部分，我整理了一百種動畫素材，從文字逐字出現、數字遞增，到滑過時浮起、捲動時進場。可以依照用在哪種元件、什麼時候動、動起來的樣子來篩選，選好之後先套在選取的元件上試看，滿意再套用。使用者不必用文字向 AI 形容動畫，直接挑就好。",
-  "【1:13–1:35】\n送出後，系統先上網找同類型的網站當參考，再把區塊大綱、填空內容和草稿縮圖交給 AI。AI 要先寫出設計策略，包括想給人的感受和第一眼看到什麼，再決定顏色、字型和構圖。網站上的文字和照片由程式保留。時間、地點這類事實，AI 不會自己編，會標成待確認；畫不出來的效果也會直接列出來。",
-  "【1:35–1:36】\n這是剛才那張草稿。\n（停一下，按下一頁。）",
-  "【1:36–1:53】\n同一張草稿會得到三種做法。第一種把整個網站做成 3D 空間，往下捲就像走進書店。第二種是互動式平面網站，訪客選一類書，首屏的照片和文字會跟著換。第三種是平面網站加上進場動畫。三個方向的構圖和標題文案也各自不同。\n（發表時只播第一段影片，約八秒；另外兩段留給提問。）",
-  "【1:53–2:06】\n每個方向旁邊都寫了設計理由、參考的網站，以及目前畫不出來的部分。三個方向可以並排比較；選定後還能換標題字體和強調色，喜歡的搭配可以存成「我的風格」，下次直接套用。",
-  "【2:06–2:24】\n網站生成後，可以直接點文字修改、調整區塊間距，或把元件拖到別的區塊。要交給 AI 改的地方，就在上面寫註解，多處可以一次送出。註解寫得太模糊時，AI 會先反問。修改前後的畫面可以對照，不滿意就撤銷；沒有寫註解的區塊不會變動。",
-  "【2:24–2:37】\n上線前檢查會列出缺少的圖片或文字問題，修正後再檢查一次。每次修改都留在版本列表，可以還原。完成後切換手機版確認排版，再匯出完整的 React 專案，由使用者自行部署。",
-  "【2:37–2:47】\n這些功能目前都能實際操作，自動化測試一千零七項通過。接下來要補的是手機觸控的測試，以及確認 3D 和互動網站匯出後也能正常運作。",
-  "【2:47–3:00】\n回到一開始的兩個問題。需求說不清楚，就用畫的；只想改一個地方，就只改那裡。這三個網站都是從同一張草稿做出來的。這是我做 Sketch2Site 的原因。謝謝各位評審。\n（講完停住，不要補充。）",
+  "【0:00–0:11】\n各位評審好，我是資管三的呂沛珍。我的作品叫 Sketch2Site：先在畫布上畫出網站草稿，再請 AI 把它做成網站。\n（講完直接按下一頁。）",
+  "【0:11–0:33】\n我自己用 AI 做網站時，最花時間的有兩件事。第一，版面和動畫很難用文字描述清楚，要來回修改很多次。第二，只想調整一個標題，整個頁面卻跟著重做。Sketch2Site 要處理的就是這兩件事：讓需求能說清楚，以及只改想改的地方。",
+  "【0:33–0:51】\n使用者在畫布上拖曳標題、照片和表單，排出想要的版面，再填一句話，說明給誰看、做什麼用、想要的感覺，以及最想被注意的地方。草稿的排列本身就是需求的一部分，不必再用文字形容位置。",
+  "【0:51–1:07】\n畫布的操作方式和做簡報接近：拖曳時有參考線自動對齊，文字有工具列可以換字型、字級和顏色，圖層可以調整前後順序或鎖定。品牌設定裡選好配色和字型，整個網站都會套用。",
+  "【1:07–1:30】\n動畫的部分，我整理了一百種動畫素材，從文字逐字出現、數字遞增，到滑過時浮起、捲動時進場。可以依照用在哪種元件、什麼時候動、動起來的樣子來篩選，選好之後先套在選取的元件上試看，滿意再套用。使用者不必用文字向 AI 形容動畫，直接挑就好。",
+  "【1:30–1:32】\n這是剛才那張草稿。\n（停一下，按下一頁。）",
+  "【1:32–1:53】\n同一張草稿會得到三種做法。第一種把整個網站做成 3D 空間，往下捲就像走進書店。第二種是互動式平面網站，訪客選一類書，首屏的照片和文字會跟著換。第三種是平面網站加上進場動畫。三個方向的構圖和標題文案也各自不同。\n（發表時只播第一段影片，約八秒；另外兩段留給提問。）",
+  "【1:53–2:15】\n網站生成後，可以直接點文字修改、調整區塊間距，或把元件拖到別的區塊。要交給 AI 改的地方，就在上面寫註解，多處可以一次送出。註解寫得太模糊時，AI 會先反問。修改前後的畫面可以對照，不滿意就撤銷；沒有寫註解的區塊不會變動。",
+  "【2:15–2:31】\n上線前檢查會列出缺少的圖片或文字問題，修正後再檢查一次。每次修改都留在版本列表，可以還原。完成後切換手機版確認排版，再匯出完整的 React 專案，由使用者自行部署。",
+  "【2:31–2:44】\n這些功能目前都能實際操作，自動化測試一千零七項通過。接下來要補的是手機觸控的測試，以及確認 3D 和互動網站匯出後也能正常運作。",
+  "【2:44–3:00】\n回到一開始的兩個問題。需求說不清楚，就用畫的；只想改一個地方，就只改那裡。這是我做 Sketch2Site 的原因。謝謝各位評審。\n（講完停住，不要補充。）",
 ];
 let n = 0;
 // Page numbers are written as plain text (cover = page 0, unnumbered), so PowerPoint, PDF export
@@ -147,24 +145,6 @@ pres.addSection({ title: "AI 應用" });
   note(s);
 }
 
-// 6. What goes in, what the AI really wrote first, what it may not do
-{
-  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "AI 應用" });
-  s.addText("先理由　再畫面", { placeholder: "title" });
-  label(s, "交給 AI 的", 0.7, 1.85, 3);
-  T(s, [{ text: "區塊大綱（由草稿推算）", options: { breakLine: true } }, { text: "那一句填空", options: { breakLine: true } }, { text: "草稿縮圖", options: { breakLine: true } }, { text: "上網找到的同類網站" }], { x: 0.7, y: 2.3, w: 3.2, h: 2.4, fontSize: 17, color: C.text1, paraSpaceAfter: 12, valign: "top" });
-  label(s, "AI 要先回答三個問題（以下是「書店轉角」方向的回答）", 4.4, 1.85, 5.2);
-  [["想給人什麼感受？", "午後書店的暖意"], ["第一眼要看到什麼？", "黃牆前的一排書"], ["刻意不做什麼？", "不做視差迷宮，報名不用走完全程"]].forEach(([q, a], i) => {
-    const y = 2.3 + i * 1.08;
-    T(s, q, { x: 4.4, y, w: 5, h: 0.32, fontSize: 13, color: C.accent2, bold: true, valign: "middle" });
-    T(s, a, { x: 4.4, y: y + 0.34, w: 5.1, h: 0.56, fontSize: 22, fontFace: SERIF, color: C.text1, valign: "middle" });
-  });
-  label(s, "AI 不能做的", 9.9, 1.85, 3);
-  T(s, [{ text: "改寫或刪除我的文字和照片", options: { breakLine: true } }, { text: "自己編時間、地點：要標成「待確認」", options: { breakLine: true } }, { text: "隱瞞畫不出的效果：要列出來" }], { x: 9.9, y: 2.3, w: 2.9, h: 2.9, fontSize: 15, color: C.text1, paraSpaceAfter: 12, valign: "top" });
-  T(s, "回答完，才決定顏色、字型、構圖、首屏文案和動態，產生三種方向", { x: 0.7, y: 5.75, w: 11.9, h: 0.5, fontSize: 18, fontFace: SERIF, color: C.text1 });
-  note(s);
-}
-
 // 7. Beat (only with clips and transitions): the draft alone
 pres.addSection({ title: "解決方案" });
 if (!STATIC) {
@@ -183,21 +163,6 @@ if (!STATIC) {
     clip(s, v, c, x, 2.3, 3.85, 2.06, a);
     T(s, a, { x, y: 4.6, w: 3.85, h: 0.6, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
   });
-  note(s);
-}
-
-// 9. Each direction explains itself: the real panel, with the sources ringed
-{
-  const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
-  s.addText("每個方向都寫出理由和參考來源", { placeholder: "title" });
-  pic(s, "reasons.jpg", 0.7, 1.75, 8.4, 3.92, "方向說明");
-  mark(s, "ring", 0.62, 5.0, 3.3, 0.72, "圈出參考來源");
-  T(s, "參考了哪個網站、學了哪一點", { x: 4.05, y: 5.15, w: 4.5, h: 0.4, fontSize: 15, bold: true, color: C.accent2 });
-  label(s, "「書店轉角」方向旁邊的說明（實際畫面）", 0.7, 5.85, 8);
-  T(s, [{ text: "看得到理由", options: { bold: true, breakLine: true } }, { text: "感受、第一眼、每個設計決定都列出來", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "可以比較", options: { bold: true, breakLine: true } }, { text: "三個方向並排看", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
-    { text: "可以再調", options: { bold: true, breakLine: true } }, { text: "換標題字體和強調色，喜歡的搭配存成「我的風格」", options: { color: C.accent3 } }],
-    { x: 9.6, y: 1.8, w: 3.1, h: 4.2, fontSize: 15, color: C.text1, valign: "top" });
   note(s);
 }
 
@@ -247,18 +212,13 @@ pres.addSection({ title: "成果與影響" });
   note(s);
 }
 
-// Last. Back to the two problems; the three sites came from one draft
+// Last. The Sketch2Site home page
 pres.addSection({ title: "結尾" });
 {
-  const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "結尾" });
-  s.addText("回到一開始的兩個問題", { placeholder: "title" });
-  [["w3d.jpg", "3D 空間"], ["wix.jpg", "互動式平面"], ["wmo.jpg", "平面動畫"]].forEach(([f, name], i) => {
-    const x = 0.7 + i * 4.05;
-    pic(s, f, x, 1.8, 3.85, 2.06, "!!site" + (i + 1));
-    label(s, name, x, 3.95, 3.85, C.accent4);
-  });
-  T(s, [{ text: "需求說不清楚，就用畫的", options: { breakLine: true } }, { text: "只想改一個地方，就只改那裡" }], { x: 0.7, y: 4.75, w: 11.9, h: 1.4, fontSize: 30, bold: true, fontFace: SERIF, color: C.background1, paraSpaceAfter: 6, valign: "top" });
-  T(s, "Sketch2Site｜全隊　呂沛珍", { x: 0.7, y: 6.45, w: 8, h: 0.4, fontSize: 14, color: C.accent1 });
+  const s = pres.addSlide({ masterName: "DARK", sectionTitle: "結尾" });
+  pic(s, "home.jpg", 0.7, 0.7, 11.93, 5.09, "Sketch2Site 首頁");
+  T(s, "Sketch2Site", { x: 0.7, y: 6.1, w: 5, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
+  T(s, "全隊｜呂沛珍", { x: 5.0, y: 6.15, w: 6.5, h: 0.45, fontSize: 15, color: C.accent4, align: "right" });
   note(s);
 }
 
