@@ -1,6 +1,8 @@
 // Fixed model for this single-test backend; no alternate model or fallback.
 export const defaultModel = "gpt-6-luna";
-export const candidateModels = [defaultModel] as const;
+// gpt-6.2-sol only on the local server (see lunaPolicy.ts); Pages stays on Luna.
+export const candidateModels = [defaultModel, "gpt-6.2-sol"] as const;
+const sol = (model: string) => model === "gpt-6.2-sol";
 export const pagesMaxCalls = 20;
 export const pagesMaxBudgetUsd = 1;
 
@@ -17,7 +19,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv, { pages = false } = {}) {
     inputRate > 0 &&
     inputRate <= 2 &&
     outputRate > 0 &&
-    outputRate <= 8 &&
+    outputRate <= (sol(env.SKETCH_AI_MODEL ?? defaultModel) ? 10 : 8) &&
     env.SKETCH_AI_CACHED_INPUT_USD_PER_MILLION?.trim() !== "" &&
     env.SKETCH_AI_CACHED_INPUT_USD_PER_MILLION !== undefined &&
     Number.isFinite(cachedInputRate) &&
@@ -38,9 +40,11 @@ export function configFromEnv(env: NodeJS.ProcessEnv, { pages = false } = {}) {
       env.SKETCH_AI_MODEL_REVIEWED === "true" &&
       Number.isInteger(maxCalls) &&
       maxCalls >= 1 &&
-      maxCalls <= (pages ? pagesMaxCalls : 5) &&
+      // Local Sol runs: at most 20 calls and US$2 per server start (owner budget US$4.77, 2026-12-01).
+      maxCalls <= (pages ? pagesMaxCalls : sol(model) ? 20 : 5) &&
       budgetUsd > 0 &&
-      budgetUsd <= (pages ? pagesMaxBudgetUsd : 0.25) &&
+      budgetUsd <= (pages ? pagesMaxBudgetUsd : sol(model) ? 2 : 0.25) &&
+      !(pages && sol(model)) &&
       candidateModels.some((candidate) => candidate === model),
   };
 }

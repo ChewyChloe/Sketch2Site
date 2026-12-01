@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
-import { LUNA_MODEL } from "./lunaPolicy";
+import { activeModel } from "./lunaPolicy";
 import { GenerationError } from "../src/generation";
 import { ProviderFailure, validUsage, type ProviderUsage } from "./provider";
 import { AnalysisAnswerSchema, CaseAnalysisSchema, rankCases, SearchAnswerSchema, verifiedCases, type FoundCase, type InspirationQuery } from "../src/inspiration";
@@ -44,7 +44,7 @@ const usageOf = (response: OpenAI.Responses.Response): ProviderUsage => {
 
 export function buildSearchRequest(query: InspirationQuery) {
   return {
-    model: LUNA_MODEL, service_tier: "default" as const, store: false,
+    model: activeModel(), service_tier: "default" as const, store: false,
     reasoning: { effort: "low" as const }, max_output_tokens: 2000,
     // At most 3 searches: the server reserves US$0.03 for search fees, so the reserve is a real bound.
     tools: [{ type: "web_search" as const }], tool_choice: "required" as const, max_tool_calls: 3,
@@ -88,7 +88,7 @@ const analysisJSONSchema = z.toJSONSchema(z.object({ cases: z.array(CaseAnalysis
 
 export function buildAnalyseRequest(images: { n: number; jpeg: string; view?: "desktop" | "phone" }[], owner: InspirationQuery, observed?: { n: number; cues: string[] }[]) {
   return {
-    model: LUNA_MODEL, service_tier: "default" as const, store: false,
+    model: activeModel(), service_tier: "default" as const, store: false,
     reasoning: { effort: "low" as const }, max_output_tokens: 4000,
     tools: [], tool_choice: "none" as const, parallel_tool_calls: false,
     input: [

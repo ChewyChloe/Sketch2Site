@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
-import { LUNA_MODEL } from "./lunaPolicy";
+import { activeModel } from "./lunaPolicy";
 import { GenerationError } from "../src/generation";
 import { ProviderFailure, validUsage, type ProviderUsage } from "./provider";
 import { CriticAnswerSchema, criticOutline, criticRequestJSONSchema, type CriticAnswer } from "../src/visualCriticAi";
@@ -30,7 +30,7 @@ export type CriticInput = { image: string; mobile?: string; references?: unknown
 export function buildCriticRequest(input: CriticInput, page: PageSpec) {
   const images = [{ label: "desktop", url: input.image }, ...(input.mobile ? [{ label: "phone", url: input.mobile }] : [])];
   return {
-    model: LUNA_MODEL, service_tier: "default" as const, store: false,
+    model: activeModel(), service_tier: "default" as const, store: false,
     reasoning: { effort: "low" as const }, max_output_tokens: 2000,
     tools: [], tool_choice: "none" as const, parallel_tool_calls: false,
     input: [

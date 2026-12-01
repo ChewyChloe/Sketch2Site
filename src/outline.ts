@@ -1,4 +1,6 @@
 import { retrieveDesignCases } from "./designRetrieval";
+import { designCases } from "./designCases";
+import type { KnownRef } from "./directionMotion";
 import { ArtPlanSchema } from "./artPlan";
 import { referenceHints } from "./referenceStyle";
 import { requestedSectionLayout } from "./sectionLayout";
@@ -86,9 +88,10 @@ export function compactSchema(node: unknown): unknown {
 export function withDefs(schema: unknown) {
   const seen = new Map<string, number>();
   const walk = (n: unknown, f: (o: Record<string, unknown>) => unknown): unknown => Array.isArray(n) ? n.map((x) => walk(x, f)) : n && typeof n === "object" ? f(Object.fromEntries(Object.entries(n).map(([k, v]) => [k, walk(v, f)]))) : n;
-  // A string enum, nullable or not, with nothing else on it.
-  const key = (o: Record<string, unknown>) => ((o.type === "string" || JSON.stringify(o.type) === '["string","null"]') && Array.isArray(o.enum) && Object.keys(o).length === 2 ? JSON.stringify(o) : "");
-  walk(schema, (o) => { const k = key(o); if (k.length > 60) seen.set(k, (seen.get(k) ?? 0) + 1); return o; });
+  // A leaf (no nested objects: an enum, a number range, a colour pattern) written at least twice.
+  const leaf = (o: Record<string, unknown>) => !("properties" in o) && !("items" in o) && !("anyOf" in o) && !("$ref" in o) && Object.values(o).every((v) => v === null || typeof v !== "object" || (Array.isArray(v) && v.every((x) => x === null || typeof x !== "object")));
+  const key = (o: Record<string, unknown>) => (leaf(o) && "type" in o ? JSON.stringify(o) : "");
+  walk(schema, (o) => { const k = key(o); if (k.length > 40) seen.set(k, (seen.get(k) ?? 0) + 1); return o; });
   const names = new Map([...seen].filter(([, n]) => n > 1).map(([k], i) => [k, "e" + i]));
   if (!names.size) return schema;
   const out = walk(schema, (o) => { const n = names.get(key(o)); return n ? { $ref: "#/$defs/" + n } : o; }) as Record<string, unknown>;
@@ -123,7 +126,8 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
       avoid: Object.keys(brief?.caseFeedback ?? {}).filter(id => brief?.caseFeedback?.[id] === "avoid"),
       images: canvas.nodes.filter(node => node.type === "image").length,
       hasVideo: canvas.nodes.some(node => node.type === "media"),
-    }).slice(0, 3).map(({ guidance }) => guidance),
+    // With the site's name, so a direction can say which one it learned from (directionMotion.ts).
+    }).slice(0, 3).map(({ name, guidance }) => ({ name, guidance })),
     sections: plan.sections.map((s, i) => {
       const ids = [...s.intro, ...s.items, ...s.outro, ...s.aside].map(item => item.sourceId);
       const all = ids.map(id => byId.get(id)).filter(Boolean) as CanvasSpec["nodes"];
@@ -157,6 +161,11 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
 }
 
 /** Applies a checked refinement to the local plan; anything that does not fit is ignored. */
+/** The sites a direction may cite: the design cases and the hosts the inspiration board studied. */
+export function knownRefs(canvas?: CanvasSpec): KnownRef[] {
+  const hosts = canvas?.metadata.brief?.inspiration?.sources ?? [];
+  return [...designCases.map((c) => ({ name: c.name, url: c.url })), ...hosts.map((h) => ({ name: h, url: "https://" + h.replace(/^https?:\/\//, "") }))];
+}
 export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec): LayoutV2 {
   const sections = plan.sections.map((s) => ({ ...s }));
   for (const r of refine.sections) {
@@ -185,7 +194,7 @@ export function applyRefine(plan: LayoutV2, refine: Refine, canvas?: CanvasSpec)
   // Section order is the author's: the draft's reading order (plus the brief's focus, which the
   // local planner already applied). The model's order is not used (paid test finding).
   const ordered = sections;
-  const directions = tokenDirections(refine.directions) ?? cleanDirections(refine.directions);
+  const directions = tokenDirections(refine.directions, knownRefs(canvas)) ?? cleanDirections(refine.directions);
   // A design concept brings its own arrangement: only when the author lets the AI recompose.
   const recompose = !canvas || freedomOf(canvas) === "recompose";
   const next = { ...plan, theme: refine.theme ?? plan.theme, nav: refine.nav, sections: ordered, ...(recompose && refine.concept && refine.concept !== "none" ? { concept: refine.concept } : {}), ...(directions ? { directions } : {}) };

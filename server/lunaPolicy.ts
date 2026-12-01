@@ -1,5 +1,16 @@
 import { GenerationError } from '../src/generation';
 export const LUNA_MODEL='gpt-6-luna' as const;
+// The local server may run a larger model, chosen by SKETCH_AI_MODEL (owner's choice 2026-12-01:
+// gpt-6.2-sol for design judgement). Cloudflare Pages has no process.env here and stays on Luna,
+// whose ledger, slots and rates below are unchanged. Standard rates per 1M tokens, read from
+// developers.openai.com/api/docs/pricing on 2026-12-01.
+export const SOL_MODEL='gpt-6.2-sol' as const;
+export const SOL_RATES=Object.freeze({input:2,cachedInput:.10,cacheWrite30m:2.5,cacheWrite12h:5,output:10});
+export type ModelId=typeof LUNA_MODEL|typeof SOL_MODEL;
+export function activeModel():ModelId{
+ const m=typeof process!=='undefined'?process.env?.SKETCH_AI_MODEL:undefined;
+ return m===SOL_MODEL?SOL_MODEL:LUNA_MODEL;
+}
 export const LUNA_MAX_INPUT_TOKENS=8192;
 // Generating a site (2026-12-01, approved by the owner): three design strategies with tokens plus
 // copy in 智慧補全／自由創作 need more than 4,096 output tokens, and a longer answer takes longer.
