@@ -170,7 +170,7 @@ if (!STATIC) {
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
   s.addText("只改寫了註解的地方", { placeholder: "title" });
-  pic(s, "edit-main.jpg", 3.28, 1.75, 5.19, 4.6, "編輯畫面");
+  pic(s, "edit-main.jpg", 2.28, 1.75, 6.19, 4.6, "編輯畫面");
   pic(s, "ask.jpg", 0.7, 2.85, 2.88, 3.5, "修改結果清單");
   T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點選想修改的物件，調整間距、把元件拖到別的區塊", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
     { text: "也可以交給 AI", options: { bold: true, breakLine: true } }, { text: "寫下註解並暫存，最後一次修正", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
