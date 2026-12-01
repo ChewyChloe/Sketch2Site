@@ -3,6 +3,7 @@ import { layoutHost, type SectionArrangement } from "./sectionLayout";
 import { Depth3D } from "./Depth3D";
 import { Stage3D } from "./Stage3D";
 import { World3D } from "./World3D";
+import { Interact } from "./Interact";
 import {useCinematicMotion,cinematicTextIds} from "./CinematicMotion";
 import {CinematicText} from "./CinematicText";
 import {StoryGroup,CardShuffle,FrameSequence,storyGroupIds} from "./StoryMotion";
@@ -1186,6 +1187,7 @@ export function PageRuntime({
             }
           }}
         >
+          {page.extras?.interact && !page.extras.world && !thumb && <Interact verb={page.extras.interact.verb} options={page.extras.interact.options} />}
           {page.extras?.world && !thumb && <World3D kind={page.extras.world.kind} light={page.extras.world.light} />}
           {page.concept === "generative-grid" && <GenerativeGrid seed={page.metadata.title} />}
           {(() => {

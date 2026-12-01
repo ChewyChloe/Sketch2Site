@@ -14,7 +14,7 @@ const answer = (over: Partial<DirectionMotionAnswer> = {}): DirectionMotionAnswe
   ],
   nav: "top-autohide", galleryViews: true,
   scene: { kind: "floating-gallery", strength: 0.7, why: "照片在空中漂浮", ref: "invented.example" },
-  refs: [{ name: "locomotive.ca", learned: "捲動時圖文交替" }, { name: "invented.example", learned: "不存在" }], pieces: [], world: null,
+  refs: [{ name: "locomotive.ca", learned: "捲動時圖文交替" }, { name: "invented.example", learned: "不存在" }], world: null, idea: null, copy: null,
   ...over,
 });
 const known = [{ name: "Locomotive", url: "https://locomotive.ca/en" }];

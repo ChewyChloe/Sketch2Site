@@ -68,10 +68,12 @@ export const DirectionMotionAnswerSchema = z
     // A 3D signature scene drawn with three.js (stageScene.ts), or null.
     scene: z.object({ kind: z.enum(stageScenes), strength: num(0.2, 1), why: text(30), ref: z.string().trim().max(40).nullable() }).strict().nullable(),
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
-    // One interactive set piece per section (by its role), the opening excluded.
-    pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).default([]),
-    // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
+        // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
     world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().nullable().default(null),
+    // The interactive kind's idea: the site's own action as something the visitor does (Interact.tsx).
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().nullable().default(null),
+    // This direction's own opening words, a different angle from the other two.
+    copy: z.object({ headline: text(30), sub: text(48) }).strict().nullable().default(null),
   })
   .strict();
 export type DirectionMotionAnswer = z.infer<typeof DirectionMotionAnswerSchema>;
@@ -98,6 +100,8 @@ export const DirectionMotionSchema = z
     world: z.object({ kind: z.enum(worlds), light: z.enum(worldLights), why: text(30) }).strict().optional(),
     // Which of the three kinds this direction is (set by its position, see asKind).
     kind: z.enum(directionKinds).optional(),
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().optional(),
+    copy: z.object({ headline: text(30), sub: text(48) }).strict().optional(),
   })
   .strict();
 export type DirectionMotion = z.infer<typeof DirectionMotionSchema>;
@@ -108,9 +112,11 @@ export type DirectionMotion = z.infer<typeof DirectionMotionSchema>;
  * keeps its pieces.
  */
 export function asKind(m: DirectionMotion | null, kind: DirectionKind): DirectionMotion {
-  const { world, pieces, scene, ...rest } = m ?? { picks: [], refs: [] };
+  const { world, pieces, scene, idea, ...rest } = m ?? { picks: [], refs: [] };
+  // The interactive one always has an idea to act out; a plain one stands in when none was given.
+  if (kind === "interactive") return { ...rest, kind, ...(pieces ? { pieces } : {}), idea: idea ?? { verb: "換個畫面", options: [{ label: "第一眼", line: "先看看這裡" }, { label: "再看看", line: "換個角度" }, { label: "換一張", line: "還有這一面" }], why: "點一下，整個首屏跟著換" } };
   if (kind === "world") return { ...rest, kind, world: world ?? { kind: "showroom", light: "day", why: "用網站自己的照片佈置" } };
-  return { ...rest, kind, ...(scene ? { scene } : {}), ...(kind === "interactive" && pieces ? { pieces } : {}) };
+  return { ...rest, kind, ...(scene ? { scene } : {}) };
 }
 
 /** A known reference: a site the request named (inspiration board or design cases). */
@@ -137,9 +143,11 @@ export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[])
   });
   const refs = a.refs.flatMap((r) => { const k = find(r.name); return k && plainWords(r.learned) ? [{ name: k.name, learned: r.learned, ...(k.url ? { url: k.url } : {}) }] : []; });
   const scene = a.scene && plainWords(a.scene.why) ? { kind: a.scene.kind, strength: a.scene.strength, why: a.scene.why, ...(find(a.scene.ref)?.name ? { ref: find(a.scene.ref)!.name } : {}) } : undefined;
-  const pieces = a.pieces.filter((p, i, all) => plainWords(p.why) && all.findIndex((q) => q.section === p.section) === i);
   const world = a.world && plainWords(a.world.why) ? a.world : undefined;
-  return { picks, ...(pieces.length ? { pieces } : {}), ...(world ? { world } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
+  const say = (x: string) => plainWords(x);
+  const idea = a.idea && say(a.idea.verb) && say(a.idea.why) && a.idea.options.every((o) => say(o.label) && say(o.line)) ? a.idea : undefined;
+  const copy = a.copy && say(a.copy.headline) && say(a.copy.sub) ? a.copy : undefined;
+  return { picks, ...(world ? { world } : {}), ...(idea ? { idea } : {}), ...(copy ? { copy } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
 }
 
 const isHero = (s: PageNode) => s.role === "hero";
@@ -203,8 +211,20 @@ export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: 
  * Places a direction's motion on a page: each pick on its slot's elements that have no motion yet
  * (the owner's own motions win) and accept it; the page-level navigation and gallery switch too.
  */
-export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null | undefined, seed = ""): MotionResult {
-  if (!m) return { page, placed: [], missed: [] };
+export function applyDirectionMotion(input: PageSpec, m: DirectionMotion | null | undefined, seed = ""): MotionResult {
+  if (!m) return { page: input, placed: [], missed: [] };
+  // The direction's own opening words replace the first headline and the line under it.
+  let page = input;
+  if (m.copy) {
+    let h = false, s = false;
+    const say = (n: PageNode): PageNode => {
+      if (!h && n.type === "heading") { h = true; return { ...n, content: m.copy!.headline }; }
+      if (h && !s && n.type === "paragraph") { s = true; return { ...n, content: m.copy!.sub }; }
+      return n.children ? { ...n, children: n.children.map(say) } : n;
+    };
+    page = { ...page, sections: page.sections.map((sec) => (isHero(sec) ? say(sec) : sec)) };
+  }
+  if (m.kind === "interactive" && m.idea) page = { ...page, extras: { ...page.extras, interact: { verb: m.idea.verb, options: m.idea.options } } };
   // A whole-page world is the direction's motion: the page keeps only its navigation and button
   // feedback, and the world does the rest.
   if (m.world) {
@@ -290,6 +310,8 @@ export function describeMotion(m: DirectionMotion | null | undefined): string[] 
   if (!m) return [];
   return [
     ...(m.kind ? [`類型：${directionKindLabels[m.kind]}`] : []),
+    ...(m.idea && m.kind === "interactive" ? [`巧思：「${m.idea.verb}」，${m.idea.why}`] : []),
+    ...(m.copy ? [`首屏文字：「${m.copy.headline}」`] : []),
     ...(m.world ? [`整頁 3D 世界：${worldLabels[m.world.kind]}（${worldLightLabels[m.world.light]}），${m.world.why}`] : []),
     ...(m.scene && !m.world ? [`3D 場景：${stageSceneLabels[m.scene.kind]}，${m.scene.why}${m.scene.ref ? `（參考 ${m.scene.ref}）` : ""}`] : []),
     ...m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`),

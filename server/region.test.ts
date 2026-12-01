@@ -51,7 +51,7 @@ it("an answer outside the fixed choices is refused, never applied", async () => 
   expect((await post({ requestId: crypto.randomUUID(), canvasSpec: spec, regions: [region(spec)] })).status).toBe(502);
 });
 
-it("the request for six areas stays within the 24 KB limit, with the rules and schema", () => {
+it("the request for six areas stays within the 40 KB limit, with the rules and schema", () => {
   const spec = draft();
   const r = buildRegionRequest(regionInput(spec, Array.from({ length: 6 }, (_, i) => region(spec, "放三張卡片介紹我們的特色，每張一句話說明".repeat(1) + i))));
   expect(r.input[0].content).toBe(regionRules);

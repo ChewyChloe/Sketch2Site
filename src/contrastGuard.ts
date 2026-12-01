@@ -61,6 +61,8 @@ export function guardContrast(root: HTMLElement): number {
     // The owner's colour (inline, or chosen in the text toolbar: data-ts "color") is kept.
     if (el.style.getPropertyValue("color") || el.closest('[data-ts~="color"]')) continue;
     if (el.closest("[data-intent~=\"contrast\"]")) continue;
+    // Words over the interactive opening sit on a picture the guard cannot see (Interact.tsx shades it).
+    if (el.closest("[data-ix-stage], .ix-layer")) continue;
     const s = getComputedStyle(el);
     // Opacity is not checked: text fading in is judged by its final colours.
     if (s.visibility === "hidden" || s.display === "none") continue;
