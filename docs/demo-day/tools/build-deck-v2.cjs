@@ -73,8 +73,8 @@ const note = (s) => {
 pres.addSection({ title: "開場" });
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "開場" });
-  pic(s, "cover-3d.jpg", 6.75, 0.85, 5.9, 5.72, "3D 網站畫面");
-  T(s, "MICROSOFT × NCU AI INNOVATION DEMO DAY", { x: 0.7, y: 0.8, w: 4.7, h: 0.4, fontSize: 11, color: C.accent1, charSpacing: 2 });
+  pic(s, "w3d.jpg", 5.75, 1.75, 6.88, 3.68, "3D 網站畫面");
+  T(s, "MICROSOFT × NCU AI INNOVATION", { x: 0.7, y: 0.8, w: 4.7, h: 0.4, fontSize: 11, color: C.accent1, charSpacing: 2 });
   T(s, "先畫草稿，\n再做成網站", { x: 0.7, y: 1.7, w: 4.7, h: 2.3, fontSize: 46, bold: true, fontFace: SERIF, color: C.background1, valign: "top" });
   T(s, "Sketch2Site", { x: 0.7, y: 4.1, w: 4.7, h: 0.6, fontSize: 24, fontFace: SERIF, color: C.accent1 });
   T(s, "全隊｜呂沛珍\n資訊管理學系三年級", { x: 0.7, y: 5.95, w: 4.7, h: 0.8, fontSize: 15, color: C.accent4, valign: "top" });
