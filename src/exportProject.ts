@@ -23,6 +23,7 @@ import stageSource from "./Stage3D.tsx?raw";
 import stageSceneSource from "./stageScene.ts?raw";
 import stageScenesSource from "./stageScenes.ts?raw";
 import worldSource from "./World3D.tsx?raw";
+import interactSource from "./Interact.tsx?raw";
 import worldSceneSource from "./worldScene.ts?raw";
 import worldsSource from "./worlds.ts?raw";
 import cinematicTextSource from "./CinematicText.tsx?raw";
@@ -164,6 +165,7 @@ export async function exportProjectFiles(
     { path: "src/Stage3D.tsx", content: stageSource },
     { path: "src/stageScene.ts", content: stageSceneSource },
     { path: "src/stageScenes.ts", content: stageScenesSource },
+    { path: "src/Interact.tsx", content: interactSource },
     { path: "src/World3D.tsx", content: worldSource },
     { path: "src/worldScene.ts", content: worldSceneSource },
     { path: "src/worlds.ts", content: worldsSource },

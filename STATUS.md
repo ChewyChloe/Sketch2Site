@@ -1616,3 +1616,10 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：檔案驗證 PASS、LibreOffice 轉圖逐頁檢查無溢出；真實 PowerPoint 開啟、Morph 與影片播放 NOT TESTED（這裡沒有 PowerPoint）。
 - 未完成：使用者審稿；決賽用的 40–60 秒短片；計時彩排。
 - 2026-12-01 改版（使用者：「版面很 AI」「字體也是」）：DONE 拿掉所有卡片、框與方塊箭頭圖，文字直接排在頁面上；截圖放大並貼齊邊緣；用手繪綠圈與底線標重點；填空改成一句話；AI 那頁放實際寫出的設計策略原文。標題改 Noto Serif TC、內文 Noto Sans TC（開放授權；使用者電腦要安裝這兩套字，或存檔時內嵌字型，否則會退回預設字）。靜態版（STATIC=1，無影片無轉場，12 頁）與 PDF 一併產生。檔案驗證 PASS；PowerPoint 實機 NOT TESTED。
+
+## 3D 與互動網站的 React 匯出（2026-12-01，DONE）
+- 問題：匯出清單漏了 src/Interact.tsx（互動層）。匯出的 PageRuntime 會引用它，所以互動式網站匯出後無法建置。3D 世界的檔案（World3D、worldScene、worlds）原本就有匯出。
+- 修正：src/exportProject.ts 加入 Interact.tsx。
+- 防呆：src/exportCompleteness.test.ts 從匯出的 main.tsx 一路追所有本地引用，任何一個沒被匯出就失敗（拿掉修正時會精確指出 PageRuntime.tsx → ./Interact）。
+- 實測：tests/world-interact-export.spec.ts 在 App 裡開啟 run14 的 3D 與互動兩個網站，從選單匯出 React 專案，在乾淨資料夾 npm ci、npm run build，再開啟建置結果：3D 有畫布、互動選項可切換、無頁面錯誤。需要 outputs/ 裡的 run14 專案檔，沒有時略過。
+- 測試：typecheck PASS；單元 1008 PASS；build PASS；E2E（新測試 2 項＋ demo、site-check、reference-motions、unsaved-properties、spatial-export）72 PASS、1 SKIP。手機觸控 NOT TESTED。
