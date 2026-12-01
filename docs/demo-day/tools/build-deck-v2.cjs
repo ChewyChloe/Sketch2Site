@@ -136,10 +136,14 @@ pres.addSection({ title: "AI 應用" });
   T(s, [{ text: "用在哪種元件", options: { breakLine: true } }, { text: "什麼時候動", options: { breakLine: true } }, { text: "動起來的樣子", options: { breakLine: true } }, { text: "想達成的效果", options: { breakLine: true } }, { text: "動態程度" }],
     { x: 0.7, y: 4.35, w: 4.2, h: 1.9, fontSize: 16, color: C.text1, paraSpaceAfter: 4, valign: "top" });
   T(s, "選好先套在元件上試看，滿意再套用", { x: 0.7, y: 6.3, w: 4.6, h: 0.4, fontSize: 14, color: C.accent3 });
-  pic(s, "lib-filter.jpg", 5.5, 1.7, 4.0, 3.57, "動畫篩選面板");
-  label(s, "篩選面板（實際畫面）", 5.5, 5.4, 4.0);
-  pic(s, "lib-cards.jpg", 9.9, 1.7, 2.3, 5.13, "動畫素材卡片");
-  mark(s, "arrowdown", 9.45, 2.0, 0.55, 0.73, "箭頭");
+  // Twelve real previews from all five families, as a 4 × 3 grid (owner: "at least nine").
+  [["curved-path-text", "曲線文字"], ["count-up", "數字遞增"], ["hand-drawn-highlight", "手繪螢光標記"], ["gradient-text-flow", "流光漸層字"],
+   ["liquid-button-fill", "液態填充按鈕"], ["orbiting-icon", "環繞圖示"], ["card-deck-fan", "卡片扇形展開"], ["circular-mask-expansion", "圓形遮罩擴展"],
+   ["perspective-tilt", "透視傾斜"], ["chart-build", "圖表長出來"], ["numeric-gauge-sweep", "數值儀表掃描"], ["particle-constellation", "粒子星座連線"]].forEach(([id, name], i) => {
+    const x = 5.6 + (i % 4) * 1.78, y = 1.6 + Math.floor(i / 4) * 1.72;
+    pic(s, "anim-" + id + ".jpg", x, y, 1.62, 1.32, name);
+    T(s, name, { x, y: y + 1.36, w: 1.62, h: 0.28, fontSize: 11, color: C.text2 });
+  });
   note(s);
 }
 
