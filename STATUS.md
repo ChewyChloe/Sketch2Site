@@ -1601,3 +1601,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 導覽拍法：3D 用 scripts/design/tour-3d.mjs 逐格拍；互動用 scripts/design/tour-flat.mjs 逐格拍（取前 325 格）；純動畫版逐格拍會在第 8 格卡住，改用 motion-video.mjs 即時錄 1080p 後壓到約 13 秒。
 - 未完成：比較、編輯章節仍是舊錄影（畫面是舊網站）；無配音與音效；片尾停留偏短。影片 NOT TESTED（僅抽格檢查）。
 - 恢復方式：cd outputs/rec/edit && python3 cut3.py（第 5–6 章來源是 ch56/take-real-run2.webm 與 marks-run2.json）。
+
+## Demo 影片 v3 第二版（2026-12-01，PARTIAL）
+- 使用者回饋四點：DONE 標題末行只剩一字（整句中文無斷點時改為可逐字斷行並平衡，src/PageRuntime.tsx data-solid、src/siteQuality.css）；DONE 3D 牆上相框不再晃動（src/worldScene.ts）；DONE 互動版接純動畫版的跳動（開頭多錄的編輯畫面已剪掉）；DONE 比較與編輯章節改用新的三個方向重錄。
+- 重錄方式：outputs/rec/v3gen/record.cjs 把 run14 的真實 Sol 回應原樣重播（不付費，PICK=1 選互動式平面方向）；outputs/rec/v3edit/record.cjs real 在該網站上錄編輯章節，真實呼叫 /api/generation/rewrite 1 次（US$0.0147，已記入 outputs/acceptance-r4/calls.jsonl）。
+- 使用者決定編輯章節用第二個方向（互動式平面）：這台機器沒有顯示卡，3D 網站即時錄影會卡，3D 只在逐格拍的導覽段出現。
+- 測試：typecheck PASS、單元 1007 PASS；E2E NOT TESTED；影片僅抽格檢查。
+- 未完成：配音與音效；片尾停留偏短；字幕 35 的畫面停在照片區而不是常見問題。
+- 恢復方式：啟動 Vite（5173）後 cd outputs/rec/edit && python3 cut3.py；要重錄編輯章節需另啟本機 AI 伺服器（8787）。
