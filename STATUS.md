@@ -1615,3 +1615,4 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 依使用者囑咐：參考《The Last Boring Slide》的手法（第 2 頁故意放平、一頁一件事、備註寫舞台指示、結尾回扣第 3 頁）；文字不用行銷套話；不放費用；數字只用實測並註明來源。
 - 測試：檔案驗證 PASS、LibreOffice 轉圖逐頁檢查無溢出；真實 PowerPoint 開啟、Morph 與影片播放 NOT TESTED（這裡沒有 PowerPoint）。
 - 未完成：使用者審稿；決賽用的 40–60 秒短片；計時彩排。
+- 2026-12-01 改版（使用者：「版面很 AI」「字體也是」）：DONE 拿掉所有卡片、框與方塊箭頭圖，文字直接排在頁面上；截圖放大並貼齊邊緣；用手繪綠圈與底線標重點；填空改成一句話；AI 那頁放實際寫出的設計策略原文。標題改 Noto Serif TC、內文 Noto Sans TC（開放授權；使用者電腦要安裝這兩套字，或存檔時內嵌字型，否則會退回預設字）。靜態版（STATIC=1，無影片無轉場，12 頁）與 PDF 一併產生。檔案驗證 PASS；PowerPoint 實機 NOT TESTED。

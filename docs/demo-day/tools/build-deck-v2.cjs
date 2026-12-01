@@ -1,3 +1,7 @@
+// Layout rules (owner, 2026-12-01: "the layout looks very AI, the type too"): no cards, boxes or
+// box-and-arrow diagrams; words sit on the page and hierarchy comes from size and space; screenshots
+// are large and bleed off an edge; a hand-drawn green ring marks the point, as the product does.
+// Titles in Noto Serif TC, text in Noto Sans TC (both open licence; install them, or embed on save).
 // Sketch2Site Demo Day deck v2 (3-minute pitch, also read on its own in the written review).
 // Craft borrowed from the reference in docs/DECK_REFERENCE.md: a deliberately flat opening slide,
 // one idea per slide, beats as separate slides, notes written as lines plus stage directions,
@@ -15,9 +19,9 @@ const OUT = __dirname + (STATIC ? "/../v2/Sketch2Site-DemoDay-v2-靜態版.pptx"
 
 const THEME = {
   name: "Sketch2Site",
-  headFontFace: "Microsoft JhengHei",
-  bodyFontFace: "Microsoft JhengHei",
-  colors: { dk1: "0D0E11", lt1: "FFFFFF", dk2: "2B302C", lt2: "F7F6F2", accent1: "10E560", accent2: "0F8A3E", accent3: "5A625C", accent4: "D9DDD6", accent5: "E9F9EF", accent6: "C2352B", hlink: "0F8A3E", folHlink: "5A625C" },
+  headFontFace: "Noto Serif TC",
+  bodyFontFace: "Noto Sans TC",
+  colors: { dk1: "0D0E11", lt1: "FFFFFF", dk2: "2B302C", lt2: "F7F6F2", accent1: "12C257", accent2: "0F8A3E", accent3: "5A625C", accent4: "D9DDD6", accent5: "E9F9EF", accent6: "C2352B", hlink: "0F8A3E", folHlink: "5A625C" },
 };
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5
@@ -26,24 +30,20 @@ pres.author = "全隊 呂沛珍";
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 const C = pres.SchemeColor;
 
-pres.defineSlideMaster({ title: "DARK", background: { color: "0D0E11" }, objects: [], slideNumber: { x: 12.3, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: "5A625C" } });
-pres.defineSlideMaster({
-  title: "DARK_TITLE", background: { color: "0D0E11" },
-  objects: [{ placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.45, w: 12.1, h: 0.95, fontSize: 34, bold: true, color: C.background1, valign: "middle", align: "left", margin: 0 }, text: "" } }],
-  slideNumber: { x: 12.3, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: "5A625C" },
-});
-pres.defineSlideMaster({
-  title: "LIGHT", background: { color: "F7F6F2" }, margin: [0.5, 0.6, 0.5, 0.6],
-  objects: [{ placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.45, w: 12.1, h: 0.95, fontSize: 34, bold: true, color: C.text1, valign: "middle", align: "left", margin: 0 }, text: "" } }],
-  slideNumber: { x: 12.3, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: "5A625C" },
-});
+const SERIF = "Noto Serif TC";
+const titleBox = (color) => ({ placeholder: { options: { name: "title", type: "title", x: 0.7, y: 0.5, w: 11.9, h: 1.0, fontSize: 34, bold: true, fontFace: SERIF, color, valign: "middle", align: "left", margin: 0 }, text: "" } });
+const pageNo = { x: 12.3, y: 6.95, w: 0.5, h: 0.3, fontSize: 10, color: "5A625C" };
+pres.defineSlideMaster({ title: "DARK", background: { color: "0D0E11" }, objects: [], slideNumber: pageNo });
+pres.defineSlideMaster({ title: "DARK_TITLE", background: { color: "0D0E11" }, objects: [titleBox(C.background1)], slideNumber: pageNo });
+pres.defineSlideMaster({ title: "LIGHT", background: { color: "F7F6F2" }, margin: [0.5, 0.7, 0.5, 0.7], objects: [titleBox(C.text1)], slideNumber: pageNo });
 pres.defineSlideMaster({ title: "PLAIN", background: { color: "FFFFFF" }, objects: [] });
 
-const T = (s, text, o) => s.addText(text, { isTextBox: true, margin: 0, ...o });
-const pic = (s, file, x, y, w, h, name) => s.addImage({ path: IMG + file, x, y, w, h, objectName: name, altText: name });
-const box = (s, x, y, w, h, fill, name, line) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.1, fill: { color: fill }, line: line ?? { color: fill }, objectName: name });
+const T = (s, text, o) => s.addText(text, { isTextBox: true, margin: 0, fontFace: "Noto Sans TC", ...o });
+const pic = (s, file, x, y, w, h, name, extra) => s.addImage({ path: IMG + file, x, y, w, h, objectName: name, altText: name, ...extra });
+const mark = (s, kind, x, y, w, h, name, extra) => s.addImage({ path: IMG + "mark-" + kind + ".png", x, y, w, h, objectName: name, altText: "手繪標記", ...extra });
 const b64 = (file) => "image/jpeg;base64," + fs.readFileSync(IMG + file).toString("base64");
 const clip = (s, file, cover, x, y, w, h, name) => STATIC ? pic(s, cover, x, y, w, h, name) : s.addMedia({ type: "video", path: IMG + file, cover: b64(cover), x, y, w, h, objectName: name });
+const label = (s, text, x, y, w, color) => T(s, text, { x, y, w, h: 0.35, fontSize: 13, color: color ?? C.accent3 });
 
 const NOTES = [
   "【0:00–0:10】\n各位評審好，我是資管三的呂沛珍。我的作品叫 Sketch2Site：先在畫布上畫出網站草稿，再請 AI 把它做成網站。\n（講完直接按下一頁。）",
@@ -63,207 +63,188 @@ const NOTES = [
 let n = 0;
 const note = (s) => s.addNotes(NOTES[n++]);
 
-// 1. Cover: group information (required by the rules)
+// 1. Cover: group information (required by the rules); the picture fills the right side
 pres.addSection({ title: "開場" });
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "開場" });
-  T(s, "MICROSOFT × NCU AI INNOVATION DEMO DAY", { x: 0.7, y: 0.9, w: 6.2, h: 0.4, fontSize: 13, bold: true, color: C.accent1, charSpacing: 3 });
-  T(s, "先畫草稿，\n再做成網站", { x: 0.7, y: 1.6, w: 5.6, h: 2.4, fontSize: 50, bold: true, color: C.background1, valign: "top" });
-  T(s, "Sketch2Site", { x: 0.7, y: 4.15, w: 5.6, h: 0.6, fontSize: 28, bold: true, color: C.accent1 });
-  T(s, "全隊｜呂沛珍｜資訊管理學系三年級", { x: 0.7, y: 6.3, w: 5.6, h: 0.4, fontSize: 16, color: C.accent4 });
-  pic(s, "w3d.jpg", 6.55, 1.25, 6.2, 3.31, "3D 網站畫面");
-  T(s, "用一張草稿生成的網站（整頁是一個 3D 空間）", { x: 6.55, y: 4.7, w: 6.2, h: 0.35, fontSize: 12, color: C.accent4 });
+  pic(s, "cover-3d.jpg", 5.6, 0, 7.733, 7.5, "3D 網站畫面");
+  T(s, "MICROSOFT × NCU AI INNOVATION DEMO DAY", { x: 0.7, y: 0.8, w: 4.7, h: 0.4, fontSize: 11, color: C.accent1, charSpacing: 2 });
+  T(s, "先畫草稿，\n再做成網站", { x: 0.7, y: 1.7, w: 4.7, h: 2.3, fontSize: 46, bold: true, fontFace: SERIF, color: C.background1, valign: "top" });
+  T(s, "Sketch2Site", { x: 0.7, y: 4.1, w: 4.7, h: 0.6, fontSize: 24, fontFace: SERIF, color: C.accent1 });
+  T(s, "全隊｜呂沛珍\n資訊管理學系三年級", { x: 0.7, y: 5.95, w: 4.7, h: 0.8, fontSize: 15, color: C.accent4, valign: "top" });
   note(s);
 }
 
-// 2. The flat slide, on purpose
+// 2. The flat slide, on purpose (default look, default font)
 {
   const s = pres.addSlide({ masterName: "PLAIN", sectionTitle: "開場" });
   s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 13.333, h: 7.5, fill: { color: "FFFFFF" }, line: { color: "FFFFFF" }, objectName: "!!paper" });
   T(s, "AI 網站生成工具介紹", { x: 1.0, y: 0.9, w: 11.3, h: 1.0, fontSize: 40, color: "000000", fontFace: "Arial", objectName: "!!flat-title" });
-  T(s, [
-    { text: "前言", options: { bullet: true, breakLine: true } },
-    { text: "功能介紹", options: { bullet: true, breakLine: true } },
-    { text: "結論", options: { bullet: true } },
-  ], { x: 1.2, y: 2.3, w: 10, h: 2.6, fontSize: 28, color: "262626", fontFace: "Arial", paraSpaceAfter: 14, valign: "top", objectName: "!!flat-list" });
+  T(s, [{ text: "前言", options: { bullet: true, breakLine: true } }, { text: "功能介紹", options: { bullet: true, breakLine: true } }, { text: "結論", options: { bullet: true } }],
+    { x: 1.2, y: 2.3, w: 10, h: 2.6, fontSize: 28, color: "262626", fontFace: "Arial", paraSpaceAfter: 14, valign: "top", objectName: "!!flat-list" });
   note(s);
 }
 
-// 3. The flat slide shrinks beside three sites that look alike (drawn, not real)
+// 3. That slide, small, beside three sites that look alike (drawn, not real)
 {
   const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "開場" });
-  s.addText("模板做的簡報長這樣，一句話叫 AI 做的網站也是", { placeholder: "title" });
-  s.addShape(pres.shapes.RECTANGLE, { x: 0.6, y: 1.9, w: 2.9, h: 1.63, fill: { color: "FFFFFF" }, line: { color: "FFFFFF" }, objectName: "!!paper" });
-  T(s, "AI 網站生成工具介紹", { x: 0.8, y: 2.05, w: 2.5, h: 0.3, fontSize: 9, color: "000000", fontFace: "Arial", objectName: "!!flat-title" });
+  s.addText("模板簡報長這樣，一句話叫 AI 做的網站也是", { placeholder: "title" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.7, y: 2.3, w: 2.9, h: 1.63, fill: { color: "FFFFFF" }, line: { color: "FFFFFF" }, objectName: "!!paper" });
+  T(s, "AI 網站生成工具介紹", { x: 0.9, y: 2.45, w: 2.5, h: 0.3, fontSize: 9, color: "000000", fontFace: "Arial", objectName: "!!flat-title" });
   T(s, [{ text: "前言", options: { bullet: true, breakLine: true } }, { text: "功能介紹", options: { bullet: true, breakLine: true } }, { text: "結論", options: { bullet: true } }],
-    { x: 0.85, y: 2.45, w: 2.4, h: 0.9, fontSize: 7, color: "262626", fontFace: "Arial", valign: "top", objectName: "!!flat-list" });
-  T(s, "剛才那一頁", { x: 0.6, y: 3.7, w: 2.9, h: 0.35, fontSize: 14, color: C.accent4 });
-  ["網站 A", "網站 B", "網站 C"].forEach((label, i) => {
-    const x = 4.1 + i * 3.0;
-    box(s, x, 1.9, 2.75, 3.6, "1D2420", "!!site" + (i + 1), { color: "5A625C", width: 1 });
-    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.25, y: 2.15, w: 0.8, h: 0.1, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "導覽" + i });
-    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.25, y: 2.6, w: 2.2, h: 0.3, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "大標題" + i });
-    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.25, y: 3.0, w: 1.6, h: 0.3, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "大標題二" + i });
-    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.25, y: 3.5, w: 2.0, h: 0.09, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "內文" + i });
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: x + 0.25, y: 3.85, w: 1.0, h: 0.34, rectRadius: 0.17, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "按鈕" + i });
-    [0, 1, 2].forEach((k) => s.addShape(pres.shapes.RECTANGLE, { x: x + 0.25 + k * 0.78, y: 4.5, w: 0.68, h: 0.6, fill: { color: "2B302C" }, line: { color: "5A625C", width: 0.75 }, objectName: `卡片${i}-${k}` }));
-    T(s, label, { x, y: 5.6, w: 2.75, h: 0.35, fontSize: 14, color: C.accent4, align: "center" });
+    { x: 0.95, y: 2.85, w: 2.4, h: 0.9, fontSize: 7, color: "262626", fontFace: "Arial", valign: "top", objectName: "!!flat-list" });
+  label(s, "剛才那一頁", 0.7, 4.05, 2.9, C.accent4);
+  ["網站 A", "網站 B", "網站 C"].forEach((name, i) => {
+    const x = 4.5 + i * 2.95;
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 2.3, w: 2.6, h: 3.4, fill: { color: "16191A" }, line: { color: "5A625C", width: 0.75 }, objectName: "!!site" + (i + 1) });
+    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22, y: 2.52, w: 0.7, h: 0.08, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "導覽" + i });
+    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22, y: 2.95, w: 2.1, h: 0.28, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "大標題" + i });
+    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22, y: 3.32, w: 1.5, h: 0.28, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "大標題二" + i });
+    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22, y: 3.8, w: 1.9, h: 0.07, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "內文" + i });
+    s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22, y: 4.1, w: 0.9, h: 0.3, fill: { color: "D9DDD6" }, line: { color: "D9DDD6" }, objectName: "按鈕" + i });
+    [0, 1, 2].forEach((k) => s.addShape(pres.shapes.RECTANGLE, { x: x + 0.22 + k * 0.74, y: 4.75, w: 0.64, h: 0.6, fill: { color: "2B302C" }, line: { color: "5A625C", width: 0.5 }, objectName: `卡片${i}-${k}` }));
+    label(s, name, x, 5.8, 2.6, C.accent4);
   });
-  T(s, "三個網站是我畫的示意圖，不是真實網站", { x: 0.6, y: 6.55, w: 10, h: 0.35, fontSize: 12, color: C.accent4 });
+  label(s, "三個網站是我畫的示意圖，不是真實網站", 0.7, 6.6, 9, C.accent3);
   note(s);
 }
 
-// 4. The two problems
+// 4. The two problems, as words on the page
 pres.addSection({ title: "問題與需求" });
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "問題與需求" });
   s.addText("用 AI 做網站，我卡在這兩件事", { placeholder: "title" });
-  [["版面和動畫說不清楚", "用文字形容位置和動態，要來回修改很多次"], ["改一個地方，整頁重做", "只想換一個標題，其他排好的部分也跟著變"]].forEach(([a, b], i) => {
-    const y = 1.75 + i * 1.75;
-    box(s, 0.6, y, 7.0, 1.5, "FFFFFF", "問題卡" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, String(i + 1), { x: 0.9, y: y + 0.35, w: 0.7, h: 0.8, fontSize: 36, bold: true, color: C.accent2, valign: "middle" });
-    T(s, [{ text: a, options: { fontSize: 22, bold: true, color: C.text1, breakLine: true } }, { text: b, options: { fontSize: 15, color: C.accent3 } }], { x: 1.75, y: y + 0.2, w: 5.65, h: 1.1, valign: "middle" });
-  });
-  box(s, 8.1, 1.75, 4.6, 3.25, "0D0E11", "對象底");
-  T(s, "同樣會遇到的人", { x: 8.45, y: 2.05, w: 3.9, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
-  T(s, [{ text: "辦活動的社團和系學會", options: { breakLine: true } }, { text: "想要自己網站的小店" }], { x: 8.45, y: 2.6, w: 3.9, h: 1.1, fontSize: 20, bold: true, color: C.background1, paraSpaceAfter: 8, valign: "top" });
-  T(s, "照片和文字都有，但不會寫程式，也不知道怎麼跟 AI 描述版面。", { x: 8.45, y: 3.8, w: 3.9, h: 1.0, fontSize: 14, color: C.accent4, valign: "top" });
-  T(s, "來源：我自己用 AI 工具做網站的經驗", { x: 0.6, y: 6.9, w: 8, h: 0.3, fontSize: 10, color: C.accent3 });
+  T(s, "說不清楚", { x: 0.7, y: 1.9, w: 5.4, h: 0.7, fontSize: 30, bold: true, fontFace: SERIF, color: C.text1 });
+  T(s, "版面和動畫要用文字形容，來回改了很多次，還是對不上心裡想的樣子。", { x: 0.7, y: 2.7, w: 5.2, h: 0.9, fontSize: 16, color: C.text2, valign: "top" });
+  T(s, [{ text: "「照片放右邊，大一點。」", options: { breakLine: true } }, { text: "「不是，是右上角。」", options: { breakLine: true } }, { text: "「標題不要跟著動。」" }], { x: 0.7, y: 3.85, w: 5.2, h: 1.5, fontSize: 18, fontFace: SERIF, color: C.accent3, paraSpaceAfter: 6, valign: "top" });
+  label(s, "示意：我對 AI 下過的這類指令", 0.7, 5.4, 5.2);
+  T(s, "改一處，動全身", { x: 7.1, y: 1.9, w: 5.5, h: 0.7, fontSize: 30, bold: true, fontFace: SERIF, color: C.text1 });
+  mark(s, "underline", 7.05, 2.55, 3.3, 0.33, "底線");
+  T(s, "只想換一個標題，AI 卻把整頁重新生成，原本排好的地方也跟著變。", { x: 7.1, y: 3.0, w: 5.2, h: 0.9, fontSize: 16, color: C.text2, valign: "top" });
+  T(s, [{ text: "同樣會遇到的人　", options: { bold: true, color: C.accent2 } }, { text: "辦活動的社團和系學會、想要自己網站的小店。照片和文字都有，但不會寫程式，也不知道怎麼跟 AI 描述版面。", options: { color: C.text1 } }], { x: 7.1, y: 4.45, w: 5.4, h: 1.3, fontSize: 15, valign: "top" });
+  T(s, "來源：我自己用 AI 工具做網站的經驗", { x: 0.7, y: 6.9, w: 8, h: 0.3, fontSize: 10, color: C.accent3 });
   note(s);
 }
 
-// 5. Draw the layout, answer four blanks
+// 5. Draw the layout, then one fill-in sentence (the product's own form)
 pres.addSection({ title: "AI 應用" });
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "AI 應用" });
   s.addText("版面用畫的，不必用文字形容", { placeholder: "title" });
-  pic(s, "draft.jpg", 0.6, 1.7, 7.3, 4.11, "草稿畫布");
-  T(s, "畫布上的草稿：圖書館二手書交換活動", { x: 0.6, y: 5.9, w: 7.3, h: 0.35, fontSize: 12, color: C.accent3 });
-  T(s, "再回答四個填空", { x: 8.3, y: 1.7, w: 4.4, h: 0.4, fontSize: 16, bold: true, color: C.accent3 });
-  [["誰會看", "校內學生"], ["網站用途", "二手書交換活動，讓人報名"], ["感覺", "溫暖、像在書店"], ["最想被注意的", "報名按鈕和活動流程"]].forEach(([k, v], i) => {
-    const y = 2.2 + i * 0.92;
-    box(s, 8.3, y, 4.4, 0.8, "FFFFFF", "填空" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, [{ text: k + "　", options: { fontSize: 13, color: C.accent2, bold: true } }, { text: v, options: { fontSize: 15, color: C.text1 } }], { x: 8.5, y, w: 4.05, h: 0.8, valign: "middle" });
-  });
-  T(s, "排列本身就是需求的一部分", { x: 8.3, y: 5.95, w: 4.4, h: 0.4, fontSize: 15, bold: true, color: C.text1 });
+  pic(s, "draft.jpg", 0, 1.75, 8.0, 4.5, "草稿畫布");
+  label(s, "畫布上的草稿：圖書館二手書交換活動", 0.7, 6.35, 7);
+  label(s, "再填一句話", 8.6, 1.8, 4);
+  const g = { bold: true, color: C.accent2 };
+  T(s, [{ text: "這個網站是給" }, { text: "校內學生", options: g }, { text: "看的，用來" }, { text: "辦二手書交換活動、讓人報名", options: g }, { text: "，感覺要" }, { text: "溫暖、像在書店", options: g }, { text: "，最想被注意的是" }, { text: "報名按鈕和活動流程", options: g }, { text: "。" }],
+    { x: 8.6, y: 2.25, w: 4.1, h: 2.9, fontSize: 20, fontFace: SERIF, color: C.text1, valign: "top", lineSpacingMultiple: 1.25 });
+  T(s, "綠字是我填的。位置不用寫，草稿上已經畫了。", { x: 8.6, y: 5.35, w: 4.1, h: 0.8, fontSize: 14, color: C.accent3, valign: "top" });
   note(s);
 }
 
-// 6. What the AI gets, what it must write first, what it may not do
+// 6. What goes in, what the AI really wrote first, what it may not do
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "AI 應用" });
   s.addText("AI 先寫設計理由，再決定畫面", { placeholder: "title" });
-  ["區塊大綱（由草稿推算）", "四個填空的回答", "草稿縮圖", "上網找到的同類網站"].forEach((t, i) => {
-    const y = 1.7 + i * 0.86;
-    box(s, 0.6, y, 3.5, 0.72, "FFFFFF", "輸入" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, t, { x: 0.8, y, w: 3.2, h: 0.72, fontSize: 15, bold: true, color: C.text1, valign: "middle" });
+  label(s, "交給 AI 的", 0.7, 1.85, 3);
+  T(s, [{ text: "區塊大綱（由草稿推算）", options: { breakLine: true } }, { text: "那一句填空", options: { breakLine: true } }, { text: "草稿縮圖", options: { breakLine: true } }, { text: "上網找到的同類網站" }], { x: 0.7, y: 2.3, w: 3.2, h: 2.4, fontSize: 17, color: C.text1, paraSpaceAfter: 12, valign: "top" });
+  label(s, "AI 先寫下的設計策略（「書店轉角」方向的原文）", 4.4, 1.85, 5);
+  [["感受", "午後書店的暖意"], ["第一眼", "黃牆前的一排書"], ["不用", "視差迷宮：報名不用走完全程"]].forEach(([k, v], i) => {
+    const y = 2.3 + i * 0.95;
+    T(s, k, { x: 4.4, y: y + 0.08, w: 0.9, h: 0.5, fontSize: 13, color: C.accent2, bold: true, valign: "middle" });
+    T(s, v, { x: 5.3, y, w: 4.1, h: 0.66, fontSize: i === 2 ? 19 : 24, fontFace: SERIF, color: C.text1, valign: "middle" });
   });
-  s.addShape(pres.shapes.RIGHT_ARROW, { x: 4.3, y: 3.05, w: 0.7, h: 0.45, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "箭頭一" });
-  box(s, 5.2, 1.7, 3.0, 3.3, "0D0E11", "AI 方塊");
-  T(s, [{ text: "AI", options: { fontSize: 38, bold: true, color: C.accent1, breakLine: true } }, { text: "先寫設計策略：", options: { fontSize: 14, color: C.background1, breakLine: true } }, { text: "想給人的感受", options: { fontSize: 14, color: C.accent4, breakLine: true } }, { text: "第一眼看到什麼", options: { fontSize: 14, color: C.accent4, breakLine: true } }, { text: "每一個設計決定", options: { fontSize: 14, color: C.accent4 } }], { x: 5.4, y: 1.85, w: 2.6, h: 3.0, valign: "middle", paraSpaceAfter: 4 });
-  s.addShape(pres.shapes.RIGHT_ARROW, { x: 8.4, y: 3.05, w: 0.7, h: 0.45, fill: { color: "5A625C" }, line: { color: "5A625C" }, objectName: "箭頭二" });
-  [["三種方向", "3D 空間、互動式平面、平面動畫"], ["每個方向的內容", "顏色、字型、構圖、首屏文案與動態"]].forEach(([a, b], i) => {
-    const y = 1.7 + i * 1.72;
-    box(s, 9.3, y, 3.4, 1.58, "E9F9EF", "輸出" + (i + 1), { color: "10E560", width: 1.5 });
-    T(s, [{ text: a, options: { fontSize: 19, bold: true, color: C.text1, breakLine: true } }, { text: b, options: { fontSize: 13, color: C.accent3 } }], { x: 9.5, y, w: 3.05, h: 1.58, valign: "middle" });
-  });
-  ["文字和照片由程式保留，AI 不能改寫或刪除", "時間、地點等事實不自己編，標成「待確認」", "畫不出來的效果，直接列在方向旁邊"].forEach((t, i) => {
-    const x = 0.6 + i * 4.1;
-    box(s, x, 5.45, 3.9, 0.95, "FFFFFF", "限制" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, t, { x: x + 0.2, y: 5.45, w: 3.5, h: 0.95, fontSize: 14, color: C.text1, valign: "middle" });
-  });
+  mark(s, "underline", 5.25, 2.9, 3.0, 0.3, "底線");
+  label(s, "AI 不能做的", 9.9, 1.85, 3);
+  T(s, [{ text: "改寫或刪除我的文字和照片", options: { breakLine: true } }, { text: "自己編時間、地點：要標成「待確認」", options: { breakLine: true } }, { text: "隱瞞畫不出的效果：要列出來" }], { x: 9.9, y: 2.3, w: 2.9, h: 2.9, fontSize: 15, color: C.text1, paraSpaceAfter: 12, valign: "top" });
+  T(s, "寫完理由，才決定顏色、字型、構圖、首屏文案和動態，產生三種方向。", { x: 0.7, y: 5.75, w: 11.9, h: 0.5, fontSize: 18, fontFace: SERIF, color: C.text1 });
   note(s);
 }
 
-// 7. Beat: the draft alone
+// 7. Beat (only with clips and transitions): the draft alone
 pres.addSection({ title: "解決方案" });
-{
+if (!STATIC) {
   const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "解決方案" });
   s.addText("同一張草稿", { placeholder: "title" });
   pic(s, "draft.jpg", 2.4, 1.6, 8.53, 4.8, "!!draft");
   note(s);
-}
+} else n++;
 
-// 8. Beat: three kinds of site from it (clips play on click)
+// 8. Three kinds of site from it: one large, two beside it
 {
   const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "解決方案" });
   s.addText("同一張草稿，三種做法", { placeholder: "title" });
-  pic(s, "draft.jpg", 10.9, 0.5, 1.8, 1.01, "!!draft");
-  [["clip-3d.mp4", "w3d.jpg", "3D 空間", "往下捲就像走進書店"], ["clip-ix.mp4", "wix.jpg", "互動式平面", "選一類書，首屏照片和文字跟著換"], ["clip-mo.mp4", "wmo.jpg", "平面動畫", "大字標題，捲動時各區塊依序進場"]].forEach(([v, c, a, b], i) => {
-    const x = 0.6 + i * 4.1;
-    clip(s, v, c, x, 1.85, 3.9, 2.08, "影片：" + a);
-    T(s, a, { x, y: 4.1, w: 3.9, h: 0.45, fontSize: 22, bold: true, color: C.accent1 });
-    T(s, b, { x, y: 4.6, w: 3.9, h: 0.7, fontSize: 15, color: C.background1, valign: "top" });
+  clip(s, "clip-3d.mp4", "w3d.jpg", 0, 1.75, 7.1, 3.79, "3D 空間");
+  T(s, "3D 空間", { x: 0.7, y: 5.7, w: 3, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
+  T(s, "整個網站是一間書店，往下捲就像走進去", { x: 0.7, y: 6.2, w: 6.2, h: 0.4, fontSize: 15, color: C.background1 });
+  [["clip-ix.mp4", "wix.jpg", "互動式平面", "訪客選一類書，首屏的照片和文字跟著換"], ["clip-mo.mp4", "wmo.jpg", "平面動畫", "大字標題，捲動時各區塊依序進場"]].forEach(([v, c, a, b], i) => {
+    const y = 1.75 + i * 2.45;
+    clip(s, v, c, 7.6, y, 3.3, 1.76, a);
+    T(s, a, { x: 11.1, y: y + 0.05, w: 2.0, h: 0.45, fontSize: 18, bold: true, fontFace: SERIF, color: C.accent1 });
+    T(s, b, { x: 11.1, y: y + 0.55, w: 1.9, h: 1.2, fontSize: 12, color: C.accent4, valign: "top" });
   });
-  T(s, STATIC ? "三張都是實際生成的網站畫面。構圖、標題文案和互動方式各自不同。" : "三段都是實際生成的網站畫面，點一下播放。構圖、標題文案和互動方式各自不同。", { x: 0.6, y: 6.3, w: 11.5, h: 0.4, fontSize: 13, color: C.accent4 });
+  label(s, STATIC ? "三張都是實際生成的網站畫面，構圖和標題文案各自不同" : "三段都是實際生成的網站，點一下播放", 7.6, 6.6, 5.5, C.accent3);
   note(s);
 }
 
-// 9. Each direction explains itself
+// 9. Each direction explains itself: the real panel, with the sources ringed
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
   s.addText("每個方向都寫出理由和參考來源", { placeholder: "title" });
-  pic(s, "reasons.jpg", 0.6, 1.7, 7.5, 3.5, "方向說明");
-  T(s, "「書店轉角」方向旁邊的說明（實際畫面）", { x: 0.6, y: 5.3, w: 7.5, h: 0.35, fontSize: 12, color: C.accent3 });
-  [["看得到理由", "感受、第一眼、每個設計決定"], ["知道參考了誰", "列出參考網站，以及學了它的哪一點"], ["可以再調整", "並排比較、換字體和強調色、存成我的風格"]].forEach(([a, b], i) => {
-    const y = 1.7 + i * 1.22;
-    box(s, 8.5, y, 4.2, 1.08, "FFFFFF", "重點" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, [{ text: a, options: { fontSize: 18, bold: true, color: C.text1, breakLine: true } }, { text: b, options: { fontSize: 13, color: C.accent3 } }], { x: 8.7, y, w: 3.85, h: 1.08, valign: "middle" });
-  });
+  pic(s, "reasons.jpg", 0.7, 1.75, 8.4, 3.92, "方向說明");
+  mark(s, "ring", 0.62, 5.0, 3.3, 0.72, "圈出參考來源");
+  T(s, "參考了哪個網站、學了哪一點", { x: 4.05, y: 5.15, w: 4.5, h: 0.4, fontSize: 15, bold: true, color: C.accent2 });
+  label(s, "「書店轉角」方向旁邊的說明（實際畫面）", 0.7, 5.85, 8);
+  T(s, [{ text: "看得到理由", options: { bold: true, breakLine: true } }, { text: "感受、第一眼、每個設計決定都列出來。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "可以比較", options: { bold: true, breakLine: true } }, { text: "三個方向並排看。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "可以再調", options: { bold: true, breakLine: true } }, { text: "換標題字體和強調色，喜歡的搭配存成「我的風格」。", options: { color: C.accent3 } }],
+    { x: 9.6, y: 1.8, w: 3.1, h: 4.2, fontSize: 15, color: C.text1, valign: "top" });
   note(s);
 }
 
-// 10. Edit only what was marked
+// 10. Edit only what was marked: the real screen, the unclear note ringed
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "解決方案" });
   s.addText("只改寫了註解的地方", { placeholder: "title" });
-  pic(s, "ask.jpg", 0.6, 1.7, 3.62, 4.4, "修改結果清單");
-  T(s, "三則註解的處理結果：兩則可套用，一則太模糊，AI 先反問", { x: 0.6, y: 6.2, w: 3.9, h: 0.6, fontSize: 12, color: C.accent3, valign: "top" });
-  pic(s, "compare.jpg", 4.75, 1.7, 4.61, 4.4, "修改前後對照");
-  T(s, "套用後可以拖動中線，對照修改前後", { x: 4.75, y: 6.2, w: 4.6, h: 0.35, fontSize: 12, color: C.accent3 });
-  [["直接改", "點文字修改、調間距、把元件拖到別的區塊"], ["交給 AI", "在元件上寫註解，多處一次送出"], ["不滿意", "撤銷就回到修改前，其他區塊沒有變動"]].forEach(([a, b], i) => {
-    const y = 1.7 + i * 1.5;
-    box(s, 9.85, y, 2.85, 1.36, "FFFFFF", "做法" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, [{ text: a, options: { fontSize: 18, bold: true, color: C.accent2, breakLine: true } }, { text: b, options: { fontSize: 13, color: C.text1 } }], { x: 10.03, y, w: 2.55, h: 1.36, valign: "middle" });
-  });
+  pic(s, "edit-wide.jpg", 0, 1.75, 8.95, 5.75, "編輯畫面");
+  mark(s, "ring", 1.72, 5.86, 0.95, 0.42, "圈出要先確認");
+  T(s, [{ text: "直接改", options: { bold: true, breakLine: true } }, { text: "點文字修改、調間距、把元件拖到別的區塊。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "交給 AI", options: { bold: true, breakLine: true } }, { text: "在元件上寫註解，多處一次送出。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "圈起來的那一則", options: { bold: true, color: C.accent2, breakLine: true } }, { text: "註解只寫「怪怪的」，AI 沒有亂改，先問我要改哪裡。", options: { color: C.accent3, breakLine: true } }, { text: " ", options: { breakLine: true } },
+    { text: "不滿意", options: { bold: true, breakLine: true } }, { text: "修改前後可以對照，撤銷就回到原樣；沒寫註解的區塊不會變。", options: { color: C.accent3 } }],
+    { x: 9.45, y: 1.8, w: 3.3, h: 5.0, fontSize: 14, color: C.text1, valign: "top" });
   note(s);
 }
 
-// 11. Check, versions, phone, export
+// 11. Check, versions, phone: laid like prints on a desk
 pres.addSection({ title: "成果與影響" });
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "成果與影響" });
   s.addText("上線前檢查、版本紀錄、手機版與匯出", { placeholder: "title" });
-  pic(s, "check.jpg", 0.6, 1.7, 4.6, 2.54, "上線前檢查");
-  T(s, "上線前檢查：列出還缺的東西，補上後再檢查一次", { x: 0.6, y: 4.32, w: 4.6, h: 0.35, fontSize: 12, color: C.accent3 });
-  pic(s, "versions.jpg", 5.55, 1.7, 4.6, 2.45, "版本紀錄");
-  T(s, "版本紀錄：每次修改都能預覽、比較、還原", { x: 5.55, y: 4.32, w: 4.6, h: 0.35, fontSize: 12, color: C.accent3 });
-  pic(s, "phone.jpg", 10.6, 1.7, 1.95, 4.54, "手機版");
-  T(s, "手機版", { x: 10.6, y: 6.3, w: 1.95, h: 0.35, fontSize: 12, color: C.accent3, align: "center" });
-  box(s, 0.6, 4.95, 9.55, 1.3, "0D0E11", "匯出底");
-  T(s, [{ text: "匯出完整的 React 專案", options: { fontSize: 20, bold: true, color: C.accent1, breakLine: true } }, { text: "包含頁面資料、圖片和用到的字型，使用者可以自行建置、部署。", options: { fontSize: 14, color: C.background1 } }], { x: 0.9, y: 4.95, w: 9.0, h: 1.3, valign: "middle" });
+  pic(s, "check.jpg", 0.7, 1.8, 4.9, 2.7, "上線前檢查", { rotate: -1.5 });
+  label(s, "上線前檢查：列出還缺什麼，補上後再檢查一次", 0.7, 4.7, 4.9);
+  pic(s, "versions.jpg", 5.1, 3.15, 5.2, 2.76, "版本紀錄", { rotate: 1.2 });
+  label(s, "版本紀錄：每一版都能預覽、比較、還原", 5.1, 6.1, 5.2);
+  pic(s, "phone.jpg", 10.75, 1.3, 2.05, 4.77, "手機版");
+  label(s, "手機版", 10.75, 6.15, 2.05);
+  T(s, "匯出完整的 React 專案", { x: 0.7, y: 5.3, w: 4.2, h: 0.5, fontSize: 22, bold: true, fontFace: SERIF, color: C.text1 });
+  T(s, "頁面資料、圖片和字型都在裡面，可以自己建置、部署。", { x: 0.7, y: 5.85, w: 4.1, h: 0.8, fontSize: 14, color: C.accent3, valign: "top" });
   note(s);
 }
 
-// 12. Where it stands (measured numbers only)
+// 12. Where it stands: measured numbers only, set as type
 {
   const s = pres.addSlide({ masterName: "LIGHT", sectionTitle: "成果與影響" });
   s.addText("目前的完成度與下一步", { placeholder: "title" });
-  [["1,007 項", "自動化測試通過", "單元測試，2026/12/1"], ["約 49 秒", "AI 產生三個方向", "實測 1 次，同一張草稿"], ["約 7 秒", "AI 依註解修改兩個區塊", "實測 1 次"]].forEach(([a, b, c], i) => {
-    const y = 1.7 + i * 1.55;
-    box(s, 0.6, y, 6.6, 1.38, "FFFFFF", "數字" + (i + 1), { color: "D9DDD6", width: 1 });
-    T(s, a, { x: 0.85, y, w: 2.6, h: 1.38, fontSize: 30, bold: true, color: C.accent2, valign: "middle" });
-    T(s, [{ text: b, options: { fontSize: 17, bold: true, color: C.text1, breakLine: true } }, { text: c, options: { fontSize: 12, color: C.accent3 } }], { x: 3.5, y, w: 3.55, h: 1.38, valign: "middle" });
+  [["1,007", "項自動化測試通過", "單元測試，2026/12/1"], ["49 秒", "AI 產生三個方向", "實測 1 次（48.7 秒）"], ["7 秒", "AI 依註解修改兩個區塊", "實測 1 次（6.9 秒）"]].forEach(([a, b, c], i) => {
+    const x = 0.7 + i * 4.1;
+    T(s, a, { x, y: 1.9, w: 3.8, h: 1.1, fontSize: 54, bold: true, fontFace: SERIF, color: C.accent2, valign: "bottom" });
+    T(s, b, { x, y: 3.1, w: 3.8, h: 0.4, fontSize: 16, bold: true, color: C.text1 });
+    label(s, c, x, 3.5, 3.8);
   });
-  box(s, 7.7, 1.7, 5.0, 4.48, "0D0E11", "下一步底");
-  T(s, "下一步", { x: 8.05, y: 2.0, w: 4.3, h: 0.4, fontSize: 16, bold: true, color: C.accent1 });
-  T(s, [
-    { text: "手機觸控操作的測試", options: { bullet: true, breakLine: true } },
-    { text: "3D 與互動網站匯出後的驗證", options: { bullet: true, breakLine: true } },
-    { text: "請社團實際試用，收集回饋", options: { bullet: true } },
-  ], { x: 8.05, y: 2.6, w: 4.3, h: 2.4, fontSize: 18, color: C.background1, paraSpaceAfter: 12, valign: "top" });
-  T(s, "目前還沒有外部使用者，這裡不放使用數據。", { x: 8.05, y: 5.2, w: 4.3, h: 0.7, fontSize: 13, color: C.accent4, valign: "top" });
-  T(s, "數字來源：專案的測試結果與 AI 呼叫紀錄（生成 48.7 秒、局部修改 6.9 秒）", { x: 0.6, y: 6.9, w: 9, h: 0.3, fontSize: 10, color: C.accent3 });
+  label(s, "下一步", 0.7, 4.55, 3);
+  T(s, [{ text: "手機觸控操作的測試", options: { breakLine: true } }, { text: "3D 與互動網站匯出後的驗證", options: { breakLine: true } }, { text: "請社團實際試用，收集回饋" }], { x: 0.7, y: 4.95, w: 6, h: 1.6, fontSize: 18, fontFace: SERIF, color: C.text1, paraSpaceAfter: 8, valign: "top" });
+  T(s, "目前還沒有外部使用者，所以這裡不放使用數據。", { x: 7.6, y: 4.95, w: 5.0, h: 0.8, fontSize: 14, color: C.accent3, valign: "top" });
+  T(s, "數字來源：專案的測試結果與 AI 呼叫紀錄", { x: 0.7, y: 6.9, w: 9, h: 0.3, fontSize: 10, color: C.accent3 });
   note(s);
 }
 
@@ -272,13 +253,13 @@ pres.addSection({ title: "結尾" });
 {
   const s = pres.addSlide({ masterName: "DARK_TITLE", sectionTitle: "結尾" });
   s.addText("回到一開始那三個網站", { placeholder: "title" });
-  [["w3d.jpg", "3D 空間"], ["wix.jpg", "互動式平面"], ["wmo.jpg", "平面動畫"]].forEach(([f, label], i) => {
-    const x = 0.6 + i * 4.1;
-    pic(s, f, x, 1.75, 3.9, 2.08, "!!site" + (i + 1));
-    T(s, label, { x, y: 3.92, w: 3.9, h: 0.35, fontSize: 14, color: C.accent4, align: "center" });
+  [["w3d.jpg", "3D 空間"], ["wix.jpg", "互動式平面"], ["wmo.jpg", "平面動畫"]].forEach(([f, name], i) => {
+    const x = 0.7 + i * 4.05;
+    pic(s, f, x, 1.8, 3.85, 2.06, "!!site" + (i + 1));
+    label(s, name, x, 3.95, 3.85, C.accent4);
   });
-  T(s, [{ text: "需求說不清楚，就用畫的。", options: { breakLine: true } }, { text: "只想改一個地方，就只改那裡。" }], { x: 0.6, y: 4.7, w: 12.1, h: 1.3, fontSize: 28, bold: true, color: C.background1, paraSpaceAfter: 6, valign: "top" });
-  T(s, "Sketch2Site｜全隊　呂沛珍", { x: 0.6, y: 6.4, w: 8, h: 0.4, fontSize: 16, color: C.accent1 });
+  T(s, [{ text: "需求說不清楚，就用畫的。", options: { breakLine: true } }, { text: "只想改一個地方，就只改那裡。" }], { x: 0.7, y: 4.75, w: 11.9, h: 1.4, fontSize: 30, bold: true, fontFace: SERIF, color: C.background1, paraSpaceAfter: 6, valign: "top" });
+  T(s, "Sketch2Site｜全隊　呂沛珍", { x: 0.7, y: 6.45, w: 8, h: 0.4, fontSize: 14, color: C.accent1 });
   note(s);
 }
 
