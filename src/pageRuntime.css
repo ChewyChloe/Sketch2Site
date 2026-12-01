@@ -1243,7 +1243,7 @@
 .rendered-page[data-layout-theme][data-layout-concept="archive"] .role-hero h1.page-heading::before { display: block; margin-bottom: 28px; }
 .rendered-page[data-theme][data-concept="archive"] .role-hero .page-paragraph { font-family: var(--pg-label); font-size: 13px; line-height: 1.9; color: #3c3a35; }
 .rendered-page[data-layout-theme][data-layout-concept="archive"] .role-hero .page-paragraph { max-width: 42ch; }
-.rendered-page[data-theme][data-concept="archive"] .page-image img, .rendered-page[data-theme][data-concept="archive"] .page-image .page-image-placeholder { filter: grayscale(1) contrast(1.12); border-radius: 0 !important; transition: filter .4s ease; }
+.rendered-page[data-theme][data-concept="archive"] .page-image img, .rendered-page[data-theme][data-concept="archive"] .page-image .page-image-placeholder { filter: saturate(.5) contrast(1.1); border-radius: 0 !important; transition: filter .4s ease; }
 .rendered-page[data-theme][data-concept="archive"] .page-image:hover img { filter: none; }
 .rendered-page[data-theme][data-concept="archive"] .page-image { border: 1px solid #1b1b1b; background: #f3f1ea; }
 .rendered-page[data-layout-theme][data-layout-concept="archive"] .page-image { padding: 10px; }

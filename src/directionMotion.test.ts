@@ -58,4 +58,12 @@ describe("direction motion", () => {
     expect(r.page.extras?.stage).toBeUndefined();
     expect(r.sceneMissed).toContain("3D 場景沒有地方放");
   });
+  it("the rest of the page still moves: headings, card groups and pictures get a scroll entrance", () => {
+    const r = applyDirectionMotion(page(), cleanDirectionMotion(answer({ picks: [answer().picks[0]] }), known));
+    const rest = r.page.sections.filter((s) => s.role !== "hero").flatMap((s) => all({ ...r.page, sections: [s] }));
+    const headings = rest.filter((n) => n.type === "heading");
+    expect(headings.length).toBeGreaterThan(0);
+    expect(headings.every((n) => n.effects.length > 0)).toBe(true);
+    expect(rest.filter((n) => n.type === "image").every((n) => n.effects.length > 0)).toBe(true);
+  });
 });

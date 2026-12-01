@@ -109,8 +109,16 @@ function playAiMotion(node:PageNode,el:HTMLElement,e:Effect,running:Animation[],
   }
   if(trigger==="loop"){targets.forEach((t,i)=>running.push(t.animate(aiMotionFrames(c,"hover"),{duration:Math.max(1200,num("durationMs",2400)),delay:i*stagger,direction:"alternate",iterations:Infinity,easing:"ease-in-out"})));return;}
   // in-view (and scroll where scroll timelines are missing): once, when it comes into view.
-  const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){enter();io.disconnect();}},{threshold:.12});
-  io.observe(el);observers.push(io);
+  // Held in its start pose until it is well inside the screen (not at the bottom edge, where the
+  // motion would play unseen), then it plays.
+  const held=targets.map(t=>{const a=t.animate(aiMotionFrames(c),{duration:1000,fill:"both"});a.pause();a.currentTime=0;return a;});
+  running.push(...held);
+  let done=false,later:ReturnType<typeof setTimeout>|undefined;
+  const go=()=>{if(done)return;done=true;clearTimeout(later);held.forEach(a=>a.cancel());enter();io.disconnect();edge.disconnect();};
+  const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting))go();},{threshold:.12,rootMargin:"0px 0px -18% 0px"});
+  // Something at the very end of the page may never get that far up: it plays shortly after it shows.
+  const edge=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){clearTimeout(later);later=setTimeout(go,900);}},{threshold:.01});
+  io.observe(el);edge.observe(el);observers.push(io,edge);cleanups.push(()=>clearTimeout(later));
 }
 /**
  * The page's main headline never breaks into more than three lines in its own column (2026-12-01:

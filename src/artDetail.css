@@ -67,10 +67,10 @@
 
 /* ---------- Photo treatment: pictures speak the palette ---------- */
 .rendered-page[data-ad-photo="warm"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: sepia(0.14) saturate(0.92) contrast(1.02); }
-.rendered-page[data-ad-photo="mono"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.06); }
+.rendered-page[data-ad-photo="mono"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: saturate(.55) contrast(1.06); }
 /* Duotone: the photo's light and dark mapped onto the page's own two colours. */
 .rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) { position: relative; isolation: isolate; background: var(--accent-soft, #222); }
-.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: grayscale(1) contrast(1.12) brightness(1.04); mix-blend-mode: multiply; }
+.rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) img { filter: saturate(.7) contrast(1.1) brightness(1.06); mix-blend-mode: multiply; }
 .rendered-page[data-ad-photo="duotone"][data-concept="poster"] .page-section:not([data-locked]) .page-image:not(:has(.page-frame)) { background: var(--cream, #fff2d4) !important; }
 .rendered-page[data-ad-photo="duotone"] .page-section:not([data-locked]) .page-image::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;

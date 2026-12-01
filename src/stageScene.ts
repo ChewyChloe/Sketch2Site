@@ -66,9 +66,11 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
   camera.position.z = 12;
-  const count = Math.round(500 + 1300 * strength);
+  // On a light page coloured specks read as dirt (owner feedback 2026-12-01): there it is
+  // sunlight instead, a few soft white glints and large pale glows, never dark dots.
+  const count = Math.round(darkPaper ? 500 + 1300 * strength : 140 + 220 * strength);
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3), speed = new Float32Array(count);
-  const palette = (colours.length ? colours : ["#f2d49b", "#ffffff"]).map((c) => new THREE.Color(c));
+  const palette = (darkPaper ? (colours.length ? colours : ["#f2d49b", "#ffffff"]) : ["#ffffff", "#fffdf6"]).map((c) => new THREE.Color(c));
   for (let i = 0; i < count; i++) {
     pos.set([(Math.random() - 0.5) * 26, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10], i * 3);
     const c = palette[i % palette.length];
@@ -82,9 +84,8 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
   const g = dot.getContext("2d")!; const rad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   rad.addColorStop(0, "rgba(255,255,255,1)"); rad.addColorStop(0.4, "rgba(255,255,255,.45)"); rad.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = rad; g.fillRect(0, 0, 64, 64);
-  // Glowing specks on a dark page; on a light page they would vanish, so they are drawn as soft
-  // coloured dots instead.
-  const mat = new THREE.PointsMaterial({ size: (darkPaper ? 0.32 : 0.4) + 0.35 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: darkPaper ? THREE.AdditiveBlending : THREE.NormalBlending });
+  // Glowing specks on a dark page; soft white light on a light one.
+  const mat = new THREE.PointsMaterial({ size: (darkPaper ? 0.32 : 0.5) + 0.35 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: darkPaper ? THREE.AdditiveBlending : THREE.NormalBlending });
   const points = new THREE.Points(geo, mat);
   scene.add(points);
   // A few large out-of-focus circles in front, like light through a window.
@@ -102,8 +103,8 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
     if (born < 0) born = t;
     // Fades in over the first 1.2 s; the specks rise and sway, the big circles breathe.
     const k = Math.min(1, (t - born) / 1.2);
-    mat.opacity = k * (darkPaper ? 0.95 : 0.7);
-    bmat.opacity = k * (darkPaper ? 0.28 : 0.2) * (0.8 + 0.2 * Math.sin(t * 0.7));
+    mat.opacity = k * (darkPaper ? 0.95 : 0.9);
+    bmat.opacity = k * (darkPaper ? 0.28 : 0.55) * (0.8 + 0.2 * Math.sin(t * 0.7));
     const a = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < count; i++) {
       let y = a.getY(i) + speed[i] * 0.01;

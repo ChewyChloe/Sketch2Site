@@ -73,8 +73,10 @@ const fontStacks: Record<NonNullable<DesignTokens["headingFont"]>, string> = {
 };
 const shadows = (kind: DesignTokens["shadow"], offset: number) =>
   kind === "hard" ? `${offset}px ${offset}px 0 var(--d-ink)` : kind === "soft" ? `0 ${Math.max(2, offset)}px ${Math.max(8, offset * 3)}px rgb(0 0 0 / .14)` : "none";
+// Styles the AI picks never turn photos fully black and white: people look lifeless in grey
+// (owner feedback 2026-12-01). Only the owner's own picture filter (mono/noir) does that.
 const filters: Record<NonNullable<DesignTokens["imageFilter"]>, string> = {
-  none: "none", warm: "sepia(.18) saturate(1.05)", mono: "grayscale(1) contrast(1.05)", duotone: "grayscale(1) contrast(1.2) sepia(.4) hue-rotate(160deg)", contrast: "contrast(1.25) saturate(1.1)",
+  none: "none", warm: "sepia(.18) saturate(1.05)", mono: "saturate(.55) contrast(1.06)", duotone: "saturate(.7) sepia(.22) contrast(1.1)", contrast: "contrast(1.25) saturate(1.1)",
 };
 
 /** CSS custom properties for one level; only the tokens set at that level. */

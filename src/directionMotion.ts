@@ -164,6 +164,23 @@ export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null |
     }
     (count ? placed.push({ pick, count }) : missed.push(pick));
   }
+  // Motion floor: whatever the picks left still gets a visible scroll entrance in the direction's
+  // own manner (sideways, tilted or rising, after its signature), so the whole page moves, not only
+  // the opening (owner feedback 2026-12-01). Owner motions and locked sections are still left alone.
+  const sig = m.picks.find((p) => p.custom)?.custom;
+  const manner = sig && Math.abs(sig.fromX) >= 24 ? "side" : sig && (Math.abs(sig.fromRotateX) >= 10 || Math.abs(sig.fromRotateY) >= 10) ? "tilt" : "rise";
+  const base = { trigger: "in-view", fromX: 0, fromY: 0, fromScale: 1, fromRotate: 0, fromRotateX: 0, fromRotateY: 0, fromOpacity: 0, fromBlur: 0, clip: "none", origin: "center", delayMs: 0, easing: "ease-out", staggerMs: 0 } as const;
+  const floor: [MotionSlot, NonNullable<MotionPick["custom"]>][] = [
+    ["headings", { ...base, name: "標題進場", ...(manner === "side" ? { fromX: -72 } : manner === "tilt" ? { fromRotateX: -40, origin: "bottom" } : { fromY: 56 }), durationMs: 820 }],
+    ["card-groups", { ...base, name: "卡片依序", ...(manner === "side" ? { fromX: 64 } : manner === "tilt" ? { fromRotateY: -24, origin: "left" } : { fromY: 72 }), durationMs: 760, staggerMs: 120 }],
+    ["images", { ...base, name: "照片揭開", fromOpacity: 1, fromScale: 1.12, clip: manner === "side" ? "left" : "up", durationMs: 1100 }],
+  ];
+  for (const [slot, custom] of floor)
+    for (const n of slotTargets(page, slot)) {
+      if (n.effects.length || add.has(n.id)) continue;
+      const e = instanceFor({ slot, custom, why: "" }, n);
+      if (e && !combinationReason([e])) add.set(n.id, e);
+    }
   const put = (n: PageNode): PageNode => {
     const e = add.get(n.id);
     const next = e ? { ...n, effects: [e] } : n;
