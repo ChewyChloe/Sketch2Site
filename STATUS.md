@@ -1573,3 +1573,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 巧思規則改寫：動詞必須是網站自己的核心動作（換一本、點一杯），選項是訪客真的會選的東西，句子寫訪客得到什麼；禁止「逛、看看、挑景」。DONE（程式）／真實 AI NOT TESTED
 - BLOCKED：run12 被 OpenAI 拒絕（429，組織的花費上限已到），沒有產生費用。要等使用者到 platform.openai.com 的 Limits 調整後才能再驗證。恢復方式：啟動 Sol 伺服器後執行 `node outputs/rec/sol-ui.cjs run13`。
 - 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
+
+## 真實 Sol 驗收 run14（2026-12-01，累計 27 次 US$1.23／4.77）
+
+- 巧思規則改寫後的結果（未經手動調整）：② 換書櫃台＝「換一本」，選項 小說／漫畫／散文，各有一句第一人稱的話，首屏標題「今天想換哪一本」。① 書店轉角＝3D、白天、架上放書。③ 夜讀海報＝純動畫大字。PASS（生成、渲染、點選換圖）
+- 截圖：outputs/acceptance-r4/run14/d1-sheet.png、d2-sheet.png、d3-sheet.png。
+- 已知問題：③ 標題折行留下單字（「轉」獨佔一行）；② 編號的 0 上方有一條細線（已加樣式修正，未重新截圖確認）；互動軌道空圖位已隱藏（未重新截圖確認）；3D 與互動的手機畫面、匯出仍未測。
+- 使用者的 OpenAI 花費上限曾擋下 run12、run13（429，無費用）。
+- 測試：單元 1007 PASS；tsc PASS；E2E NOT TESTED。
