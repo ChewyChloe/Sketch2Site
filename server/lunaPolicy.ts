@@ -5,7 +5,9 @@ export const LUNA_MAX_INPUT_TOKENS=8192;
 // copy in 智慧補全／自由創作 need more than 4,096 output tokens, and a longer answer takes longer.
 export const LUNA_MAX_OUTPUT_TOKENS=8192;
 export const LUNA_GENERATION_TIMEOUT_MS=60000;
-export const LUNA_MAX_REQUEST_BYTES=16384;
+// 24 KB (approved by the owner, 2026-12-01): each direction now carries motion, interactions and the
+// references it learned from; the 8,192 input-token cap above still bounds the cost.
+export const LUNA_MAX_REQUEST_BYTES=24576;
 export const LUNA_RATES=Object.freeze({input:.10,cachedInput:.01,cacheWrite30m:.125,cacheWrite12h:.25,output:.50});
 // All input is reserved at the worst rate permitted by the pinned 30m cache policy.
 export function reserveLunaMicros(inputTokens:number) {

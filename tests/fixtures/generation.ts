@@ -133,6 +133,7 @@ export const mockDirections = [
     tokens: { ...noTokens, paper: "#121212", ink: "#f5f1e8", accent: "#ff5a36", accent2: "#ffd23f", density: 0.8, headingFont: "display", headingWeight: 900, typeScale: 1.5, labels: "tag" },
     sections: [{ section: "pricing", tokens: { ...noSectionTokens, paper: "#ffd23f", ink: "#121212", density: 0.95 } }],
     compose: { hero: "headline", gallery: "grid", features: "cards" },
+    motion: { picks: [{ slot: "hero-title", preset: null, custom: { name: "招牌翻開", trigger: "in-view", fromX: 0, fromY: 0, fromScale: 1, fromRotate: 0, fromRotateX: -70, fromRotateY: 0, fromOpacity: 0, fromBlur: 0, clip: "none", origin: "top", durationMs: 900, delayMs: 0, easing: "back", staggerMs: 0 }, why: "像店門口翻開的招牌", ref: "Locomotive" }, { slot: "cards", preset: "slide-up", custom: null, why: "價目一張張出現", ref: null }], nav: "top-autohide", galleryViews: false, refs: [{ name: "Locomotive", learned: "大字進場的節奏" }, { name: "made-up.example", learned: "不存在的參考" }] },
   },
   {
     name: "紙本手記", why: "慢慢讀的筆記本，適合講故事",
@@ -149,6 +150,7 @@ export const mockDirections = [
     tokens: { ...noTokens, paper: "#f7f3ea", ink: "#2b2a26", accent: "#3d6b4f", headingFont: "serif", headingWeight: 400, leading: 1.9, density: 0.2, imageFrame: 10, texture: "paper", rules: 1 },
     sections: [],
     compose: { hero: "column", gallery: "strip", features: "rows" },
+    motion: { picks: [{ slot: "images", preset: "image-reveal", custom: null, why: "照片像拉開窗簾", ref: null }], nav: null, galleryViews: true, refs: [] },
   },
   {
     name: "清爽方格", why: "乾淨置中，第一次來也找得到",
@@ -164,6 +166,7 @@ export const mockDirections = [
     tokens: { ...noTokens, paper: "#ffffff", ink: "#111111", accent: "#2457d6", headingFont: "sans", radius: 16, shadow: "soft", shadowOffset: 6, density: 0.5, align: "center", texture: "grid" },
     sections: [],
     compose: { hero: "stack-center", gallery: "mosaic", features: "stagger" },
+    motion: { picks: [], nav: null, galleryViews: false, refs: [] },
   },
 ];
 /** A valid outline refinement for the real-provider adapter tests (keeps the local plan's order). */

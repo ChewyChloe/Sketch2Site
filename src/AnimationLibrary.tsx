@@ -166,7 +166,7 @@ export function AnimationLibrary({
     },1300);
     return()=>{io.disconnect();mo.disconnect();window.clearInterval(timer);};
   },[]);
-  const all=Object.keys(animationRegistry) as EffectId[];
+  const all=(Object.keys(animationRegistry) as EffectId[]).filter(id=>id!=="ai-motion");
   const recommendations=recommend?recommendMotions(description,all.filter(id=>!compatibility(id))):[];
   const searched=recommend?recommendations.map(item=>item.id):searchMotions(all,filter||query);
   const base=searched.filter(id=>only==="fit"?!compatibility(id):only==="favorites"?favorites.includes(id):only==="recent"?recent.includes(id):true);

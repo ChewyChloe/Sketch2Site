@@ -26,7 +26,7 @@ it("faithful requests are unchanged: no fill rules, no fill in the schema", () =
   expect(r.input[0].content).toBe(systemRules);
   expect(JSON.stringify(r.text.format.schema)).not.toContain('"fill"');
   expect(r.text.format.schema).toBe(refineJSONSchema);
-  expect(LUNA_MAX_REQUEST_BYTES).toBe(16384);
+  expect(LUNA_MAX_REQUEST_BYTES).toBe(24576);
   expect(JSON.stringify(r).length).toBeLessThan(LUNA_MAX_REQUEST_BYTES);
 });
 
@@ -84,7 +84,7 @@ it("faithful ignores a fill even if the model returns one", async () => {
 
 // The cafe and club samples used to exceed the 16 KB guard; the rules, schema and outline were
 // made smaller (the limit itself is unchanged).
-it("sample drafts (cafe, club, course) in every mode fit the unchanged 16 KB limit; written content is never a blank", async () => {
+it("sample drafts (cafe, club, course) in every mode fit the 24 KB limit; written content is never a blank", async () => {
   const { starterDrafts } = await import("../src/starters");
   const { blanksOf } = await import("../src/smartFill");
   for (const d of starterDrafts()) {

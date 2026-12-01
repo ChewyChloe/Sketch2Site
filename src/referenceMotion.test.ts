@@ -24,7 +24,7 @@ describe("reference motion metadata", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(original68).not.toContain(id);
     expect(referenceMotions.filter((m) => m.status === "DONE").map((m) => m.id).sort()).toEqual([...referenceMotionIds].sort());
-    expect(motionIds.slice(68)).toEqual([...referenceMotionIds]);
+    expect(motionIds.slice(68, -1)).toEqual([...referenceMotionIds]); // ai-motion (AI-designed, not a library preset) is last
     for (const id of referenceMotionIds) {
       expect(motionCatalog[id].status).toBe("DONE");
       expect(motionCatalog[id].nameZh).toBe(referenceMotions.find((m) => m.id === id)!.nameZh);

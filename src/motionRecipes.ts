@@ -1,7 +1,7 @@
 import { referenceHints } from "./referenceStyle";
 import { CanvasSchema, type CanvasNode, type CanvasSpec } from "./spec";
 import { combinationReason, createMotion, numericContent, targetReason, withinMotionBudget, type MotionInstance } from "./motion";
-import { defaultControls, motionCatalog, motionIds, type MotionId } from "./motionCatalog";
+import { defaultControls, motionCatalog, libraryMotionIds as motionIds, type MotionId } from "./motionCatalog";
 import { smartLayout, suggestTheme } from "./smartLayout";
 import { moodThemes } from "./brief";
 import { themeLabels, type SectionRole } from "./pageSpec";

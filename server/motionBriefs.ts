@@ -104,6 +104,7 @@ const briefs: Record<MotionId, [
     "quiet-landing": ["原文進場時顫動並逐漸歸位。", "映射有限次逐漸衰減的位移，保留原文。"],
     "storm-landing": ["短標題落下，出現一次低亮度主題色痕。", "只保留原始文字與受控落下距離。"],
     "inverse-spring": ["從正常位置上彈兩次，第二次幅度較低。", "原文留在原有節點，只映射受控進場。"],
+    "ai-motion": ["AI 依這個網站設計：起點狀態用數字描述，由程式播放。", "只改外觀不改版面，減少動態時直接顯示。"],
 };
 export const serverMotionRegistry = Object.fromEntries(motionIds.map(id => [id, { ...motionCatalog[id], designIntent: briefs[id][0], implementationBrief: briefs[id][1] }])) as Record<MotionId, typeof motionCatalog[MotionId] & {
     designIntent: string;

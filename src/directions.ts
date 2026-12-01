@@ -5,6 +5,7 @@ import { applyArt } from "./artDirection";
 import { preferredPlans } from "./preferences";
 import { DesignStrategyAnswerSchema, DesignStrategySchema, SectionTokensSchema, sectionTokenKeys, presentTokens, checkStrategy, type DesignStrategy } from "./designStrategy";
 import { DesignTokensSchema, type DesignTokens } from "./designTokens";
+import { applyDirectionMotion, cleanDirectionMotion, DirectionMotionAnswerSchema, DirectionMotionSchema, type KnownRef } from "./directionMotion";
 import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageNode, type PageSpec, type ThemeId } from "./pageSpec";
 
 // Diverge, then converge (docs/WORKFLOW_STUDY.md): ask a few questions, show three clearly
@@ -59,6 +60,8 @@ export const DirectionSchema = z
     strategy: DesignStrategySchema.nullable().optional(),
     tokens: DesignTokensSchema.nullable().optional(),
     sectionTokens: z.array(SectionTokensSchema).max(3).nullable().optional(),
+    // How the site moves and which references it learned from (directionMotion.ts).
+    motion: DirectionMotionSchema.nullable().optional(),
   })
   .strict();
 export type Direction = z.infer<typeof DirectionSchema>;
@@ -74,6 +77,7 @@ export const TokenDirectionAnswerSchema = z
     tokens: nullableTokens(),
     sections: z.array(z.object({ section: SectionTokensSchema.shape.section, tokens: nullableTokens(sectionTokenKeys) }).strict()).max(3),
     compose: ComposeSchema,
+    motion: DirectionMotionAnswerSchema,
   })
   .strict();
 export type TokenDirectionAnswer = z.infer<typeof TokenDirectionAnswerSchema>;
@@ -82,14 +86,15 @@ export type TokenDirectionAnswer = z.infer<typeof TokenDirectionAnswerSchema>;
  * Turns the model's token directions into Directions: tokens without nulls, every decision checked
  * against them (unrendered ones become gaps), neutral values for the older look fields.
  */
-export function tokenDirections(input: unknown): Direction[] | null {
+export function tokenDirections(input: unknown, known: readonly KnownRef[] = []): Direction[] | null {
   const parsed = z.array(TokenDirectionAnswerSchema).length(3).safeParse(input);
   if (!parsed.success) return null;
   const out = parsed.data.map((a): Direction => {
     const tokens = presentTokens(a.tokens as Record<string, unknown>);
     const sectionTokens = a.sections.flatMap((x) => { const t = presentTokens(x.tokens as Record<string, unknown>); return t ? [{ section: x.section, tokens: t }] : []; });
     const checked = checkStrategy(a.strategy as DesignStrategy, tokens, sectionTokens, true);
-    return { name: a.name, why: a.why, concept: "none", theme: "classic", composition: "tidy", plan: null, compose: a.compose, art: null, strategy: checked.strategy, tokens: tokens ?? null, sectionTokens };
+    const motion = cleanDirectionMotion(a.motion, known);
+    return { name: a.name, why: a.why, concept: "none", theme: "classic", composition: "tidy", plan: null, compose: a.compose, art: null, strategy: checked.strategy, tokens: tokens ?? null, sectionTokens, motion };
   });
   if (out.some((d) => !plain(d.name) || !plain(d.why) || !d.tokens)) return null;
   // Three different designs, not one recoloured: token sets and structures must not all match.
@@ -201,12 +206,16 @@ export function withDesign(page: PageSpec, d: Direction | null | undefined, v?: 
   if (!d?.tokens) return page;
   const own = new Map((d.sectionTokens ?? []).map((x) => [x.section as string, x.tokens]));
   const mark = (s: PageNode): PageNode => (s.role && own.has(s.role) ? { ...s, design: { ...own.get(s.role), ...s.design } } : s);
+  // Its motion lands where elements accept it; a pick that reaches nothing becomes a gap.
+  const moved = applyDirectionMotion(page, d.motion);
+  const missed = moved.missed.map((p) => `「${p.why}」沒有地方可以放`.slice(0, 40));
+  const strategy = d.strategy && missed.length ? { ...d.strategy, gaps: [...d.strategy.gaps, ...missed].filter((g, i, all) => all.indexOf(g) === i).slice(0, 6) } : d.strategy;
   return {
-    ...page,
+    ...moved.page,
     design: { ...d.tokens, ...v?.tokens },
-    ...(d.strategy ? { strategy: d.strategy } : {}),
-    sections: page.sections.map(mark),
-    ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(mark) })) } : {}),
+    ...(strategy ? { strategy } : {}),
+    sections: moved.page.sections.map(mark),
+    ...(moved.page.subpages ? { subpages: moved.page.subpages.map((p) => ({ ...p, sections: p.sections.map(mark) })) } : {}),
   };
 }
 

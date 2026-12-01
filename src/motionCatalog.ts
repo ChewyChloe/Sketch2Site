@@ -6,7 +6,9 @@ export const cinematicMotionIds = ["text-morph-transition", "elastic-word-bounce
 export const advancedMotionIds = ["character-decode", "split-line-assembly", "rolling-characters", "hand-drawn-highlight", "kinetic-text-wave", "cursor-spotlight", "liquid-button-fill", "radial-ink-ripple", "orbiting-icon", "border-light-trace", "perspective-tilt", "venetian-reveal", "circular-mask-expansion", "cinematic-image-pan", "card-deck-fan", "layered-parallax", "grid-diagonal-turn", "svg-path-drawing", "numeric-gauge-sweep", "scroll-milestones"] as const;
 // Signature presets (2026-11-25): everyday lively effects, see SignatureMotion.tsx.
 export const signatureMotionIds = ["typewriter", "marquee-text", "gradient-text-flow", "blur-in", "float-idle", "confetti-burst", "jelly-press", "shine-sweep"] as const;
-export const motionIds = ["fade-in", "slide-up", "scale-in", "hover-lift", "hover-glow", "stagger-reveal", "breathing-glow", "curved-path-text", "count-up", "flip-card", "physics-tag-field", "fold-reveal", "letter-assembly", "accent-stroke", "image-reveal", "magnetic-control", "press-feedback", "focus-transfer", "scroll-progress", "disclosure-panel", ...advancedMotionIds, ...cinematicMotionIds, "typewriter", "marquee-text", "gradient-text-flow", "blur-in", "float-idle", "confetti-burst", "jelly-press", "shine-sweep", ...referenceMotionIds] as const;
+export const motionIds = ["fade-in", "slide-up", "scale-in", "hover-lift", "hover-glow", "stagger-reveal", "breathing-glow", "curved-path-text", "count-up", "flip-card", "physics-tag-field", "fold-reveal", "letter-assembly", "accent-stroke", "image-reveal", "magnetic-control", "press-feedback", "focus-transfer", "scroll-progress", "disclosure-panel", ...advancedMotionIds, ...cinematicMotionIds, "typewriter", "marquee-text", "gradient-text-flow", "blur-in", "float-idle", "confetti-burst", "jelly-press", "shine-sweep", ...referenceMotionIds, "ai-motion"] as const;
+/** The library the author browses: every preset except the one the AI designs per site. */
+export const libraryMotionIds = motionIds.filter((id) => id !== "ai-motion");
 export type MotionId = typeof motionIds[number];
 export type ControlValue = string | number | boolean | string[];
 export type MotionControls = Record<string, ControlValue>;
@@ -199,6 +201,21 @@ export const motionCatalog: Record<MotionId, MotionDefinition> = {
     "waypoint-pill": define("waypoint-pill", ref("waypoint-pill").nameZh, ref("waypoint-pill").nameEn, "互動", ref("waypoint-pill").intro, "導航滑標", ["card", "container", "section"], "medium", ["hover", "focus"], {durationMs: number("循環或轉場時長（毫秒）", 400, 180, 20000, 1), strength: number("底色濃度", .19, .08, .35, .01)}, ["保留原始內容", "有界動態"], "靜態內容或直接切換", "僅用於相容元件"),
     "grain-tide": define("grain-tide", ref("grain-tide").nameZh, ref("grain-tide").nameEn, "內容", ref("grain-tide").intro, "砂紋潮汐", ["card", "container", "section"], "medium", ["idle-loop"], {durationMs: number("循環或轉場時長（毫秒）", 6000, 180, 20000, 1), strength: number("顆粒濃度", .2, .05, .35, .01)}, ["保留原始內容", "有界動態"], "靜態內容或直接切換", "僅用於相容元件"),
     "lantern-rise": define("lantern-rise", ref("lantern-rise").nameZh, ref("lantern-rise").nameEn, "內容", ref("lantern-rise").intro, "微燈升息", ["card", "container", "section"], "medium", ["idle-loop"], {durationMs: number("循環或轉場時長（毫秒）", 6000, 180, 20000, 1), strength: number("光點數量", 9, 5, 18, 1)}, ["保留原始內容", "有界動態"], "靜態內容或直接切換", "僅用於相容元件"),
+    // Designed by the AI for one site (2026-12-01): a start state in plain numbers, played by
+    // trusted code (Web Animations); no code from the model ever runs. Not part of the library.
+    "ai-motion": define("ai-motion", "AI 設計的動畫", "AI-designed motion", "進場", "AI 依這個網站設計的進場、捲動或滑過動態", "依網站需要", ["text", "heading", "paragraph", "image", "card", "container", "button", "section", "stack", "grid", "media"], "medium", ["on-enter", "scroll-enter", "scroll-linked", "hover", "idle-loop"], {
+        name: { label: "動畫名稱", kind: "text", default: "AI 設計的動畫", min: 1, max: 16 },
+        trigger: select("播放時機", "in-view", ["load", "in-view", "scroll", "hover", "loop"]),
+        fromX: number("起點左右位移（px）", 0, -200, 200), fromY: number("起點上下位移（px）", 24, -200, 200),
+        fromScale: number("起點縮放", 1, 0.3, 2, 0.01), fromRotate: number("起點旋轉（度）", 0, -60, 60),
+        fromRotateX: number("起點前後翻轉（度）", 0, -90, 90), fromRotateY: number("起點左右翻轉（度）", 0, -90, 90),
+        fromOpacity: number("起點透明度", 0, 0, 1, 0.05), fromBlur: number("起點模糊（px）", 0, 0, 24),
+        clip: select("遮罩展開", "none", ["none", "up", "down", "left", "right", "center", "circle"]),
+        origin: select("變形中心", "center", ["center", "top", "bottom", "left", "right"]),
+        durationMs: number("時長（毫秒）", 700, 150, 4000), delayMs: number("延遲（毫秒）", 0, 0, 2000),
+        easing: select("速度曲線", "smooth", ["smooth", "linear", "ease-out", "back", "spring", "steps"]),
+        staggerMs: number("子元件間隔（毫秒）", 0, 0, 400),
+    }, ["只改變外觀，不改變版面位置", "減少動態時直接顯示"], "直接顯示最終狀態", "AI 為單一網站設計；滑過與循環只用小幅變化"),
 };
 export function controlsSchema(id: MotionId) {
     const fields: Record<string, z.ZodType> = {};

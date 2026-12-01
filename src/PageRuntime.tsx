@@ -69,12 +69,54 @@ function animateEntrance(element:HTMLElement,effects:Effect[],extraDelay=0) {
   ],{duration:Math.max(...entrance.map(motionDuration)),delay:Math.max(...entrance.map(e=>motionNumber(e,"delayMs")))+extraDelay,
     easing:easingValues[String(entrance[0].validatedControls.easing??"smooth")],fill:"backwards"});
 }
+// AI-designed motion (motionCatalog "ai-motion"): the model gives a start pose in numbers; this
+// code turns it into Web Animations. Nothing the model writes is run as code.
+const aiEasing:Record<string,string>={smooth:"cubic-bezier(.2,.7,.3,1)",linear:"linear","ease-out":"ease-out",back:"cubic-bezier(.34,1.56,.64,1)",spring:"cubic-bezier(.2,1.35,.45,1)",steps:"steps(6,end)"};
+const aiClip:Record<string,[string,string]>={up:["inset(100% 0 0 0)","inset(0 0 0 0)"],down:["inset(0 0 100% 0)","inset(0 0 0 0)"],left:["inset(0 100% 0 0)","inset(0 0 0 0)"],right:["inset(0 0 0 100%)","inset(0 0 0 0)"],center:["inset(50% 50% 50% 50%)","inset(0 0 0 0)"],circle:["circle(0% at 50% 50%)","circle(75% at 50% 50%)"]};
+const aiOrigin:Record<string,string>={center:"50% 50%",top:"50% 0%",bottom:"50% 100%",left:"0% 50%",right:"100% 50%"};
+export function aiMotionFrames(c:Record<string,unknown>,pose:"enter"|"hover"="enter"):Keyframe[]{
+  const n=(k:string,d=0)=>typeof c[k]==="number"?c[k] as number:d;
+  const clip=aiClip[String(c.clip)];
+  // Hover and loop poses stay readable: never fade below 70%, and no mask.
+  const opacity=pose==="hover"?Math.max(.7,n("fromOpacity",1)):n("fromOpacity",0);
+  const from:Keyframe={opacity,translate:`${n("fromX")}px ${n("fromY")}px`,scale:String(n("fromScale",1)),rotate:`${n("fromRotate")}deg`,transform:`perspective(900px) rotateX(${n("fromRotateX")}deg) rotateY(${n("fromRotateY")}deg)`,filter:`blur(${n("fromBlur")}px)`,...(clip&&pose==="enter"?{clipPath:clip[0]}:{})};
+  const to:Keyframe={opacity:1,translate:"0px 0px",scale:"1",rotate:"0deg",transform:"perspective(900px) rotateX(0deg) rotateY(0deg)",filter:"blur(0px)",...(clip&&pose==="enter"?{clipPath:clip[1]}:{})};
+  return pose==="hover"?[to,from]:[from,to];
+}
+function playAiMotion(node:PageNode,el:HTMLElement,e:Effect,running:Animation[],observers:IntersectionObserver[],cleanups:(()=>void)[]){
+  const c=e.validatedControls as Record<string,unknown>,num=(k:string,d=0)=>typeof c[k]==="number"?c[k] as number:d;
+  const stagger=num("staggerMs");
+  const kids=stagger>0?(node.children??[]).flatMap(ch=>{const t=el.querySelector<HTMLElement>('[data-page-id="'+ch.id+'"]');return t?[t]:[];}):[];
+  const targets=kids.length>=2?kids:[el];
+  const timing=(i:number):KeyframeAnimationOptions=>({duration:num("durationMs",700),delay:num("delayMs")+i*stagger,easing:aiEasing[String(c.easing)]??aiEasing.smooth,fill:"backwards"});
+  targets.forEach(t=>{t.style.transformOrigin=aiOrigin[String(c.origin)]??"50% 50%";});
+  const enter=()=>targets.forEach((t,i)=>running.push(t.animate(aiMotionFrames(c),timing(i))));
+  const trigger=String(c.trigger);
+  if(trigger==="load"){enter();return;}
+  if(trigger==="scroll"){
+    const VT=(globalThis as unknown as {ViewTimeline?:new(o:{subject:Element})=>AnimationTimeline}).ViewTimeline;
+    if(VT){targets.forEach(t=>running.push(t.animate(aiMotionFrames(c),{timeline:new VT({subject:t}),rangeStart:"entry 0%",rangeEnd:"cover 45%",fill:"both",easing:"linear"} as KeyframeAnimationOptions)));return;}
+  }
+  if(trigger==="hover"){
+    const over=()=>targets.forEach(t=>running.push(t.animate(aiMotionFrames(c,"hover"),{duration:Math.min(600,num("durationMs",300)),easing:aiEasing[String(c.easing)]??aiEasing.smooth,fill:"forwards"})));
+    const out=()=>targets.forEach(t=>running.push(t.animate(aiMotionFrames(c,"hover").reverse(),{duration:Math.min(600,num("durationMs",300)),easing:"ease-out",fill:"forwards"})));
+    el.addEventListener("pointerenter",over);el.addEventListener("pointerleave",out);el.addEventListener("focusin",over);el.addEventListener("focusout",out);
+    cleanups.push(()=>{el.removeEventListener("pointerenter",over);el.removeEventListener("pointerleave",out);el.removeEventListener("focusin",over);el.removeEventListener("focusout",out);});
+    return;
+  }
+  if(trigger==="loop"){targets.forEach((t,i)=>running.push(t.animate(aiMotionFrames(c,"hover"),{duration:Math.max(1200,num("durationMs",2400)),delay:i*stagger,direction:"alternate",iterations:Infinity,easing:"ease-in-out"})));return;}
+  // in-view (and scroll where scroll timelines are missing): once, when it comes into view.
+  const io=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){enter();io.disconnect();}},{threshold:.12});
+  io.observe(el);observers.push(io);
+}
 function useAnimations(node:PageNode,ref:React.RefObject<HTMLElement|null>) {
  useEffect(()=>{
   const el=ref.current;if(!el||!node.effects.length||!el.animate)return;
   const media=matchMedia("(prefers-reduced-motion: reduce)"),running:Animation[]=[];
   let observer:IntersectionObserver|undefined;
-  const cancel=()=>{observer?.disconnect();running.forEach(a=>a.cancel());};
+  const aiObservers:IntersectionObserver[]=[],aiCleanups:(()=>void)[]=[];
+  const cancel=()=>{observer?.disconnect();aiObservers.forEach(o=>o.disconnect());aiCleanups.forEach(f=>f());running.forEach(a=>a.cancel());};
+  if(!media.matches)for(const e of node.effects)if(e.presetId==="ai-motion")playAiMotion(node,el,e,running,aiObservers,aiCleanups);
   const play=(effects:Effect[])=>{if(media.matches)return;const own=animateEntrance(el,effects);if(own)running.push(own);
    const stagger=effects.find(e=>e.presetId==="stagger-reveal");
    if (stagger) {

@@ -42,7 +42,7 @@ const expression: Record<MotionId, FacetValue<"expression">> = {
   "lantern-rise": "light",
   "cutout-ticks": "move", "sign-pivot": "move", "quiet-landing": "move", "storm-landing": "move", "inverse-spring": "move",
   "crosswind-ribbons": "type", "vanishing-lattice": "depth",
-  "dolly-frame": "scale", "color-wake": "light", "scroll-ink-words": "type", "hollow-fill-sweep": "light", "letter-windows": "light", "bold-relay": "type", "chart-build": "data",
+  "dolly-frame": "scale", "color-wake": "light", "scroll-ink-words": "type", "hollow-fill-sweep": "light", "letter-windows": "light", "bold-relay": "type", "chart-build": "data", "ai-motion": "move",
 };
 // Motions that exist to pull the eye, whatever their trigger.
 const attention = new Set<MotionId>(["breathing-glow", "hover-glow", "shine-sweep", "confetti-burst", "marquee-text", "gradient-text-flow", "border-light-trace", "hand-drawn-highlight", "accent-stroke", "orbiting-icon", "hollow-fill-sweep", "letter-windows", "count-up"]);

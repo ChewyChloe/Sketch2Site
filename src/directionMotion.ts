@@ -1,0 +1,183 @@
+import { z } from "zod";
+import { combinationReason, createMotion, targetReason, type MotionInstance } from "./motion";
+import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
+import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
+
+// Motion and interaction per design direction (2026-12-01). Each direction decides how its site
+// moves: a preset from the library, or a motion the AI designs itself ("ai-motion": a start pose
+// in plain numbers that trusted code plays; no model output ever runs as code). Picks name a
+// slot (which elements), say why, and may cite the reference they learned it from. Trusted code
+// places them only where the element allows it and the owner has not set a motion; a pick that
+// reaches nothing is reported, never claimed.
+
+export const motionSlots = ["hero-title", "hero-image", "headings", "buttons", "images", "cards", "card-groups", "gallery", "sections"] as const;
+export type MotionSlot = (typeof motionSlots)[number];
+export const slotLabels: Record<MotionSlot, string> = {
+  "hero-title": "首屏標題", "hero-image": "首屏照片", headings: "各區標題", buttons: "按鈕", images: "照片",
+  cards: "卡片", "card-groups": "卡片群組", gallery: "照片展示區", sections: "各個區塊",
+};
+// Library presets the AI may place (finished ones). ai-motion is chosen through `custom`.
+export const pickableMotionIds = libraryMotionIds.filter((id) => motionCatalog[id].status === "DONE") as [MotionId, ...MotionId[]];
+
+const num = (min: number, max: number) => z.number().min(min).max(max);
+/** A motion the AI designs: the start pose (or, for hover and loop, the pose it moves to). */
+export const AiMotionAnswerSchema = z
+  .object({
+    name: z.string().trim().min(1).max(12),
+    trigger: z.enum(["load", "in-view", "scroll", "hover", "loop"]),
+    fromX: num(-200, 200), fromY: num(-200, 200), fromScale: num(0.3, 2), fromRotate: num(-60, 60),
+    fromRotateX: num(-90, 90), fromRotateY: num(-90, 90), fromOpacity: num(0, 1), fromBlur: num(0, 24),
+    clip: z.enum(["none", "up", "down", "left", "right", "center", "circle"]),
+    origin: z.enum(["center", "top", "bottom", "left", "right"]),
+    durationMs: num(150, 4000), delayMs: num(0, 2000),
+    easing: z.enum(["smooth", "linear", "ease-out", "back", "spring", "steps"]),
+    staggerMs: num(0, 400),
+  })
+  .strict();
+export type AiMotionAnswer = z.infer<typeof AiMotionAnswerSchema>;
+const text = (max: number) => z.string().trim().min(1).max(max);
+export const MotionPickAnswerSchema = z
+  .object({
+    slot: z.enum(motionSlots),
+    preset: z.enum(pickableMotionIds).nullable(),
+    custom: AiMotionAnswerSchema.nullable(),
+    why: text(30),
+    ref: z.string().trim().max(40).nullable(),
+  })
+  .strict();
+/** What the model answers per direction: up to six picks and the page-level interactions. */
+export const DirectionMotionAnswerSchema = z
+  .object({
+    picks: z.array(MotionPickAnswerSchema).max(6),
+    nav: z.enum(navStyles).nullable(),
+    galleryViews: z.boolean(),
+    refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
+  })
+  .strict();
+export type DirectionMotionAnswer = z.infer<typeof DirectionMotionAnswerSchema>;
+
+/** Kept on a direction (and on the site): what was asked, already checked. */
+export const MotionPickSchema = z
+  .object({
+    slot: z.enum(motionSlots),
+    preset: z.enum(pickableMotionIds).optional(),
+    custom: AiMotionAnswerSchema.optional(),
+    why: text(30),
+    ref: z.string().max(40).optional(),
+  })
+  .strict();
+export type MotionPick = z.infer<typeof MotionPickSchema>;
+export const DirectionMotionSchema = z
+  .object({
+    picks: z.array(MotionPickSchema).max(6),
+    nav: z.enum(navStyles).optional(),
+    galleryViews: z.boolean().optional(),
+    refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
+  })
+  .strict();
+export type DirectionMotion = z.infer<typeof DirectionMotionSchema>;
+
+/** A known reference: a site the request named (inspiration board or design cases). */
+export type KnownRef = { name: string; url?: string };
+const plainWords = (s: string) => !/[<>{}`]|https?:|www\.|@/i.test(s);
+const sameRef = (a: string, b: string) => {
+  const k = (s: string) => s.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").trim();
+  return k(a) === k(b) || k(a).includes(k(b)) || k(b).includes(k(a));
+};
+/**
+ * The model's answer, cleaned: a pick needs exactly one of preset or custom; references survive
+ * only when they name a site the request gave (nothing invented), with that site's address.
+ */
+export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[]): DirectionMotion | null {
+  const parsed = DirectionMotionAnswerSchema.safeParse(input);
+  if (!parsed.success) return null;
+  const a = parsed.data;
+  const find = (name: string | null) => (name ? known.find((k) => sameRef(k.name, name) || (k.url && sameRef(k.url, name))) : undefined);
+  const picks: MotionPick[] = a.picks.flatMap((p) => {
+    if (!!p.preset === !!p.custom || !plainWords(p.why) || (p.custom && !plainWords(p.custom.name))) return [];
+    const ref = find(p.ref)?.name;
+    return [{ slot: p.slot, ...(p.preset ? { preset: p.preset } : {}), ...(p.custom ? { custom: p.custom } : {}), why: p.why, ...(ref ? { ref } : {}) }];
+  });
+  const refs = a.refs.flatMap((r) => { const k = find(r.name); return k && plainWords(r.learned) ? [{ name: k.name, learned: r.learned, ...(k.url ? { url: k.url } : {}) }] : []; });
+  return { picks, ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), refs };
+}
+
+const isHero = (s: PageNode) => s.role === "hero";
+const cardGroup = (n: PageNode) => (n.type === "grid" || n.type === "stack" || n.type === "container") && (n.children?.filter((c) => c.type === "card").length ?? 0) >= 2;
+/** The elements a slot names, section by section (locked sections and their motions are left alone). */
+function slotTargets(page: PageSpec, slot: MotionSlot): PageNode[] {
+  const out: PageNode[] = [];
+  const sections = [...page.sections, ...(page.subpages ?? []).flatMap((p) => p.sections)];
+  for (const s of sections) {
+    if (s.lock?.motion) continue;
+    const walk = (n: PageNode, depth: number) => {
+      const hero = isHero(s);
+      const hit =
+        (slot === "sections" && depth === 0) ||
+        (slot === "hero-title" && hero && n.type === "heading" && n.level === 1) ||
+        (slot === "hero-image" && hero && n.type === "image") ||
+        (slot === "headings" && !hero && n.type === "heading") ||
+        (slot === "buttons" && n.type === "button") ||
+        (slot === "images" && !hero && n.type === "image") ||
+        (slot === "cards" && n.type === "card") ||
+        (slot === "card-groups" && cardGroup(n)) ||
+        (slot === "gallery" && s.role === "gallery" && depth > 0 && (n.children?.filter((c) => c.type === "image").length ?? 0) >= 2);
+      if (hit) out.push(n);
+      n.children?.forEach((c) => walk(c, depth + 1));
+    };
+    walk(s, 0);
+  }
+  return out;
+}
+function instanceFor(pick: MotionPick, node: PageNode): MotionInstance | null {
+  try {
+    if (pick.preset) return targetReason(node, pick.preset) ? null : createMotion(pick.preset, node.id);
+    if (pick.custom) {
+      if (targetReason(node, "ai-motion")) return null;
+      const { name, ...rest } = pick.custom;
+      return createMotion("ai-motion", node.id, { ...rest, name: name.slice(0, 12) });
+    }
+  } catch { /* invalid controls: not placed */ }
+  return null;
+}
+export type MotionResult = { page: PageSpec; placed: { pick: MotionPick; count: number }[]; missed: MotionPick[] };
+/**
+ * Places a direction's motion on a page: each pick on its slot's elements that have no motion yet
+ * (the owner's own motions win) and accept it; the page-level navigation and gallery switch too.
+ */
+export function applyDirectionMotion(page: PageSpec, m: DirectionMotion | null | undefined): MotionResult {
+  if (!m) return { page, placed: [], missed: [] };
+  const add = new Map<string, MotionInstance>();
+  const placed: MotionResult["placed"] = [], missed: MotionPick[] = [];
+  for (const pick of m.picks) {
+    let count = 0;
+    for (const n of slotTargets(page, pick.slot)) {
+      if (n.effects.length || add.has(n.id)) continue;
+      const e = instanceFor(pick, n);
+      if (!e || combinationReason([e])) continue;
+      add.set(n.id, e); count++;
+    }
+    (count ? placed.push({ pick, count }) : missed.push(pick));
+  }
+  const put = (n: PageNode): PageNode => {
+    const e = add.get(n.id);
+    const next = e ? { ...n, effects: [e] } : n;
+    return next.children ? { ...next, children: next.children.map(put) } : next;
+  };
+  const hasGallery = [...page.sections].some((s) => s.role === "gallery");
+  const nav: NavStyle | undefined = m.nav && page.chrome?.nav !== false ? m.nav : undefined;
+  const out: PageSpec = {
+    ...page,
+    sections: page.sections.map(put),
+    ...(page.subpages ? { subpages: page.subpages.map((p) => ({ ...p, sections: p.sections.map(put) })) } : {}),
+    ...(nav ? { chrome: { nav: true, footer: page.chrome?.footer ?? true, ...page.chrome, navStyle: nav } } : {}),
+    ...(m.galleryViews && hasGallery ? { extras: { ...page.extras, galleryViews: true } } : {}),
+  };
+  return { page: out, placed, missed };
+}
+
+/** One line per placed pick, for the owner to read on the candidate. */
+export function describeMotion(m: DirectionMotion | null | undefined): string[] {
+  if (!m) return [];
+  return m.picks.map((p) => `${slotLabels[p.slot]}：${p.custom ? p.custom.name + "（AI 設計）" : motionCatalog[p.preset!].nameZh}，${p.why}${p.ref ? `（參考 ${p.ref}）` : ""}`);
+}

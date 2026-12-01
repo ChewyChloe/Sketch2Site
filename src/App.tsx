@@ -2065,7 +2065,7 @@ node ? (
           <HomePage
             draft={spec}
             savedState={!spec.nodes.length && !dirty ? "empty" : dirty ? "unsaved" : "saved"}
-            motionCount={motionIds.length}
+            motionCount={motionIds.length - 1}
             demos={homeDemos}
             onOpenDraft={() => { setMotionFull(false); setMode("draft"); }}
             onOpenSite={() => setMode("preview")}

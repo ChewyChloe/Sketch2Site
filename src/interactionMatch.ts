@@ -1,5 +1,5 @@
 import { facetDimensions, facetsOf, type FacetValue } from "./motionFacets";
-import { motionCatalog, motionIds, type MotionId } from "./motionCatalog";
+import { motionCatalog, libraryMotionIds as motionIds, type MotionId } from "./motionCatalog";
 
 // An interaction reference (a CodePen or Codrops link the author pasted, described in fixed
 // choices) is matched against the existing motions first: if one already does it, that one is

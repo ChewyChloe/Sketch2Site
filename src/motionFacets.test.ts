@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { facetDimensions, matchesFilter, motionFacets, searchMotions, type Dimension } from "./motionFacets";
-import { motionCatalog, motionIds } from "./motionCatalog";
+import { libraryMotionIds, motionCatalog, motionIds } from "./motionCatalog";
 
 describe("motion facets (one source for filters, search and recommendations)", () => {
   it("every motion has a value in every dimension, from the known list", () => {
@@ -12,7 +12,9 @@ describe("motion facets (one source for filters, search and recommendations)", (
     }
   });
   it("keeps the stable ids and the catalog untouched", () => {
-    expect(motionIds).toHaveLength(100);
+    // 100 library presets plus the one the AI designs per site (ai-motion, not in the library).
+    expect(libraryMotionIds).toHaveLength(100);
+    expect(motionIds).toHaveLength(101);
     expect(motionIds.slice(0, 3)).toEqual(["fade-in", "slide-up", "scale-in"]);
     for (const id of motionIds) expect(motionCatalog[id].id).toBe(id);
   });
@@ -22,7 +24,7 @@ describe("motion facets (one source for filters, search and recommendations)", (
     const both = motionIds.filter((id) => matchesFilter(id, { target: ["image"], trigger: ["hover"] }));
     expect(both).toContain("dolly-frame");
     expect(both).not.toContain("image-reveal");
-    expect(motionIds.filter((id) => matchesFilter(id, {}))).toHaveLength(100);
+    expect(libraryMotionIds.filter((id) => matchesFilter(id, {}))).toHaveLength(100);
   });
   it("search finds Chinese and English names, descriptions and facet words", () => {
     expect(searchMotions(motionIds, "打字")).toContain("typewriter");
