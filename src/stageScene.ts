@@ -175,7 +175,8 @@ export function createPhotoWave(host: HTMLElement, img: HTMLImageElement, streng
   mat.toneMapped = false;
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(ratio * 2, 2, 96, 64), mat);
   scene.add(plane);
-  const fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); camera.position.z = (a > ratio ? 1 : ratio / a) / Math.tan((camera.fov * Math.PI) / 360); };
+  // Cover the frame like the photo did (crop, never letterbox): the plane is 2 high and 2 × ratio wide.
+  const fit = () => { const a = host.clientWidth / Math.max(1, host.clientHeight); camera.position.z = (a > ratio ? ratio / a : 1) / Math.tan((camera.fov * Math.PI) / 360); };
   const ptr = pointer(host);
   const loop = run(host, renderer, camera, (t) => {
     ptr.ease(); fit();
