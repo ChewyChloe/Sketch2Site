@@ -61,7 +61,7 @@ function textureOf(img: HTMLImageElement) {
 }
 
 /** Warm specks of light drifting slowly, with a little depth when the pointer moves. */
-export function createLightDust(host: HTMLElement, colours: string[], strength: number): () => void {
+export function createLightDust(host: HTMLElement, colours: string[], strength: number, darkPaper = false): () => void {
   const renderer = makeRenderer(host, "stage-canvas stage-back");
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -82,7 +82,9 @@ export function createLightDust(host: HTMLElement, colours: string[], strength: 
   const g = dot.getContext("2d")!; const rad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   rad.addColorStop(0, "rgba(255,255,255,1)"); rad.addColorStop(0.4, "rgba(255,255,255,.45)"); rad.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = rad; g.fillRect(0, 0, 64, 64);
-  const mat = new THREE.PointsMaterial({ size: 0.22 + 0.2 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+  // Glowing specks on a dark page; on a light page they would vanish, so they are drawn as soft
+  // coloured dots instead.
+  const mat = new THREE.PointsMaterial({ size: (darkPaper ? 0.22 : 0.3) + 0.25 * strength, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: darkPaper ? 0.9 : 0.55, depthWrite: false, blending: darkPaper ? THREE.AdditiveBlending : THREE.NormalBlending });
   const points = new THREE.Points(geo, mat);
   scene.add(points);
   const ptr = pointer(host);
@@ -112,27 +114,44 @@ export function createFloatingGallery(host: HTMLElement, images: HTMLImageElemen
   scene.add(new THREE.AmbientLight(0xffffff, 1.6));
   const group = new THREE.Group(); scene.add(group);
   const pics = images.slice(0, 6);
+  // Cards laid out across the visible width at z = 0, alternating high and low and near and far.
   const cards = pics.map((img, i) => {
     const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
-    const h = 2.4, w = h * ratio;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: textureOf(img), side: THREE.DoubleSide, transparent: true }));
-    const n = pics.length, spread = Math.min(9, 3.2 * n);
-    mesh.position.set(-spread / 2 + (spread / Math.max(1, n - 1)) * i || 0, (i % 2 ? 0.6 : -0.5), -1.5 * (i % 3));
-    mesh.rotation.y = (i % 2 ? -0.18 : 0.18) * (0.5 + strength);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(ratio, 1), new THREE.MeshBasicMaterial({ map: textureOf(img), side: THREE.DoubleSide, transparent: true }));
+    mesh.rotation.y = (i % 2 ? -0.22 : 0.22) * (0.5 + strength);
     group.add(mesh);
-    return { mesh, base: mesh.position.clone(), phase: i * 1.3 };
+    return { mesh, ratio, base: new THREE.Vector3(), phase: i * 1.3 };
   });
+  const layout = () => {
+    const vh = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z, vw = vh * camera.aspect;
+    const n = cards.length;
+    // A gap between cards (step 1.12 widths), the row fitted to 86% of the width.
+    const step = 1.12;
+    const h = Math.min(vh * 0.6, (vw * 0.86) / cards.reduce((a, c) => a + c.ratio * step, 0));
+    let x = -cards.reduce((a, c) => a + c.ratio * h * step, 0) / 2;
+    cards.forEach((c, i) => {
+      const w = c.ratio * h;
+      c.mesh.scale.set(h, h, 1);
+      c.base.set(x + (w * step) / 2, (i % 2 ? 0.1 : -0.08) * vh, -0.6 * (i % 3) * (n > 3 ? 1 : 0.5));
+      x += w * step;
+    });
+  };
   const ptr = pointer(host);
+  let laidFor = 0;
   const loop = run(host, renderer, camera, (t) => {
     ptr.ease();
+    if (laidFor !== camera.aspect) { layout(); laidFor = camera.aspect; }
     const r = host.getBoundingClientRect();
     const scroll = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight; // -1..1 around the centre
     for (const c of cards) {
+      c.mesh.position.x = c.base.x;
       c.mesh.position.y = c.base.y + Math.sin(t * 0.6 + c.phase) * 0.12 * (0.5 + strength) - scroll * 0.8 * strength;
       c.mesh.position.z = c.base.z + Math.cos(t * 0.4 + c.phase) * 0.2;
     }
-    group.rotation.y = ptr.p.x * 0.35 * (0.4 + strength);
-    group.rotation.x = ptr.p.y * 0.18 * (0.4 + strength);
+    // The whole row turns a little; each card leans toward the pointer on its own.
+    group.rotation.y = ptr.p.x * 0.14;
+    group.rotation.x = ptr.p.y * 0.07;
+    cards.forEach((c, i) => { c.mesh.rotation.y = (i % 2 ? -0.16 : 0.16) * (0.5 + strength) + ptr.p.x * 0.25 * strength; c.mesh.rotation.x = -ptr.p.y * 0.12 * strength; });
     renderer.render(scene, camera);
   });
   return () => { loop.stop(); ptr.off(); free(scene); renderer.dispose(); renderer.domElement.remove(); };

@@ -29,7 +29,10 @@ export function Stage3D({ scene, strength, children }: { scene: StageSceneId; st
         if (scene === "light-dust") {
           const css = getComputedStyle(el);
           const colours = ["--d-accent", "--d-accent2", "--accent", "--d-paper"].map((v) => css.getPropertyValue(v).trim()).filter((c) => /^#|^rgb/.test(c));
-          dispose = s.createLightDust(el, colours.length ? colours : ["#f2d49b", "#ffffff"], strength);
+          const paper = css.getPropertyValue("--d-paper").trim() || getComputedStyle(el.closest(".page-section") ?? el).backgroundColor;
+          const rgb = paper.startsWith("#") ? [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16)) : (paper.match(/\d+/g) ?? ["255", "255", "255"]).slice(0, 3).map(Number);
+          const dark = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 110;
+          dispose = s.createLightDust(el, colours.length ? colours : ["#f2d49b", "#ffffff"], strength, dark);
         } else if (scene === "floating-gallery") {
           if (imgs.length < 2) return;
           await Promise.all(imgs.map(waitFor));

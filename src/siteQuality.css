@@ -31,5 +31,7 @@
 .stage-back { z-index: 0; }
 .stage-holder { position: relative; }
 .stage-front, .stage-over { z-index: 2; }
+.page-stage.is-live.stage-floating-gallery .stage-holder > :not(canvas) { visibility: hidden; }
+.page-stage.is-live.stage-floating-gallery .stage-holder { min-height: min(56vw, 560px); }
 .page-stage.is-live.stage-floating-gallery .stage-holder img,
 .page-stage.is-live.stage-photo-wave .stage-holder > img { visibility: hidden; }
