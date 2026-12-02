@@ -214,13 +214,18 @@ pres.addSection({ title: "成果與影響" });
 pres.addSection({ title: "結尾" });
 {
   const s = pres.addSlide({ masterName: "DARK", sectionTitle: "結尾" });
-  pic(s, "why.jpg", 0.7, 0.55, 11.03, 4.95, "Sketch2Site 首頁：為什麼用 Sketch2Site 做網站");
-  T(s, "Sketch2Site", { x: 0.7, y: 5.75, w: 5, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
-  T(s, "全隊｜呂沛珍", { x: 6.0, y: 5.8, w: 5.73, h: 0.45, fontSize: 15, color: C.accent4, align: "right" });
+  // Picture centred; name and links bottom left; a QR code for each link bottom right.
+  pic(s, "why.jpg", 1.54, 0.5, 10.25, 4.6, "Sketch2Site 首頁：為什麼用 Sketch2Site 做網站");
+  T(s, "Sketch2Site", { x: 1.54, y: 5.4, w: 5, h: 0.5, fontSize: 24, bold: true, fontFace: SERIF, color: C.accent1 });
+  T(s, "全隊｜呂沛珍", { x: 1.54, y: 5.95, w: 5, h: 0.4, fontSize: 15, color: C.accent4 });
   const site = "https://sketch2site.pages.dev", repo = "https://github.com/ChewyChloe/Sketch2Site/tree/main";
-  T(s, [{ text: "網站　", options: { color: C.accent3 } }, { text: "sketch2site.pages.dev", options: { color: C.background1, hyperlink: { url: site } } },
-    { text: "　　GitHub　", options: { color: C.accent3 } }, { text: "github.com/ChewyChloe/Sketch2Site/tree/main", options: { color: C.background1, hyperlink: { url: repo } } }],
-    { x: 0.7, y: 6.4, w: 11.0, h: 0.4, fontSize: 14 });
+  T(s, [{ text: "網站　", options: { color: C.accent3 } }, { text: "sketch2site.pages.dev", options: { color: C.background1, hyperlink: { url: site } } }], { x: 1.54, y: 6.38, w: 7.2, h: 0.3, fontSize: 13 });
+  T(s, [{ text: "GitHub　", options: { color: C.accent3 } }, { text: "github.com/ChewyChloe/Sketch2Site/tree/main", options: { color: C.background1, hyperlink: { url: repo } } }], { x: 1.54, y: 6.72, w: 7.2, h: 0.3, fontSize: 13 });
+  [["qr-site.png", "網站", site], ["qr-github.png", "GitHub", repo]].forEach(([f, cap, url], i) => {
+    const x = 9.13 + i * 1.41;
+    s.addImage({ path: IMG + f, x, y: 5.3, w: 1.25, h: 1.25, objectName: "QR code：" + cap, altText: "QR code：" + url, hyperlink: { url } });
+    T(s, cap, { x, y: 6.6, w: 1.25, h: 0.3, fontSize: 12, color: C.accent4, align: "center" });
+  });
   note(s);
 }
 
