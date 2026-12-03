@@ -316,7 +316,31 @@ fetch('a/girl.json').then(r=>r.json()).then(d=>{const b64=s=>Uint8Array.from(ato
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));
   g.setIndex(new T.BufferAttribute(d.i32?new Uint32Array(b64(d.i)):new Uint16Array(b64(d.i)),1));
   const L=new T.TextureLoader(),c=L.load('a/girl-c.jpg'),n=L.load('a/girl-n.jpg');c.encoding=T.sRGBEncoding;c.flipY=n.flipY=false;
-  const m=new T.Mesh(g,new T.MeshStandardMaterial({map:c,normalMap:n,roughness:.85,envMapIntensity:.5}));m.scale.setScalar(3.3);m.castShadow=true;m.receiveShadow=true;girlIn.add(m)});
+  const mat=new T.MeshStandardMaterial({map:c,normalMap:n,roughness:.85,envMapIntensity:.5});
+  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);sh.vertexShader=GDEF+sh.vertexShader.replace('#include <beginnormal_vertex>','vec3 gp=position;vec3 objectNormal=normal;girlDeform(gp,objectNormal);').replace('#include <begin_vertex>','vec3 transformed=gp;')};
+  const dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+  dm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);sh.vertexShader=GDEF+sh.vertexShader.replace('#include <begin_vertex>','vec3 gp=position;vec3 gn=vec3(0.,1.,0.);girlDeform(gp,gn);vec3 transformed=gp;')};
+  const m=new T.Mesh(g,mat);m.customDepthMaterial=dm;m.frustumCulled=false;m.scale.setScalar(3.3);m.castShadow=true;m.receiveShadow=true;girlIn.add(m)});
+// her body is one fused mesh with no skeleton, so limbs are bent in the vertex shader by soft height/side masks
+const GU={uStep:{value:0},uMv:{value:0},uEar:{value:0},uAL:{value:new T.Vector2()},uAR:{value:new T.Vector2()},uBend:{value:new T.Vector2()},uHem:{value:new T.Vector2()},uHd:{value:new T.Vector3()}};
+const GDEF=`uniform float uStep,uMv,uEar;uniform vec2 uAL,uAR,uBend,uHem;uniform vec3 uHd;
+void rX(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);p-=c;p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z);p+=c;n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);}
+void rY(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);p-=c;p.xz=vec2(k*p.x+s*p.z,-s*p.x+k*p.z);p+=c;n.xz=vec2(k*n.x+s*n.z,-s*n.x+k*n.z);}
+void rZ(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);p-=c;p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);p+=c;n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);}
+void girlDeform(inout vec3 p,inout vec3 n){float y0=p.y,sd=p.x<0.?-1.:1.;
+ float fm=1.-smoothstep(.06,.11,y0),ph=uStep+(sd>0.?0.:3.14159);p.y+=max(0.,cos(ph))*.04*uMv*fm;p.z+=sin(ph)*.05*uMv*fm;
+ float am=smoothstep(ARM0,ARM1,abs(p.x))*smoothstep(.28,.36,y0)*(1.-smoothstep(.64,.70,y0));vec2 A=sd>0.?uAL:uAR;vec3 sc=vec3(sd*.11,.65,0.);
+ rX(p,n,sc,A.x*am);rZ(p,n,sc,sd*A.y*am);
+ rX(p,n,vec3(0.,.9,0.),uEar*smoothstep(.89,.96,y0));
+ float hm=smoothstep(.69,.75,y0);vec3 nc=vec3(0.,.72,0.);rY(p,n,nc,uHd.y*hm);rX(p,n,nc,uHd.x*hm);rZ(p,n,nc,uHd.z*hm);
+ float sp=clamp((y0-.1)/.6,0.,1.2);vec3 bc=vec3(0.,.1,0.);rX(p,n,bc,uBend.x*sp);rZ(p,n,bc,uBend.y*sp);
+ float hw=smoothstep(.1,.13,y0)*(1.-smoothstep(.15,.4,y0));p.z+=uHem.x*hw;p.x+=uHem.y*hw;}
+`.replace('ARM0','.10').replace('ARM1','.135');
+const GA=[0,.12,0,.12,0,0,0,0,0];
+// a small bubble over her head stands in for a facial expression
+const EMO={};['?','!','♪','✓','♥'].forEach((ch,i)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='#f4f1ea';x.beginPath();x.arc(64,58,50,0,7);x.fill();x.beginPath();x.moveTo(46,100);x.lineTo(60,126);x.lineTo(80,102);x.fill();
+  x.fillStyle=['#2f6f58','#d2553f','#2f6f58','#2fae6e','#d2553f'][i];x.font='700 74px "Noto Sans TC",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,62);const tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;EMO[ch]=tx});
+const emo=new T.Sprite(new T.SpriteMaterial({map:EMO['?'],transparent:true,depthWrite:false}));emo.visible=false;scene.add(emo);
 // where she should be: [x, z, facing (rad, 0 = toward camera)]
 function girlGoal(pp){const tp=pp.tip;
   if(pp.drawing===1)return[tp.x-1.5,tp.z+1.1,2.2];
@@ -461,8 +485,35 @@ function update(dt,t){
   const sp=Math.hypot(G.vx,G.vz);G.walk+=sp*dt*1.5;const mv=clamp(sp/2.5);let fr=sp>1.2&&pp.drawing!==1?Math.atan2(G.vx,G.vz):gg[2];
   let da=fr-G.ry;da=Math.atan2(Math.sin(da),Math.cos(da));G.ry+=da*(1-Math.exp(-dt*7));
   const jump=id==='ripple'?bump(seg(p[3],.36,.46))+bump(seg(p[3],.66,.76)):id==='end'?Math.abs(Math.sin(t*3.2))*.5*seg(p[15],.6,1):id==='hundred'?bump(seg(p[8],.1,.3))*.8:0;
-  girl.position.set(G.x,Math.abs(Math.sin(G.walk*2.2))*.35*mv+jump*1.1,G.z);girl.rotation.y=G.ry+FACE;girlIn.rotation.z=Math.sin(G.walk*2.2)*.16*mv;girlIn.rotation.x=.1*mv;
-  const br=1+Math.sin(t*2.1)*.012;girlIn.scale.set(1/br,br*(1+jump*.06),1/br);
+  const jmp=id==='end'?bump(seg((t%3.2)/3.2,0,.16))*.45*seg(p[15],.6,1):jump;
+  const stp=G.walk*2.2,sw=Math.sin(stp),q=p[cur],tg=[sw*.5*mv,.12,-sw*.5*mv,.12,0,0,0,.14*mv,0],os=[0,0,0,0,Math.sin(t*2.1)*.03,Math.sin(t*.6)*.2*(1-mv),Math.sin(t*.43+1)*.06,0,sw*.05*mv];
+  // sleeves are fused to the coat, so arms only lift a little (a flap, never overhead)
+  const wave=k=>{tg[3]=lerp(tg[3],.42,k);os[3]+=Math.sin(t*9)*.16*k;tg[6]+=.14*k;os[8]+=Math.sin(t*4.5)*.07*k;tg[5]*=1-k;os[5]*=1-k},push=k=>{tg[0]=lerp(tg[0],-.55,k);tg[2]=lerp(tg[2],-.55,k);tg[7]+=.26*k},
+   cheer=k=>{tg[1]=lerp(tg[1],.55,k);tg[3]=lerp(tg[3],.55,k);os[1]+=Math.sin(t*11)*.16*k;os[3]+=Math.sin(t*11)*.16*k;tg[4]-=.22*k},point=(k,a)=>{tg[2]=lerp(tg[2],Math.max(a,-.5),k);tg[3]=lerp(tg[3],.38,k)},nod=k=>{os[4]+=Math.max(0,Math.sin(t*5))*.24*k};
+  let em=null,ek=0;
+  switch(id){
+   case'cover':wave(seg(q,.6,.66)*(1-seg(q,.93,1)));break;
+   case'say':tg[4]+=.18;os[6]+=Math.sin(t*1.3)*.22;em='?';ek=seg(q,.35,.45)*(1-seg(q,.9,1));break;
+   case'ripple':{const k=bump(seg(q,.36,.5))+bump(seg(q,.66,.8));cheer(k*.55);tg[7]-=.1*k;const sh=seg(q,.84,.88)*(1-seg(q,.96,1));os[5]+=Math.sin(t*10)*.32*sh;em='!';ek=clamp(k*2);break}
+   case'who':os[6]+=Math.sin(t*1.1)*.18;tg[1]=tg[3]=.4;tg[4]+=.1;break;
+   case'draw':tg[4]+=.28;nod(seg(q,.85,.95));break;
+   case'fill':tg[4]+=.15;nod(seg(q,.5,.6));em='♪';ek=seg(q,.6,.7);break;
+   case'canvas':push(q<.2?1:0);point(bump(seg(q,.55,.85)),-1.6);tg[4]+=.12;break;
+   case'hundred':tg[4]-=.42;tg[1]=tg[3]=.3;cheer(bump(seg(q,.1,.4)));em='!';ek=bump(seg(q,.1,.45));break;
+   case'pick':tg[4]-=.38;point(seg(q,.3,.4)*(1-seg(q,.8,.9)),-2.1);em='♥';ek=seg(q,.55,.65);break;
+   case'three':tg[4]-=.12;os[5]=Math.sin(t*.7)*.5;tg[1]=tg[3]=.3;break;
+   case'edit':push(q>.34&&q<.48?1:0);tg[4]+=.15;nod(seg(q,.8,.9));break;
+   case'check':nod(seg(q,.3,.4));em='✓';ek=seg(q,.7,.8);break;
+   case'ship':wave(seg(q,.75,.85));break;
+   case'next':os[5]+=Math.sin(t*.9)*.2;break;
+   case'end':wave(seg(q,.55,.7));em='♪';ek=seg(q,.7,.8);break}
+  const kk=1-Math.exp(-dt*9);for(let i=0;i<9;i++)GA[i]+=(tg[i]-GA[i])*kk;
+  GU.uStep.value=stp;GU.uMv.value=mv;GU.uAL.value.set(GA[0]+os[0],GA[1]+os[1]);GU.uAR.value.set(GA[2]+os[2],GA[3]+os[3]);GU.uHd.value.set(GA[4]+os[4],GA[5]+os[5],GA[6]+os[6]);
+  GU.uBend.value.set(GA[7]+os[7],GA[8]+os[8]);GU.uEar.value=-.5*mv+Math.sin(stp*2)*.18*mv-jmp*.5+Math.sin(t*1.7)*.04;GU.uHem.value.set(-.035*mv,sw*.012*mv);
+  girl.position.set(G.x,Math.abs(sw)*.07*mv+jmp*1.1,G.z);girl.rotation.y=G.ry+FACE;girlIn.rotation.z=0;girlIn.rotation.x=0;
+  const br=1+Math.sin(t*2.1)*.012,sq=1+jmp*.06-bump(clamp(jmp*8))*.0;girlIn.scale.set(1/br,br*sq,1/br);
+  if(em){emo.material.map=EMO[em]}const es=eo(clamp(ek))*(1+Math.sin(t*3)*.04);emo.visible=es>.02;emo.scale.setScalar(1.25*es);emo.position.set(G.x+1.25,girl.position.y+3.45+es*.2,G.z);
+  if(window.__cam){const c=window.__cam;cam.position.set(G.x+c[0],c[1],G.z+c[2]);cam.lookAt(G.x,1.9,G.z)}
   // notes
   NOTES.forEach((o,i)=>{const n=o.n;let k,x=n[2],z=n[3],y,r=n[4],tilt=0;
     if(i<3){const q=seg(p[2],.08+i*.24,.34+i*.24);k=q>0?1:0;const f=eio(q);y=.05+i*.012+(1-f)*(1-f)*11;tilt=(1-f)*1.1;x+=(1-f)*-2;r+=(1-f)*1.6;k*=1-ss(seg(p[10],0,.2))}
@@ -502,7 +553,7 @@ const step01=x=>x>=1?1:0;let FACE=0;
 function render(t){
   renderer.setRenderTarget(rtScene);renderer.clear();renderer.render(scene,cam);
   const u=pDof.u;u.tC.value=rtScene.texture;u.tD.value=rtScene.depthTexture;u.uPx.value.set(1/W*(W/H<1?1:H/W)*1,1/H);u.uPx.value.set(H/W/1000*1,1/1000);
-  u.uNear.value=cam.near;u.uFar.value=cam.far;u.uFocus.value=Math.hypot(C.px-C.lx,C.py-C.ly,C.pz-C.lz);u.uAp.value=C.ap*U.cine.value;pDof.render(rtDof);
+  u.uNear.value=cam.near;u.uFar.value=cam.far;u.uFocus.value=Math.hypot(C.px-C.lx,C.py-C.ly,C.pz-C.lz);u.uAp.value=window.__cam?0:C.ap*U.cine.value;pDof.render(rtDof);
   let src=rtDof;for(let i=0;i<6;i++){pDown.u.tA.value=src.texture;pDown.u.uPx.value.set(.5/src.width,.5/src.height);pDown.u.uThr.value=i?0:1.7;pDown.render(rtB[i]);src=rtB[i]}
   for(let i=4;i>=0;i--){pUp.u.tA.value=src.texture;pUp.u.tB.value=rtB[i].texture;pUp.u.uPx.value.set(.5/src.width,.5/src.height);pUp.render(rtU[i]);src=rtU[i]}
   const o=pOut.u;o.tC.value=rtDof.texture;o.tBl.value=src.texture;o.uCine.value=U.cine.value;o.uTime.value=t;o.uExp.value=lerp(.95,1.25,C.dusk);o.uBloom.value=.16;pOut.render(null);
