@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sketch2Site 動態簡報</title>
+<link rel="stylesheet" href="fonts.css">
+<style>html,body{margin:0;height:100%}body{font:14px system-ui}[hidden]{display:none!important}</style>
+<style>
+/* VOICE occasion: a short film that starts as the dullest slide and turns into a desk where the product happens
+   IDEA a drafting table seen close: one sheet of paper, a pencil, a little figure who pushes things into place
+   PICTURE the whole window is the scene, rendered live; words sit in its quiet left side
+   COLOUR cutting-mat green, paper white, ink, brand green #12C257, one red pencil mark
+   TYPE Noto Serif TC 900 for statements, Noto Sans TC for the rest (the deck's own faces)
+   LAYOUT scene full bleed; caption column bottom-left on a laptop, top band on a phone */
+:root{color-scheme:dark;--ink:#f7f6f2;--dim:#c9cdc6;--g:#3fe07f;--serif:"Noto Serif TC","Songti TC",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#0b0f0d;color:var(--ink);font:16px/1.6 var(--sans)}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,10,7,.78),rgba(3,10,7,.5) 30%,rgba(3,10,7,0) 58%);opacity:0;transition:opacity 1.2s}
+body.scrim #ui::before{opacity:1}
+body.scrimtop #ui::before{opacity:1;background:linear-gradient(180deg,rgba(3,10,7,.75),rgba(3,10,7,.35) 28%,rgba(3,10,7,0) 50%)}
+.cap{position:absolute;left:max(5vw,16px,env(safe-area-inset-left,0px));bottom:max(9vh,64px);width:min(40vw,560px);opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .9s cubic-bezier(.2,.7,.2,1);text-shadow:0 1px 18px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}
+.cap.on{opacity:1;transform:none;transition-delay:var(--d,.5s)}
+.cap.top{bottom:auto;top:max(8vh,48px)}
+.cap.wide{width:min(64vw,900px)}
+.cap.mid{left:50%;bottom:max(7vh,56px);transform:translate(-50%,14px);text-align:center;width:min(90vw,900px)}
+.cap.mid.on{transform:translate(-50%,0)}
+.cap h1{font:900 clamp(30px,4.4vw,66px)/1.12 var(--serif);letter-spacing:-.01em;margin:0 0 .35em}
+.cap h2{font:900 clamp(24px,3vw,44px)/1.18 var(--serif);margin:0 0 .4em}
+.cap h3{font:700 clamp(18px,1.7vw,24px)/1.3 var(--sans);margin:1em 0 .2em;color:var(--g)}
+.cap p{margin:0 0 .5em;font-size:clamp(15px,1.35vw,20px);color:var(--ink)}
+.cap .dim{color:var(--dim);font-size:clamp(13px,1.05vw,16px)}
+.cap .brand{font:600 clamp(20px,2vw,30px)/1.2 var(--serif);color:var(--g);margin:0 0 1.2em}
+.cap .org{font:500 clamp(11px,.9vw,13px)/1 var(--sans);letter-spacing:.16em;color:var(--g);margin-bottom:1.6em}
+.fill{font:600 clamp(18px,1.9vw,28px)/1.75 var(--serif)}
+.fill b{color:var(--g);font-weight:900;display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;max-width:0;border-bottom:2px solid rgba(63,224,127,.5)}
+.tools{list-style:none;margin:.6em 0 0;padding:0;display:grid;gap:.35em}
+.tools li{font:700 clamp(17px,1.7vw,26px)/1.3 var(--sans);color:rgba(247,246,242,.38);transition:color .5s,transform .5s;display:flex;gap:.6em;align-items:baseline}
+.tools li.on{color:var(--ink);transform:translateX(8px)}
+.tools li.on::before{background:var(--g)}
+.tools li::before{content:"";width:.5em;height:.5em;border-radius:50%;background:rgba(247,246,242,.3);flex:none;transform:translateY(-.1em);transition:background .5s}
+p.big.big{font:900 clamp(84px,13vw,210px)/.9 var(--serif);color:var(--g);font-variant-numeric:tabular-nums;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:.5em 0 1em}
+.chips span{border:1px solid rgba(247,246,242,.5);border-radius:99px;padding:.2em .9em;font-size:clamp(13px,1.1vw,17px);background:rgba(10,20,15,.35);backdrop-filter:blur(6px)}
+.steps{display:grid;gap:1.1em;margin-top:.6em}
+.steps div{display:grid;grid-template-columns:auto 1fr;gap:0 .8em;align-items:baseline}
+.steps i{font:900 clamp(30px,3.4vw,52px)/1 var(--serif);color:var(--g);font-style:normal;grid-row:span 2}
+.steps b{font:700 clamp(18px,1.8vw,26px)/1.3 var(--sans)}
+.steps span{color:var(--dim);font-size:clamp(13px,1.1vw,17px)}
+.tag{position:absolute;left:0;top:0;font:700 clamp(15px,1.5vw,22px)/1 var(--sans);padding:.5em .9em;border-radius:99px;background:rgba(8,14,11,.6);backdrop-filter:blur(8px);transform:translate(-50%,-50%);opacity:0;transition:opacity .6s;white-space:nowrap}
+.links a{color:var(--ink);pointer-events:auto;text-decoration-color:var(--g);text-underline-offset:.25em;overflow-wrap:anywhere}
+.links p{font-size:clamp(14px,1.25vw,19px)}
+#bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.08);opacity:0;transition:opacity .6s}
+#bar i{display:block;height:100%;width:0;background:var(--g)}
+#page{position:absolute;right:max(24px,env(safe-area-inset-right,0px));bottom:18px;font:500 14px/1 var(--sans);color:rgba(247,246,242,.7);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .6s}
+#ctl{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));display:flex;gap:6px;pointer-events:auto;opacity:0;transition:opacity .4s}
+body.live #bar,body.live #page{opacity:1}
+body.live.move #ctl,#ctl:focus-within{opacity:1}
+#ctl button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(247,246,242,.35);background:rgba(8,14,11,.55);color:var(--ink);backdrop-filter:blur(8px);cursor:pointer;display:grid;place-items:center;padding:0}
+#ctl button:hover{background:rgba(63,224,127,.25)}
+#ctl button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+#ctl svg{width:18px;height:18px;fill:currentColor}
+#hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font:500 14px/1 Arial,sans-serif;color:#777;background:rgba(255,255,255,.9);padding:.6em 1.1em;border-radius:4px;transition:opacity .4s}
+body.live #hint{opacity:0}
+#fail{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+@media(max-width:760px){body.scrim #ui::before{background:linear-gradient(180deg,rgba(3,10,7,.8),rgba(3,10,7,.45) 34%,rgba(3,10,7,0) 56%)}.cap,.cap.top{left:16px;right:16px;width:auto;bottom:auto;top:max(18px,env(safe-area-inset-top,0px))}.cap.mid{top:auto;bottom:56px}.cap h1{font-size:34px}.cap h2{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.cap{transition:opacity .3s}}
+</style>
+</head>
+<body>
+
+<canvas id="gl" aria-label="Sketch2Site 動態簡報的 3D 場景"></canvas>
+<div id="ui">
+  <section class="cap" data-b="1" data-after=".58" style="--d:.1s"><div class="org">MICROSOFT × NCU AI INNOVATION</div><h1>先畫草稿，<br>再做成網站</h1><div class="brand">Sketch2Site</div><p>全隊｜呂沛珍</p><p class="dim">資訊管理學系三年級</p></section>
+  <section class="cap" data-b="2"><h2>用 AI 做網站<br>常卡在這兩件事</h2><h3>說不清楚</h3><p>版面和動畫要用文字形容，來回改了很多次，還是對不上心裡想的樣子</p></section>
+  <section class="cap" data-b="3"><h2>用 AI 做網站<br>常卡在這兩件事</h2><h3>改一處　動全身</h3><p>只想換一個標題，AI 卻把整頁重新生成，原本排好的地方也變動</p></section>
+  <section class="cap" data-b="4"><h3 style="margin-top:0">同樣會遇到的人</h3><h2>辦活動的社團和系學會、想要自己網站的小店</h2><p>照片和文字都有，但不會寫程式，也不知道怎麼跟 AI 描述版面</p></section>
+  <section class="cap" data-b="5"><h1>版面用畫的</h1><h2>不必用文字形容</h2><p class="dim">畫布上的草稿：圖書館二手書交換活動</p></section>
+  <section class="cap" data-b="6"><h3 style="margin-top:0">再填一句話</h3><p class="fill" id="fill">這個網站是給<b>校內學生</b>看的，<br>用來<b>辦二手書交換活動、讓人報名</b>，<br>感覺要<b>溫暖、像在書店</b>，<br>最想被注意的是<b>報名按鈕和活動流程</b></p><p class="dim">綠字由使用者自由填空</p></section>
+  <section class="cap" data-b="7"><h2>畫布像做簡報一樣好排</h2><ul class="tools" id="tools"><li>參考線　自動對齊</li><li>文字　工具列</li><li>圖層　與鎖定</li><li>品牌配色　整站套用</li></ul></section>
+  <section class="cap top" data-b="8"><h2>動畫用挑的　不必用文字形容</h2><p class="big" id="hundred">0</p><p>種動畫素材</p></section>
+  <section class="cap top" data-b="9"><h2>動畫用挑的　不必用文字形容</h2><p>可以依這五種條件篩選</p><div class="chips"><span>用在哪種元件</span><span>什麼時候動</span><span>動起來的樣子</span><span>想達成的效果</span><span>動態程度</span></div><p class="dim">選好先套在元件上試看，滿意再套用</p></section>
+  <section class="cap top wide" data-b="10"><h1>同一張草稿　三種做法</h1></section>
+  <section class="cap" data-b="11"><h2>只改寫了註解的地方</h2><div class="steps"><div><i>·</i><b>直接改</b><span>點選想修改的物件，調整間距、把元件拖到別的區塊</span></div><div><i>·</i><b>也可以交給 AI</b><span>寫下註解並暫存，最後一次修正</span></div><div><i>·</i><b>不滿意</b><span>修改前後可以對照，撤銷就回到原樣，沒寫註解的區塊不會變化</span></div></div></section>
+  <section class="cap" data-b="12"><h2>上線前檢查、版本紀錄、<br>手機版與匯出</h2><h3>上線前檢查</h3><p>列出還缺什麼，補上後再檢查一次</p><h3>版本紀錄</h3><p>每一版都能預覽、比較、還原</p></section>
+  <section class="cap" data-b="13"><h2>上線前檢查、版本紀錄、<br>手機版與匯出</h2><h3>手機版</h3><h3>匯出完整的 React 專案</h3><p>頁面資料、圖片和字型都在裡面，可以自己建置、部署</p></section>
+  <section class="cap" data-b="14"><h1>下一步</h1><div class="steps"><div><i>1</i><b>手機上也能編輯</b><span>現在可以預覽手機版，接下來要讓觸控拖曳、縮放也能順手操作</span></div><div><i>2</i><b>讓 AI 的輸出更穩定</b><span>同一張草稿，每次生成的品質還有落差，接下來要讓三個方向的品質更一致</span></div><div><i>3</i><b>請社團實際試用</b><span>用真實的活動網站收集回饋，再調整問答和三種方向的設計</span></div></div></section>
+  <section class="cap top links" data-b="15"><h1>Sketch2Site</h1><p>全隊｜呂沛珍</p><p>網站　<a href="https://sketch2site.pages.dev">sketch2site.pages.dev</a></p><p>GitHub　<a href="https://github.com/ChewyChloe/Sketch2Site/tree/main">github.com/ChewyChloe/Sketch2Site/tree/main</a></p></section>
+  <div class="tag" id="t0">3D 空間</div><div class="tag" id="t1">互動式平面</div><div class="tag" id="t2">平面動畫</div>
+  <div id="hint">按一下開始播放</div>
+  <div id="ctl"><button id="bPrev" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M7 5h2v14H7zM20 5v14l-10-7z"/></svg></button><button id="bPlay" aria-label="暫停或播放"><svg viewBox="0 0 24 24"><path id="iPlay" d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button><button id="bNext" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M15 5h2v14h-2zM4 5l10 7-10 7z"/></svg></button><button id="bSnd" aria-label="配樂開關"><svg viewBox="0 0 24 24"><path id="iSnd" d="M4 9v6h4l5 4V5L8 9zM16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><button id="bFull" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div>
+  <div id="page"></div><div id="bar"><i></i></div>
+</div>
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>

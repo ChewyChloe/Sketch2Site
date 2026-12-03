@@ -1,0 +1,59 @@
+# Web deck → its own Cloudflare Pages project (separate from the app at sketch2site.pages.dev).
+# Runs only by hand: Actions → "Deploy web deck" → Run workflow. It uploads docs/demo-day/web-deck/site/
+# (already built; see docs/demo-day/web-deck/tools/build-site.py) and prints the address.
+name: Deploy web deck
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deck
+  cancel-in-progress: false
+
+env:
+  PROJECT: sketch2site-deck
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview
+    env:
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Missing Cloudflare secrets
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set; nothing was deployed."
+          exit 1
+      # The first run creates the project; later runs find it already there.
+      - name: Create the Pages project if it does not exist
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CF_TOKEN}" "${api}/${PROJECT}")
+          if [ "$code" = "200" ]; then echo "Project ${PROJECT} exists."; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer ${CF_TOKEN}" -H "Content-Type: application/json" \
+            -d "{\"name\":\"${PROJECT}\",\"production_branch\":\"main\"}" "${api}" > /dev/null
+          echo "Created project ${PROJECT}."
+      - name: Upload the deck
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.20.0"
+          command: pages deploy docs/demo-day/web-deck/site --project-name=${{ env.PROJECT }} --branch=main --commit-dirty=true
+      - name: Address
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          sub=$(curl -fsS -H "Authorization: Bearer ${CF_TOKEN}" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects/${PROJECT}" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.subdomain||""))')
+          echo "### Web deck: https://${sub}" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://${sub}"

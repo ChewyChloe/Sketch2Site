@@ -151,8 +151,13 @@ const pOut=Pass(`uniform sampler2D tC,tBl;uniform float uCine,uExp,uTime,uBloom,
  vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
  vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
  float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ vec3 S(vec2 u){vec3 c=max(texture2D(tC,u).rgb,0.);return c/(1.+c);}float lu(vec2 u){return dot(S(u),vec3(.299,.587,.114));}
  void main(){vec2 d=vUv-.5;float r2=dot(d,d);vec2 ca=d*r2*.012*uCine;
-  vec3 c=vec3(texture2D(tC,vUv+ca).r,texture2D(tC,vUv).g,texture2D(tC,vUv-ca).b);
+  // edge smoothing (FXAA-style) on tone-compressed colour, so bright rims against dark do not stair-step
+  vec2 px=1./uRes;float nw=lu(vUv+vec2(-1.,-1.)*px),ne=lu(vUv+vec2(1.,-1.)*px),sw=lu(vUv+vec2(-1.,1.)*px),se=lu(vUv+vec2(1.,1.)*px),mm=lu(vUv);
+  vec2 dr=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));float rc=1./(min(abs(dr.x),abs(dr.y))+max((nw+ne+sw+se)*.03125,.0078));
+  dr=clamp(dr*rc,-8.,8.)*px/6.;if(max(mm,max(max(nw,ne),max(sw,se)))-min(mm,min(min(nw,ne),min(sw,se)))<.035)dr=vec2(0.);
+  vec3 c=vec3(.5*(S(vUv+ca+dr).r+S(vUv+ca-dr).r),.5*(S(vUv+dr).g+S(vUv-dr).g),.5*(S(vUv-ca+dr).b+S(vUv-ca-dr).b));c=c/max(1.-c,.02);
   c+=texture2D(tBl,vUv).rgb*uBloom*uCine;
   vec3 g=aces(c*uExp);g=mix(g,g*g*(3.-2.*g),.25);
   g*=mix(1.,smoothstep(1.05,.25,length(d*vec2(1.,.82))),.55);
@@ -328,7 +333,7 @@ function turn(bone,x,y,z){_q1.setFromEuler(_e.set(x,y,z,'YXZ'));_q1.premultiply(
 // a small bubble over her head stands in for a facial expression
 const EMO={};['?','!','♪','✓','♥'].forEach((ch,i)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='#f4f1ea';x.beginPath();x.arc(64,58,50,0,7);x.fill();x.beginPath();x.moveTo(46,100);x.lineTo(60,126);x.lineTo(80,102);x.fill();
   x.fillStyle=['#2f6f58','#d2553f','#2f6f58','#2fae6e','#d2553f'][i];x.font='700 74px "Noto Sans TC",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,62);const tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;EMO[ch]=tx});
-const emo=new T.Sprite(new T.SpriteMaterial({map:EMO['?'],transparent:true,depthWrite:false}));emo.visible=false;scene.add(emo);
+const emo=new T.Sprite(new T.SpriteMaterial({map:EMO['?'],transparent:true,depthWrite:false}));emo.visible=false;emo.center.set(.5,0);scene.add(emo);
 // where she should be: [x, z, facing (rad, 0 = toward camera)]
 function girlGoal(pp){const tp=pp.tip;
   if(pp.drawing===1)return[tp.x-1.5,tp.z+1.1,2.2];
@@ -503,7 +508,7 @@ function update(dt,t){
     aim(B[sd+'_Upperarm'],B[sd+'_Forearm'],S.u,S.k);aim(B[sd+'_Forearm'],B[sd+'_Hand'],S.f,S.k)});
    for(let i=0;i<3;i++)RIG.hd[i]+=(hd[i]-RIG.hd[i])*ka;turn(B.Head,RIG.hd[0],RIG.hd[1],RIG.hd[2])}
   const br=1+Math.sin(t*2.1)*.008;girlIn.scale.set(1,br*(1+jmp*.05),1);
-  if(em){emo.material.map=EMO[em]}const es=eo(clamp(ek))*(1+Math.sin(t*3)*.04);emo.visible=es>.02;emo.scale.setScalar(1.25*es);emo.position.set(G.x+1.25,girl.position.y+3.45+es*.2,G.z);
+  if(em){emo.material.map=EMO[em]}const es=eo(clamp(ek))*(1+Math.sin(t*3)*.04);emo.visible=es>.02;emo.scale.setScalar(1.25*es);if(RIG.ready)RIG.b.Head.getWorldPosition(_v1);else _v1.set(G.x,2.6,G.z);emo.position.set(_v1.x,_v1.y+.78+es*.12,_v1.z);
   if(window.__cam){const c=window.__cam;cam.position.set(G.x+c[0],c[1],G.z+c[2]);cam.lookAt(G.x,1.9,G.z)}
   // notes
   NOTES.forEach((o,i)=>{const n=o.n;let k,x=n[2],z=n[3],y,r=n[4],tilt=0;
@@ -547,9 +552,9 @@ function render(t){
   u.uNear.value=cam.near;u.uFar.value=cam.far;u.uFocus.value=Math.hypot(C.px-C.lx,C.py-C.ly,C.pz-C.lz);u.uAp.value=window.__cam?0:C.ap*U.cine.value;pDof.render(rtDof);
   let src=rtDof;for(let i=0;i<6;i++){pDown.u.tA.value=src.texture;pDown.u.uPx.value.set(.5/src.width,.5/src.height);pDown.u.uThr.value=i?0:1.7;pDown.render(rtB[i]);src=rtB[i]}
   for(let i=4;i>=0;i--){pUp.u.tA.value=src.texture;pUp.u.tB.value=rtB[i].texture;pUp.u.uPx.value.set(.5/src.width,.5/src.height);pUp.render(rtU[i]);src=rtU[i]}
-  const o=pOut.u;o.tC.value=rtDof.texture;o.tBl.value=src.texture;o.uCine.value=U.cine.value;o.uTime.value=t;o.uExp.value=lerp(.95,1.25,C.dusk);o.uBloom.value=.16;pOut.render(null);
+  const o=pOut.u;o.tC.value=rtDof.texture;o.tBl.value=src.texture;o.uCine.value=U.cine.value;o.uTime.value=t;o.uExp.value=lerp(.95,1.25,C.dusk);o.uBloom.value=.16;o.uRes.value.set(W,H);pOut.render(null);
 }
-function resize(){const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);scale=small()?Math.min(dpr,1.5):Math.max(1.25,Math.min(dpr,1.6));if(w*h*scale*scale>4.2e6)scale=Math.sqrt(4.2e6/(w*h));scale*=q;
+function resize(){const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);scale=small()?Math.min(dpr,2):Math.max(1.5,Math.min(dpr,2));if(w*h*scale*scale>5.2e6)scale=Math.sqrt(5.2e6/(w*h));scale*=q;
   W=Math.max(2,Math.round(w*scale));H=Math.max(2,Math.round(h*scale));renderer.setPixelRatio(1);renderer.setSize(W,H,false);rtScene.setSize(W,H);rtDof.setSize(W,H);
   let bw=W,bh=H;rtB.forEach((r,i)=>{bw=Math.max(2,bw>>1);bh=Math.max(2,bh>>1);r.setSize(bw,bh);if(i<5)rtU[i].setSize(bw,bh)});cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(cv);resize();
@@ -592,7 +597,7 @@ if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load(`900 40p
 const h0=location.hash.slice(1),hi=BEATS.findIndex(b=>b.id===h0);
 if(hi>0){started=true;document.body.classList.add('live');cur=0;go(hi,true);for(let i=0;i<=hi;i++)p[i]=1;playing=false;setPlay(false);C.py=20;U.cine.value=1}
 let last=performance.now(),ft=0,fn=0;
-function frame(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(started&&!document.hidden&&raw<400){ft+=raw;if(++fn===50){const avg=ft/fn;ft=fn=0;if(avg>30&&q>.6){q*=.85;resize()}}}clock+=dt;update(dt,clock);render(clock);schedule();requestAnimationFrame(frame)}
+function frame(now){const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(started&&!document.hidden&&raw<400){ft+=raw;if(++fn===50){const avg=ft/fn;ft=fn=0;if(avg>36&&q>.75){q*=.9;resize()}}}clock+=dt;update(dt,clock);render(clock);schedule();requestAnimationFrame(frame)}
 window.__s2s={go:(n)=>{started=true;document.body.classList.add('live');go(n,true)},set:(n,q)=>{started=true;playing=false;document.body.classList.add('live');cur=-1;go(n,true);for(let i=0;i<NB;i++)p[i]=i<n?1:0;p[n]=q},p,get cur(){return cur},warp:(s)=>{for(let i=0;i<s*30;i++){clock+=1/30;update(1/30,clock)}}};
 requestAnimationFrame(frame);
 }
