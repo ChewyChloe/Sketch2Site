@@ -1628,3 +1628,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - main（03b4fdf）是給評審看的乾淨版本：程式、測試、產品說明（README、PRODUCT、ARCHITECTURE、SECURITY、DESIGN_SYSTEM、ANIMATION_SPECS）、簡報、講稿、最終影片，以及程式／測試／腳本會讀的資料檔。
 - 開發分支 claude/gallant-cerf-2vjpdm 保留全部：AGENTS.md、STATUS.md、TASKS.md、DECISIONS.md、部署說明、審查與驗收報告、舊版簡報影片。之後繼續在這條分支開發。
 - 注意：之後若把開發分支合併到 main，清理過的檔案會被加回來；要更新 main 時，重做一次清理（刪除清單見 main 的 03b4fdf 提交）。推送 main 不會部署正式網站。
+
+## 網頁動態簡報（2026-12-03，PARTIAL）
+- DONE：docs/demo-day/web-deck/（index.html 加 a/ 素材）。three.js 即時 3D，自動播放 16 幕約 2 分半，內容取自使用者的 10 頁簡報。已發佈成私人網頁。
+- 測試：無頭瀏覽器逐幕截圖 PASS、自動播放走完全程 PASS、無 JS 錯誤 PASS。真實顯示卡上的流暢度、音樂、手機實機 NOT TESTED。
+- 同日另有 docs/demo-day/tools/deck-fx.py（為 .pptx 加 Morph 與進場動畫；真實 PowerPoint NOT TESTED）。
+- 恢復方式：改 web-deck/index.html 後重新發佈同一網頁。
