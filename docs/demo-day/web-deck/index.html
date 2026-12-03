@@ -312,7 +312,7 @@ const girl=new T.Group(),girlIn=new T.Group();girl.add(girlIn);scene.add(girl);g
 const G={x:16,z:-2,ry:0,vx:0,vz:0,vr:0,walk:0,face:0};
 // rigged character (78 bones). Only her walk clip comes from the file; every other gesture is posed on the bones each frame.
 const RIG={ready:false,b:{},ww:0,hd:[0,0,0],sp:[0,0],arm:{L:{u:new T.Vector3(.2,-1,.04),f:new T.Vector3(.1,-1,.22),k:1},R:{u:new T.Vector3(-.2,-1,.04),f:new T.Vector3(-.1,-1,.22),k:1}}};
-new T.GLTFLoader().load('a/girl-rig.glb',g=>{const m=g.scene;m.scale.setScalar(3.3);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const mt=o.material;mt.envMapIntensity=.5;mt.roughness=.85;mt.metalness=0;mt.metalnessMap=mt.roughnessMap=null}});
+new T.GLTFLoader().load('a/girl-rig.json',g=>{const m=g.scene;m.scale.setScalar(3.3);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const mt=o.material;mt.envMapIntensity=.5;mt.roughness=.85;mt.metalness=0;mt.metalnessMap=mt.roughnessMap=null}});
   girlIn.add(m);RIG.m=m;RIG.mx=new T.AnimationMixer(m);RIG.walk=RIG.mx.clipAction(g.animations.find(c=>c.name==='walk'));RIG.walk.play();RIG.walk.setEffectiveWeight(.001);
   ['Hip','Spine01','Spine02','Head','L_Upperarm','L_Forearm','L_Hand','R_Upperarm','R_Forearm','R_Hand'].forEach(n=>RIG.b[n]=m.getObjectByName(n));
   girl.updateMatrixWorld(true);RIG.hip0=girlIn.worldToLocal(RIG.b.Hip.getWorldPosition(new T.Vector3())).clone();RIG.ready=true});
