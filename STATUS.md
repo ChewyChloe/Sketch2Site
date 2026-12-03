@@ -1639,5 +1639,5 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - DONE：小人換成使用者提供的綁骨架模型（減面到約 1.3 MB，只留 walk 動畫，其餘手勢每幀擺骨頭）；心情氣泡在頭頂；輸出加邊緣平滑、解析度提高。
 - DONE：獨立站 docs/demo-day/web-deck/site/（程式庫與字型都自帶，有自己的 _headers）。部署流程 .github/workflows/deploy-deck.yml（只能手動執行，Pages 專案 sketch2site-deck，與 App 分開）。
 - 測試：獨立站在自身 CSP 下載入 PASS（無錯誤、無 CSP 違規）；自動播放走完 PASS。實際部署 NOT TESTED（等使用者在 Actions 執行）；真實顯示卡流暢度 NOT TESTED。
-- 未完成：「局部修改」一幕紅圈卡住（使用者回報，原因未確認）。
+- DONE：紅圈改成圓角框，不再穿過圖片區塊；紙張右下捲角在元件放上前攤平，不再穿過卡片（截圖 PASS）。
 - 恢復方式：改 web-deck/index.html → 執行 tools/build-site.py 重建 site/ → 重新發佈 Artifact、重新執行 Deploy web deck。

@@ -86,7 +86,7 @@ const hemi=new T.HemisphereLight(0xffffff,0x223328,.6);scene.add(hemi);
   box(-20,26,-12,26,18,new T.Color(9,8,6.6));box(24,14,10,14,22,new T.Color(2.2,2.6,3.2));box(0,30,22,30,10,new T.Color(2.6,2.4,2.2));
   const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.03).texture;pm.dispose();
 }
-const U={cine:{value:0},time:{value:0}};
+const U={cine:{value:0},time:{value:0},curl:{value:1}};
 function worldPos(sh){sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');}
 const NOISE=`float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
@@ -172,8 +172,8 @@ function drawSheet(){const bo=1-ss(seg(p[2],.02,.3)),st=seg(p[1],.07,.33),wi=p[5
 
 // ---------------------------------------------------------------- sheet
 const sheetM=new T.MeshStandardMaterial({map:sheetT,roughness:.94,envMapIntensity:.25,emissiveMap:sheetT,emissive:0xffffff});
-sheetM.onBeforeCompile=sh=>{sh.uniforms.uCine=U.cine;worldPos(sh);
-  sh.vertexShader='uniform float uCine;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat cu=smoothstep(5.2,9.6,length(position.xy-vec2(-1.5,1.)))*step(0.,position.x)*step(position.y,0.);transformed.z+=cu*cu*.5*uCine;');
+sheetM.onBeforeCompile=sh=>{sh.uniforms.uCine=U.cine;sh.uniforms.uCurl=U.curl;worldPos(sh);
+  sh.vertexShader='uniform float uCine,uCurl;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat cu=smoothstep(5.2,9.6,length(position.xy-vec2(-1.5,1.)))*step(0.,position.x)*step(position.y,0.);transformed.z+=cu*cu*.5*uCine*uCurl;');
   sh.fragmentShader='varying vec3 vWp;uniform float uCine;\n'+NOISE+"\n"+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=1.-.07*uCine*(fbm(vWp.xz*vec2(38.,7.))+fbm(vWp.xz*90.)-.9);')};
 const sheet=new T.Mesh(new T.PlaneGeometry(16,9,48,27),sheetM);sheet.rotation.x=-Math.PI/2;sheet.position.y=.02;sheet.receiveShadow=true;sheet.castShadow=true;scene.add(sheet);
 const base=new T.Mesh(new T.BoxGeometry(15.4,.06,8.6),new T.MeshStandardMaterial({color:col(NAVY),roughness:.8,transparent:true}));base.position.y=.06;base.receiveShadow=true;scene.add(base);
@@ -211,7 +211,8 @@ const pencil=new T.Group();{const lac=new T.MeshStandardMaterial({color:col('#12
 const UP=new T.Vector3(0,1,0),v3=(x,y,z)=>new T.Vector3(x,y,z);
 const REST={tip:v3(11.2,.3,4.4),dir:v3(-.18,0,-1).normalize()},DRAW=v3(.42,.78,.46).normalize(),OFF={tip:v3(15,0,-2.5),dir:DRAW};
 const s2w=(x,y,h=.03)=>v3(x-8,h,y-4.5);
-const RING=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2.08-1.9,w=1+.03*Math.sin(a*3);RING.push(v3(Math.cos(a)*7.75*w,.34,2.72+Math.sin(a)*1.75*w))}
+// hand-drawn loop around the three cards: a rounded-box shape that stays in the gap in front of the picture block
+const RING=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2.08-1.9,w=1+.015*Math.sin(a*3),sq=v=>Math.sign(v)*Math.pow(Math.abs(v),.62);RING.push(v3(sq(Math.cos(a))*7.6*w,.34,2.72+sq(Math.sin(a))*1.47*w))}
 function pencilPose(t){let a=OFF,b=OFF,k=0,dr=null;
   if(cur<=1&&p[5]<=0){const q=p[1];if(q<.07){a=OFF;b=OFF}else if(q<.33){const s=tipOf(STRIKE,seg(q,.07,.33));dr=s2w(s.x,s.y,.03+s.up*.5)}else{const s=tipOf(STRIKE,1);a={tip:s2w(s.x,s.y),dir:DRAW};b=REST;k=eio(seg(q,.33,.5))}}
   else if(p[11]>0&&p[11]<.42){const q=p[11];if(q<.06){a=REST;b={tip:RING[0],dir:DRAW};k=eio(q/.06)}else if(q<.3){const f=seg(q,.06,.3)*72,i=Math.min(71,Math.floor(f));dr=RING[i].clone().lerp(RING[i+1],f-i)}else{a={tip:RING[72],dir:DRAW};b=REST;k=eio(seg(q,.3,.42))}}
@@ -364,7 +365,7 @@ function update(dt,t){
   if(id==='boring'){C.px=sh.p[0];C.py=sh.p[1];C.pz=sh.p[2];C.lx=C.ly=C.lz=0}
   else{damp('px',px,st,dt);damp('py',py,st,dt);damp('pz',pz,st,dt);damp('lx',lx,st,dt);damp('ly',sh.l[1],st,dt);damp('lz',sh.l[2],st,dt)}
   damp('ap',sh.ap,1.2,dt);['el','az','sun','sky','dusk','scr'].forEach((k,i)=>damp(k,md[i],1.6,dt));
-  const cine=id==='boring'?0:ss(seg(p[1],.03,.2));U.cine.value=cine;U.time.value=t;
+  const cine=id==='boring'?0:ss(seg(p[1],.03,.2));U.cine.value=cine;U.curl.value=1-ss(seg(p[3],0,.12));U.time.value=t;
   const dr=cine*.35;cam.position.set(C.px+Math.sin(t*.21)*dr,C.py+Math.sin(t*.17+1)*dr*.6,C.pz+Math.cos(t*.19)*dr);cam.lookAt(C.lx,C.ly,C.lz);
   // light
   const el=C.el*Math.PI/180,az=C.az*Math.PI/180,low=1-clamp(C.el/45);sun.position.set(Math.sin(az)*Math.cos(el)*60,Math.sin(el)*60,-Math.cos(az)*Math.cos(el)*60*-1);
