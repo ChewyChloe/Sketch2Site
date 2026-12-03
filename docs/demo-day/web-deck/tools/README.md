@@ -13,3 +13,9 @@ npx gltf-transform copy girl-walk.glb sep/girl-rig.gltf   # 再把 .bin 以 base
 ```
 
 只保留 walk 動畫；其他手勢由 index.html 每一幀直接擺骨頭。
+
+# 三種輸出
+
+- `../index.html` + `../a/`：Claude 網頁版的原始檔（改這一份）。
+- `../site/`：獨立站，`build-site.py` 產生，由 Deploy web deck 流程上傳到 sketch2site-deck.pages.dev。
+- `../Sketch2Site-deck.html`：單一檔案離線版，`build-single.py` 從 `../site/` 打包，雙擊即可播放。
