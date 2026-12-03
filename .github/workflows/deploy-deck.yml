@@ -39,9 +39,9 @@ jobs:
           api="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/pages/projects"
           code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${CF_TOKEN}" "${api}/${PROJECT}")
           if [ "$code" = "200" ]; then echo "Project ${PROJECT} exists."; exit 0; fi
-          curl -fsS -X POST -H "Authorization: Bearer ${CF_TOKEN}" -H "Content-Type: application/json" \
-            -d "{\"name\":\"${PROJECT}\",\"production_branch\":\"main\"}" "${api}" > /dev/null
-          echo "Created project ${PROJECT}."
+          # Wrangler creates it (the bare API call was refused with HTTP 400 on the first run) and prints why if it cannot.
+          CLOUDFLARE_API_TOKEN="${CF_TOKEN}" CLOUDFLARE_ACCOUNT_ID="${CF_ACCOUNT}" \
+            npx --yes wrangler@4.20.0 pages project create "${PROJECT}" --production-branch=main
       - name: Upload the deck
         uses: cloudflare/wrangler-action@v3
         with:
