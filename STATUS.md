@@ -1647,3 +1647,10 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 存取依據：tenten.co robots.txt Allow /，Content-Signal ai-input=yes、ai-train=no（2026-12-04 查）。只當風格名稱與搜尋關鍵字的索引，不複製內文與圖片。
 - 測試：tsc PASS、單元 1008/1008 PASS。真實 AI 搜尋是否實際引用這個來源 NOT TESTED（需付費呼叫）。
 - 未做：把 61 種風格做成 App 內可選的風格清單（屬 TASKS「更多生成風格」，待使用者決定）。
+
+## 風格清單（2026-12-04，PARTIAL：使用者認為醜，待確認要改哪裡）
+- 做了什麼：描述網站面板新增「視覺風格」，打開是 61 種風格的清單（分類、搜尋、每種一張自繪 SVG 示意圖）。選了之後，沒有 AI 時第一個方向就是該風格的設計 tokens（配色、字體、圓角、陰影、質感）；有 AI 時把風格英文名與特徵寫進 brief.look。
+- 檔案：src/styleBook.ts（資料與 tokens）、src/styleArt.ts（示意圖）、src/StyleBook.tsx、src/styleBook.css；接線在 BriefPanel、CandidatePreview、GenerationReview、outline、spec、server/provider。
+- 測試：tsc PASS、單元 1014/1014 PASS、build PASS、tests/style-book.spec.ts 2/2 與 brief.spec.ts 2/2 PASS。完整 E2E（479 項）執行中，結果未出：NOT TESTED。真實 AI 是否照 brief.look 設計：NOT TESTED（需付費呼叫）。
+- 使用者回饋：「好醜」（2026-12-04），尚未確認是示意圖、面板，還是套用後的網站。未部署正式站。
+- 恢復方式：先問清楚醜的是哪一部分；示意圖在 styleArt.ts 逐一重畫，面板樣式在 styleBook.css。

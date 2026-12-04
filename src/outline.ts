@@ -1,3 +1,4 @@
+import { lookCue } from "./styleBook";
 import { retrieveDesignCases } from "./designRetrieval";
 import { designCases } from "./designCases";
 import type { KnownRef } from "./directionMotion";
@@ -118,7 +119,7 @@ export function outlineOf(canvas: CanvasSpec, plan: LayoutV2 = smartLayout(canva
     ...(mode !== "faithful" ? { fill: { mode, ...(mode === "create" ? { proposals: Object.fromEntries(Object.entries(proposalSlots()).filter(([id]) => !plan.sections.some((x) => x.role === id))) } : {}), // One string per blank: "ref type budget section", pictures "ref image WxH section".
     blanks: blanksOf(canvas).slice(0, 24).map((b) => [b.ref, b.type, b.type === "image" ? b.size.join("x") : b.budget, "s" + (sectionOf.get(b.id) ?? "?")].join(" ")) } } : {}),
     name: preview(canvas.metadata.name, 40),
-    ...(brief ? { brief: { ...Object.fromEntries(Object.entries(brief).filter(([k, v]) => v !== "" && k !== "mode")), style: referenceHints(brief.style, brief.referencePurposes), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
+    ...(brief ? { brief: { ...Object.fromEntries(Object.entries(brief).filter(([k, v]) => v !== "" && k !== "mode")), style: referenceHints(brief.style, brief.referencePurposes), look: lookCue(brief.look), moodLinks: brief.moodLinks?.map(({ note, likes }) => ({ note, likes })) } } : {}),
     ...(canvas.constraints.length ? { constraints: canvas.constraints } : {}),
     reflow: freedomOf(canvas) === "recompose",
     designEvidence: retrieveDesignCases({

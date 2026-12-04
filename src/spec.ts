@@ -97,6 +97,8 @@ export const CanvasSchema = z
           inspiration: InspirationHintsSchema.optional(),
           // Learned personal taste in plain words (preferences.ts), from this device only.
           taste: z.array(z.string().trim().max(40)).max(4).optional(),
+          // A named visual style picked from 風格清單 (styleBook.ts id); unknown ids are ignored.
+          look: z.string().regex(/^[a-z0-9-]{2,32}$/).optional(),
           // Answers asked before generating: references, what to avoid, lightness, the opening.
           ask: AskSchema.optional(),
           // How free the AI may be with missing material (smartFill.ts); absent means faithful.

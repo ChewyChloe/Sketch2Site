@@ -1,3 +1,4 @@
+import { styleById, styleDirection } from "./styleBook";
 import { describeMotion } from "./directionMotion";
 import { hasImplicitLayoutLock } from "./sectionLayout";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -40,7 +41,7 @@ export default function CandidatePreview({
   /** A site was built before: confirm before replacing it. */
   replacing?: boolean;
   /** The author's description, used to work out directions when the AI gave none. */
-  brief?: { mood?: string; ask?: Ask } | null;
+  brief?: { mood?: string; ask?: Ask; look?: string } | null;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [mobileState, setMobileState] = useState(false),
@@ -63,7 +64,11 @@ export default function CandidatePreview({
   const directions = useMemo(() => {
     // Keeping the author's layout: style variants only, whatever the AI suggested.
     const kept = candidate.page.layoutFreedom === "keep" || candidate.page.layoutFreedom === "exact";
-    const ds = kept ? keptDirections(candidate.page, candidate.directions) : candidate.directions ?? directionsFor(candidate.page, brief);
+    const made = kept ? keptDirections(candidate.page, candidate.directions) : candidate.directions ?? directionsFor(candidate.page, brief);
+    // A style picked from 風格清單 is the first direction when the AI gave none (the AI reads the
+    // style itself); the two that follow stay as alternatives.
+    const look = candidate.directions ? undefined : styleById(brief?.look);
+    const ds = look ? [styleDirection(look), ...made.slice(0, 2)] : made;
     // Learned taste (this device only) puts the most chosen geometry on the first direction;
     // the three stay different. Without any taste the AI's or the material's order stands.
     const learned = describeTaste().length > 0;

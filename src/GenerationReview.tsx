@@ -1,3 +1,4 @@
+import { styleById } from "./styleBook";
 import { createSiteCandidate } from "./siteGeneration";
 import { PlanMotionChoices } from "./PlanMotionChoices";
 import { materialize } from "./generation";
@@ -40,7 +41,7 @@ export function GenerationReview({ draft, aiReady, savedSite, onDraftChange, pen
     try { multiPage = createSiteCandidate(draft).page; } catch { /* Review incomplete drafts with the local outline. */ }
   }
   const style = [
-    brief?.mood, referenceHints(brief?.style, brief?.referencePurposes)?.direction,
+    styleById(brief?.look)?.name, brief?.mood, referenceHints(brief?.style, brief?.referencePurposes)?.direction,
     brief?.referencePurposes?.map(id => referencePurposeLabels[id]).join("、") || (brief?.style && "整體風格參考"),
     brief?.ask?.lightness?.map(id => lightnessLabels[id]).join("、"),
     draft.metadata.brand && "自訂品牌",
