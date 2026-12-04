@@ -20,6 +20,22 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
     ctx.fillStyle = getComputedStyle(root).backgroundColor || "#fff";
     if (ctx.fillStyle === "rgba(0, 0, 0, 0)") ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
+    // A part moved or resized by a transform is drawn at the size it shows at, and nothing is
+    // drawn outside a section that cuts off what leaves it.
+    const grown = new Map<Element, number>();
+    const grow = (e: Element | null): number => {
+      if (!e || e === root.parentElement) return 1;
+      const had = grown.get(e); if (had !== undefined) return had;
+      const m = getComputedStyle(e).transform.match(/^matrix\(([-\d.e]+),\s*([-\d.e]+)/);
+      const k = (m ? Math.hypot(Number(m[1]), Number(m[2])) || 1 : 1) * grow(e.parentElement);
+      grown.set(e, k); return k;
+    };
+    const cut = (e: Element) => {
+      const sec = e.closest(".page-section");
+      if (!sec || sec === e || !/clip|hidden/.test(getComputedStyle(sec).overflowY)) return false;
+      const [x, y, w, h] = at(sec.getBoundingClientRect());
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); return true;
+    };
     const all = [root, ...root.querySelectorAll<HTMLElement>("*")];
     // 1. Backgrounds and borders of boxes.
     for (const e of all) {
@@ -28,6 +44,7 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
       if (y > height || w < 1 || h < 1) continue;
       const r = Math.min((parseFloat(s.borderTopLeftRadius) || 0) * scale, h / 2, w / 2);
       const box = () => { ctx.beginPath(); if (r > 0.5) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+      const held = cut(e);
       if (s.backgroundColor && s.backgroundColor !== "rgba(0, 0, 0, 0)") { ctx.fillStyle = s.backgroundColor; box(); ctx.fill(); }
       const sides = ["Top", "Right", "Bottom", "Left"].map((k) => parseFloat(s.getPropertyValue(`border-${k.toLowerCase()}-width`)) > 0 && s.getPropertyValue(`border-${k.toLowerCase()}-style`) !== "none");
       if (sides.every(Boolean)) { ctx.strokeStyle = s.borderTopColor; ctx.lineWidth = Math.max(1, parseFloat(s.borderTopWidth) * scale); box(); ctx.stroke(); }
@@ -36,6 +53,7 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
         if (sides[0]) { ctx.fillStyle = s.borderTopColor; ctx.fillRect(x, y, w, bw("top")); }
         if (sides[2]) { ctx.fillStyle = s.borderBottomColor; ctx.fillRect(x, y + h - bw("bottom"), w, bw("bottom")); }
       }
+      if (held) ctx.restore();
     }
     // 2. Pictures, cropped the way the page crops them (cover by default). A lazy picture that
     //    has not scrolled into view yet is loaded here from the same address, so it is drawn
@@ -51,6 +69,7 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
       if (!visible(img)) continue;
       const [x, y, w, h] = at(img.getBoundingClientRect());
       if (y > height || w < 2 || h < 2) continue;
+      const held = cut(img);
       try {
         const pic = await loaded(img);
         if (!pic.naturalWidth) throw new Error("not loaded");
@@ -75,6 +94,7 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
         }
         ctx.restore();
       } catch { ctx.fillStyle = "#c8c8c8"; ctx.fillRect(x, y, w, h); }
+      if (held) ctx.restore();
     }
     // 3. Generated labels (::before) such as section numbers: text, quoted strings and the page's
     //    own counters (numbered by position among siblings of the same kind).
@@ -104,10 +124,12 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
     for (let t = walker.nextNode(); t; t = walker.nextNode()) {
       const el = t.parentElement;
       const text = t.textContent ?? "";
-      if (!el || !text.trim() || !visible(el)) continue;
-      const s = getComputedStyle(el);
+      // (Words kept for screen readers only take no room and are not drawn.)
+      if (!el || !text.trim() || !visible(el) || (el.offsetWidth <= 2 && el.offsetHeight <= 2)) continue;
+      const s = getComputedStyle(el), k = grow(el), apart = k !== 1 || (s.letterSpacing !== "normal" && s.letterSpacing !== "0px");
+      const held = cut(el);
       ctx.fillStyle = s.color; ctx.textBaseline = "top";
-      ctx.font = `${s.fontWeight} ${parseFloat(s.fontSize) * scale}px ${s.fontFamily}`;
+      ctx.font = `${s.fontWeight} ${parseFloat(s.fontSize) * scale * k}px ${s.fontFamily}`;
       // Draw each character at its own measured place (CJK lines wrap anywhere).
       let line = "", lx = 0, ly = -1;
       const flush = () => { if (line) ctx.fillText(line, lx, ly); line = ""; };
@@ -117,10 +139,13 @@ export async function pageSnapshot(root: HTMLElement, width = 720, maxHeight = 2
         if (!r) continue;
         const [x, y] = at(r);
         if (y > height) break;
+        // Resized or spaced-out words are drawn letter by letter at their own places.
+        if (apart) { ctx.fillText(text[i], x, y); continue; }
         if (Math.abs(y - ly) > 2) { flush(); lx = x; ly = y; }
         line += text[i];
       }
       flush();
+      if (held) ctx.restore();
     }
     return canvas.toDataURL("image/jpeg", 0.7);
   } catch {

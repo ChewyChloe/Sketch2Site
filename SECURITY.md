@@ -155,3 +155,6 @@ React匯出複製同一AdvancedMotion原始碼、Schema及CSS，不含Provider�
 - Unsplash：2026-11-30 起從產品移除（沒有入口、路由與設定）。先前已放入的照片仍只從 credits 讀取並驗證過的 images.unsplash.com 網址顯示，保留署名；CSP 因此仍保留 images.unsplash.com。
 - Openverse：設定 client id／secret 時用 client credentials token（快取到到期前 1 分鐘，被拒改匿名）；讀 `x-ratelimit-available-*`，用完就停到該時段結束；每 700 ms 最多一次。
 - 參考圖與靈感截圖存在獨立的 IndexedDB 資料庫（`sketch2site-study`，最多 40 張／24 MB，重新編碼 JPEG、讀取時核對 SHA-256），不占網站照片名額，不進網站或匯出。
+
+## 2026-12-04：AI 看自己排的畫面（/api/generation/restage）
+與 critic 相同的保護：同源、登入、CSRF、單次名額原子預留（不退還）、預算上限。輸入只收 JPEG（檢查檔頭）、每屏的數字、每屏有哪些元件與最多 40 字的文字、三欄簡短需求；嚴格 schema，多餘欄位拒絕。輸出只有一句說明與同樣屏數的數字（位置、寬高、傾斜、圓角、進場），屏數不同或含其他欄位整份不用；該屏沒有的元件種類會丟掉。AI 仍不輸出 HTML、CSS、連結或 id；文字、圖片、連結都不經過這條路改動。圖片不儲存、不記錄。

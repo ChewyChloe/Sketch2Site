@@ -444,11 +444,12 @@ describe('Cloudflare Pages runtime bindings', () => {
 });
 
 describe('web inspiration and AI critic on Sites (mock only)', () => {
+ const restage = vi.fn(async () => ({ answer: { seen: '標題太小，放大並靠左。', screens: [{ parts: [{ what: 'title', x: 30, y: 40, w: 40, h: 0, turn: 0, round: 0, from: { zoom: 1, x: 0, y: 0, tilt: 0 } }, { what: 'items', x: 50, y: 70, w: 60, h: 0, turn: 0, round: 0, from: { zoom: 1, x: 0, y: 0, tilt: 0 } }] }] }, inputTokens: 5000, outputTokens: 900, cachedInputTokens: 0, reasoningTokens: 100 }));
  const critique = vi.fn(mockProvider.critique!), search = vi.fn(mockProvider.searchInspiration!), analyse = vi.fn(mockProvider.analyseInspiration!);
  async function extra() {
   const s = await setup();
   critique.mockClear(); search.mockClear(); analyse.mockClear();
-  const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), critique, searchInspiration: search, analyseInspiration: analyse }));
+  const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), critique, reviewStage: restage, searchInspiration: search, analyseInspiration: analyse }));
   const call = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
    const token = (await (await s.status()).json()).csrfToken;
    return api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token ?? '0'.repeat(64), ...headers }, body: JSON.stringify(body) }), s.env);
@@ -456,6 +457,26 @@ describe('web inspiration and AI critic on Sites (mock only)', () => {
   return { ...s, api, call };
  }
  const jpeg = 'data:image/jpeg;base64,' + readFileSync('public/assets/samples/course-slide.jpg').toString('base64');
+ it('a look at its own screens claims one paid slot and answers numbers for the same screens only', async () => {
+  const s = await extra();
+  const part = { what: 'title', x: 50, y: 50, w: 30, h: 0, turn: 0, round: 0, from: { zoom: 1, x: 0, y: 0, tilt: 0 } };
+  const ask = { image: jpeg, screens: [{ parts: [part] }], has: [[{ what: 'title', n: 1, words: '開場' }]], brief: { purpose: '招募', audience: '新生', mood: '活潑' }, round: 1 };
+  expect((await s.call('/api/generation/restage', { requestId: crypto.randomUUID(), ...ask }, { 'x-sketch-csrf': '0'.repeat(64) })).status).toBe(403);
+  expect((await s.call('/api/generation/restage', { requestId: crypto.randomUUID(), ...ask, image: 'data:image/jpeg;base64,' + Buffer.from('\x89PNG fake picture bytes').toString('base64') })).status).toBe(400);
+  expect((await s.call('/api/generation/restage', { requestId: crypto.randomUUID(), ...ask, has: [] })).status).toBe(400);
+  expect(restage).not.toHaveBeenCalled();
+  const requestId = crypto.randomUUID();
+  const r = await s.call('/api/generation/restage', { requestId, ...ask });
+  expect(r.status).toBe(200);
+  const data = await r.json() as { seen: string; screens: { parts: { what: string; x: number }[] }[]; usage: { estimatedCostUsd: number } };
+  // The screen has no cards: the part of that kind is dropped, the title's new place is kept.
+  expect(data.screens).toHaveLength(1);
+  expect(data.screens[0].parts.map((p) => [p.what, p.x])).toEqual([['title', 30]]);
+  expect(data.usage.estimatedCostUsd).toBeGreaterThan(0);
+  expect(await s.database.prepare('SELECT outcome, canvas_hash FROM sketch_ai_single_test WHERE request_id = ?').bind(requestId).first()).toEqual({ outcome: 'PASS', canvas_hash: 'step:restage' });
+  expect((await s.call('/api/generation/restage', { requestId: crypto.randomUUID(), ...ask })).status).toBe(403);
+  expect(restage).toHaveBeenCalledTimes(1);
+ });
  it('the critic claims one paid slot, answers fixed choices as patches, and refuses replays and missing CSRF', async () => {
   const s = await extra();
   const page = (await import('../src/siteGeneration')).createSiteCandidate(s.canvas).page;

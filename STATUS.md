@@ -1736,3 +1736,12 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 ### 2026-12-04 更正：生成前自動上網查設計 — DONE（既有功能）
 - 檢查後確認：App 的生成流程從 12-01 起就會在「有填用途、還沒有靈感板」時自動搜尋、截圖、分析參考網站，再把重點交給 AI（`src/App.tsx`、`src/autoInspiration.ts`）。先前回報「不是自動的」有誤。
 - 但付費驗收腳本 `scripts/acceptance/r4-sol.ts` 不跑這一步，所以第 29–34 筆真實呼叫的 AI 都沒有拿到上網查到的參考。要驗證「需求＋上網查＋AI 巧思」的完整流程，需從 App 實際生成或補上腳本。
+
+### 2026-12-04 給 AI 紀律、AI 看自己畫面改兩次、驗證含上網查
+- 設計紀律 — DONE：AI 仍自己排每一屏；它給的數字會對齊 12 欄格線與 6% 邊界、標題只用 5 級字級、一屏最多一個傾斜（只限標題或圖片）、圖片圓角全站一致、字不互疊（會往下排）、字落在圖上時加素色底、最後一屏上方留給結語。同一套規則也寫進給 AI 的說明（`src/ixStaging.ts` `tidyScreens`、`src/Interact.tsx`、`server/provider.ts`）。
+- AI 看自己畫面改兩次 — PARTIAL：生成後把互動版畫成一張靜態圖（每一屏到位、由上到下疊起）交回 AI，AI 只能回同樣屏數的數字（`src/stageReview.ts`、`src/stageLook.tsx`、`server/stageReviewProvider.ts`、`/api/generation/restage`，本機與 Pages worker 皆有，走同一套 CSRF、預算與單次名額）。已接進 `src/App.tsx` 生成流程。真實 AI 只驗了第 1 次（腳本路徑）；App 內實際按「生成」走完兩次 NOT TESTED。
+- 驗證含上網查 — PARTIAL：新腳本 `scripts/acceptance/r5-full.ts` 依序跑 搜尋 → 截圖 → 分析 → 生成 → 看兩次，每筆付費寫入同一本帳，超過 `PAID_CALLS` 授權次數即停。完整一輪（約 5 次付費）尚未跑，等擁有者授權。
+- 真實呼叫第 36 筆（`35b-club-full-look1`，US$0.0182，3,394 入／967 出，13 秒）：AI 看了第 35 筆的畫面，指出「報名頁左側空一大片、作品標題壓圖、問答被擠成窄欄」並改數字。重畫後：共同邊線、標題大小對比、三條寬列問答；仍非驚豔，鏡頭傾斜與隨行圖片偶爾擋到角落。帳本 36 筆，US$1.6109，剩 3.1591。
+- 截圖繪製修正：`src/pageSnapshot.ts` 現在照放大後的字級畫字、遵守區塊裁切、不畫只給讀屏的字（AI 批評用的同一張圖也受益）。
+- 測試：tsc PASS；vitest 1025/1025 PASS；build PASS；check:secrets PASS；playwright（world-interact-export、style-book、visual-critic）7/7 PASS。手機版互動排版本輪 NOT TESTED。
+- 恢復方式：`RESUME=<run> PAID_CALLS=<n> SKETCH_AI_MODEL=gpt-6.2-sol NODE_USE_ENV_PROXY=1 CHROMIUM_PATH=/opt/pw-browsers/chromium npx tsx scripts/acceptance/r5-full.ts club`（需先開本機 5199）。

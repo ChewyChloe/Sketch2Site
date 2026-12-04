@@ -123,17 +123,19 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
     };
     // Reads where the page put each part, then works out the move to where the direction wants it.
     const place = (rr: DOMRect, vh: number) => {
-      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; delete e.dataset.ixPlate; }
+      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; delete e.dataset.ixPlate; delete e.dataset.ixRow; }
       root.setAttribute("data-ix-measuring", "");
       const small = rr.width < 720, H = Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top));
       const next: Placed[] = [], open: { pic?: React.CSSProperties; pick?: React.CSSProperties } = {};
-      [hero, ...acts].forEach((s, n) => {
+      // Every part is given its size first and measured after, so one part's new size cannot spoil another's measured place.
+      for (const sizing of [true, false]) [hero, ...acts].forEach((s, n) => {
         // The screen is the section itself (a side menu takes its own room).
         const sr = s.getBoundingClientRect(), fits = !small, h = n === 0 ? H : vh, W = sr.width, x0 = sr.left - rr.left;
         const all = laid[n]?.parts ?? [];
         // Where each part of this screen ends up, to keep words off one another and to see which sit on a picture.
         const wordsAt: { p: Placed; x: number; y: number; hw: number; hh: number }[] = [], pics: { l: number; t: number; r: number; b: number }[] = [];
         all.forEach((part, i) => {
+          if (sizing && (part.what === "choice" || (n === 0 && part.what === "picture"))) return;
           if (n === 0 && part.what === "picture") { if (!small) { pics.push({ l: ((part.x - part.w / 2) / 100) * W, r: ((part.x + part.w / 2) / 100) * W, t: ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, b: ((part.y + (part.h || part.w * 0.75 * W / H) / 2) / 100) * H }); open.pic = { left: x0 + ((part.x - part.w / 2) / 100) * W, top: sr.top - rr.top + ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, width: (part.w / 100) * W, height: ((part.h || part.w * 0.75 * W / H) / 100) * H, borderRadius: `${part.round}%`, rotate: `${part.turn}deg` }; } return; }
           if (part.what === "choice") { if (n === 0 && !small) open.pick = { left: x0 + (Math.min(92, Math.max(8, part.x)) / 100) * W, top: sr.top - rr.top + (Math.min(94, Math.max(6, part.y)) / 100) * H, rotate: `${part.turn}deg` }; return; }
           const sel = groups[part.what]; if (!sel) return;
@@ -145,11 +147,15 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           if (same.length > 1) els = nth === same.length - 1 ? els.slice(nth) : els.slice(nth, nth + 1);
           if (!els.length) return;
           // Running text is set to the width the direction gave and wraps there; a title is sized by its own words.
+          // A card given a place of its own is set to that width too (a wide row, a narrow note); cards placed together keep their own.
+          const row = fits && part.what === "items" && same.length > 1 && els.length === 1;
+          if (row) { const e = els[0]; e.style.setProperty("width", `${((part.w / 100) * W).toFixed(0)}px`, "important"); e.style.setProperty("max-width", "none", "important"); e.style.setProperty("flex", "none", "important"); e.dataset.ixRow = ""; }
           if (fits && part.what === "text") for (const e of els) { e.style.width = `${((part.w / 100) * W).toFixed(0)}px`; e.style.maxWidth = "none"; }
           // A title is one line, as wide as the direction said. A picture given a height is cut to that frame.
           if (fits && part.what === "title") for (const e of els) e.style.whiteSpace = "nowrap";
           const framed = fits && part.what === "picture" && part.h > 0 && els.length === 1 && els[0].classList.contains("page-image");
           if (framed) { const e = els[0], set = (k: string, v: string) => e.style.setProperty(k, v, "important"); set("width", `${((part.w / 100) * W).toFixed(0)}px`); set("max-width", "none"); set("height", `${((part.h / 100) * h).toFixed(0)}px`); set("aspect-ratio", "auto"); set("flex", "none"); e.style.borderRadius = `${part.round}%`; }
+          if (sizing) return;
           const rects = els.map((e) => { if (part.what !== "title") return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return q.width ? q : e.getBoundingClientRect(); });
           const boxes = els.map((e) => e.getBoundingClientRect());
           const l = Math.min(...rects.map((r) => r.left)), t = Math.min(...rects.map((r) => r.top)), r = Math.max(...rects.map((q) => q.right)), b = Math.max(...rects.map((q) => q.bottom));
@@ -158,7 +164,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           let dx = 0, dy = 0, sc = 1, turn = 0;
           if (fits) {
             // Its width is the direction's; it never grows past the screen, and stays inside it.
-            sc = part.what === "text" || framed ? 1 : Math.min(part.what === "action" ? 1.7 : 4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
+            sc = part.what === "text" || framed || row ? 1 : Math.min(part.what === "action" ? 1.7 : part.what === "items" ? 1.5 : 4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
             // A title takes one of a few sizes, the same steps on every screen.
             if (part.what === "title") { const size = parseFloat(getComputedStyle(els[0]).fontSize) || 32; let px = titleStep(size * sc, W); while (px > W * 0.021 && (uw * px) / size > W * (1 - IX_MARGIN / 50)) px = titleStep(px - 1, W); sc = px / size; }
             const hw = (uw * sc) / 2, hh = (uh * sc) / 2, left = ((part.x - part.w / 2) / 100) * W, right = ((part.x + part.w / 2) / 100) * W, edge = (IX_MARGIN / 100) * W;
@@ -180,8 +186,8 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
         const gap = h * 0.025; wordsAt.sort((a, b) => a.y - a.hh - (b.y - b.hh));
         wordsAt.forEach((b, j) => { for (const a of wordsAt.slice(0, j)) if (Math.abs(a.x - b.x) < a.hw + b.hw + 8 && b.y - b.hh < a.y + a.hh + gap && b.y + b.hh > a.y - a.hh) { const to = a.y + a.hh + gap + b.hh; b.p.dy += to - b.y; b.y = to; } });
         // If that pushed the last of them off the screen, all of them move up together.
-        const mine = wordsAt.filter((b) => b.p.els.length), over = Math.max(0, ...mine.map((b) => b.y + b.hh + 8 - h)), room = Math.min(...mine.map((b) => b.y - b.hh - 8), over);
-        if (over > 0 && room > 0 && !(n > 1 && n === acts.length)) for (const b of mine) { b.p.dy -= room; b.y -= room; }
+        const mine = wordsAt.filter((b) => b.p.els.length), over = Math.max(0, ...mine.map((b) => b.y + b.hh + 8 - h)), floor = n > 1 && n === acts.length ? h * 0.18 : 8, room = Math.min(...mine.map((b) => b.y - b.hh - floor), over);
+        if (over > 0 && room > 0) for (const b of mine) { b.p.dy -= room; b.y -= room; }
         // Words that land on a picture get a plain plate behind them, so they read.
         for (const b of wordsAt) { const hit = pics.some((q) => Math.max(0, Math.min(q.r, b.x + b.hw) - Math.max(q.l, b.x - b.hw)) * Math.max(0, Math.min(q.b, b.y + b.hh) - Math.max(q.t, b.y - b.hh)) > b.hw * b.hh * 1.2); if (hit && b.p.part.what !== "action") for (const e of b.p.els) e.dataset.ixPlate = ""; }
       });
@@ -247,7 +253,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
       root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); root.removeAttribute("data-ix-free"); root.removeAttribute("data-ix-measuring"); delete hero.dataset.ixStage; delete hero.dataset.ixFirst;
-      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; delete e.dataset.ixPlate; } hero.style.removeProperty("--ix-out");
+      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; delete e.dataset.ixPlate; delete e.dataset.ixRow; } hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
       acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });

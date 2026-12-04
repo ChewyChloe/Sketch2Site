@@ -9,6 +9,7 @@ import {
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { handleAuth, type AuthConfig } from "./auth";
 import { z } from "zod";
+import { StageReviewRequestSchema, reviewedScreens } from "../src/stageReview";
 import { CanvasSchema } from "../src/spec";
 import { CopyRequestSchema, cleanOptions, type CopyRequest } from "../src/copySuggest.ts";
 import { finishRewrite, prepareRewrite, type RewriteJob } from "./rewriteCore";
@@ -167,7 +168,7 @@ export function createGenerationServer(options: Options = {}) {
         snapshot: true,
       });
     }
-    const extra = [...imageRoutePaths, "/api/generation/assets/image", "/api/generation/inspiration/discover", "/api/generation/critic", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
+    const extra = [...imageRoutePaths, "/api/generation/assets/image", "/api/generation/inspiration/discover", "/api/generation/critic", "/api/generation/restage", "/api/generation/inspiration/search", "/api/generation/inspiration/capture", "/api/generation/inspiration/analyse", "/api/generation/assets/search", "/api/generation/assets/fetch", "/api/generation/region"];
     if ((req.url !== "/api/generation" && req.url !== "/api/generation/check" && req.url !== "/api/generation/copy" && req.url !== "/api/generation/rewrite" && req.url !== "/api/generation/reference" && !extra.includes(req.url ?? "")) || req.method !== "POST")
       return json(res, 404, { code: "UNAVAILABLE" });
     const id = req.headers.cookie?.match(
@@ -264,6 +265,15 @@ export function createGenerationServer(options: Options = {}) {
         const answer = CriticAnswerSchema.safeParse(r.answer);
         return answer.success ? { overall: answer.data.overall, critic: criticResultFrom(page, answer.data) } : null;
       });
+    }
+    // The direction looks at its own screens and revises their numbers (two looks per generation).
+    if (req.url === "/api/generation/restage") {
+      let input: z.infer<typeof StageReviewRequestSchema>;
+      try { input = StageReviewRequestSchema.parse(JSON.parse(body)); if (!isJpeg(input.image) || input.has.length !== input.screens.length) throw new Error("bad input"); } catch { return failure(res, 400, "INVALID_INPUT"); }
+      const provider = options.provider;
+      if (!provider?.reviewStage) return failure(res, 503, "NOT_CONFIGURED");
+      const { requestId, ...ask } = input;
+      return paid("restage", requestId, rate(12000, 6000), (signal) => provider.reviewStage!(ask, signal), (r) => reviewedScreens(input, r.answer));
     }
     // 圈選生成: plans for circled areas (one paid call for one area or several saved ones).
     if (req.url === "/api/generation/region") {
