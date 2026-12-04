@@ -18,6 +18,7 @@ import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WebInspiration } from "./WebInspiration";
+import { StylePickRow } from "./StyleBook";
 import { FillModeChooser, LayoutModeChooser } from "./FillModeChooser";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
 import { requestReferenceStyle } from "./referenceRequest";
@@ -296,6 +297,7 @@ export function BriefPanel({
       ) : (
         <button type="button" className="brief-more" onClick={() => setMoreOpen(true)}>想寫更多？展開詳細說明</button>
       )}
+      <StylePickRow value={brief.look} onChange={(id) => setBrief((b) => { const { look: _l, ...rest } = b; return id ? { ...rest, look: id } : rest; })} />
       <button type="button" className="brief-extras-toggle" aria-expanded={extrasOpen} aria-controls="brief-extras" aria-label="更多選項" onClick={() => setExtrasOpen((v) => !v)}>
         <span>更多選項</span><small>先問清楚、參考圖片、靈感板、上網找靈感{extrasCount ? `・已設定 ${extrasCount} 項` : ""}</small>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
