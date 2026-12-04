@@ -10,7 +10,10 @@ import { useEffect, useRef, useState } from "react";
 // answers the choice made at the start. Pictures sit on a rail to drag and the cursor names what
 // can be done. The page's own content stays where it is; this only adds layers and marks, and
 // does nothing when the visitor prefers less motion.
-import { carryAt, shotPose, stagingFor, type IxDirected, type IxStaging } from "./ixStaging";
+import { carryAt, shotPose, stagingFor, type IxDirected, type IxPart, type IxStaging } from "./ixStaging";
+/** One of a screen's parts, placed by the direction: its elements move as one piece from where the page put them. */
+type Placed = { els: HTMLElement[]; scene: number; i: number; part: IxPart; dx: number; dy: number; s: number; turn: number };
+const groups: Record<string, string> = { title: ".page-heading", text: ".page-paragraph", items: ".page-card", picture: ".page-image", action: ":is(.page-button, .page-form)" };
 type Option = { label: string; line: string; close?: string };
 type Shot = { src: string; colour: string };
 
@@ -32,7 +35,10 @@ function colourOf(img: HTMLImageElement): string {
 }
 const ready = (img: HTMLImageElement) => { img.loading = "eager"; return img.complete ? Promise.resolve() : new Promise<void>((r) => { const done = () => r(); img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); }); };
 
-export function Interact({ verb, options, shots: cams, carry, ...given }: { verb: string; options: Option[] } & IxStaging & IxDirected) {
+export function Interact({ verb, options, shots: cams, carry, screens, ...given }: { verb: string; options: Option[] } & IxStaging & IxDirected) {
+  // Screens the direction composed itself replace every named layout.
+  const free = !!screens?.length;
+  const [frame0, setFrame0] = useState<{ pic?: React.CSSProperties; pick?: React.CSSProperties }>({});
   const stage = stagingFor(verb + options.map((o) => o.label).join(""), given);
   const layer = useRef<HTMLDivElement>(null);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -53,6 +59,7 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
     if (!hero) return;
     const acts = sections.filter((s) => s !== hero && !s.classList.contains("role-footer"));
     const parts: HTMLElement[] = [];
+    let placed: Placed[] = [], born = 0;
     let scroller: HTMLElement | null = root.parentElement;
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     const viewH = () => (scroller ? scroller.clientHeight : window.innerHeight);
@@ -76,12 +83,24 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
         // It never rests half off the screen.
         const hx = c.size / 2, hy = (c.size * root.clientWidth) / Math.max(1, vh) / 2; c.x = Math.min(100 - hx, Math.max(hx, c.x)); c.y = Math.min(100 - hy, Math.max(hy, c.y));
         thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
+      // Each part the direction placed: from where it comes in, to where the direction put it.
+      if (placed.length) {
+        const W = root.clientWidth, load = Math.min(1, (performance.now() - born) / 1100);
+        for (const p of placed) {
+          const raw = p.scene < 0 ? load * 1.4 - p.i * 0.12 : ((ins[p.scene] ?? 1) - 0.3 - p.i * 0.07) / 0.45, k0 = Math.min(1, Math.max(0, raw)), k = k0 * k0 * (3 - 2 * k0), f = p.part.from, far = small ? 0.3 : 1;
+          const t = `translate(${(p.dx + (f.x * far * W / 100) * (1 - k)).toFixed(1)}px, ${(p.dy + (f.y * vh / 100) * (1 - k)).toFixed(1)}px) rotate(${(p.turn + f.tilt * (1 - k)).toFixed(2)}deg) scale(${(p.s * (f.zoom + (1 - f.zoom) * k)).toFixed(3)})`;
+          for (const e of p.els) { e.style.transform = t; e.style.opacity = k.toFixed(3); }
+        }
+        if (load < 1) onScroll();
+      }
       const now = ins.reduce((a, v, i) => (v > 0.5 ? i : a), -1);
       if (now !== seen) { seen = now; setAt(now); }
     }); };
     const measure = () => {
       const rr = root.getBoundingClientRect(), vh = viewH();
       root.toggleAttribute("data-ix-narrow", rr.width < 720);
+      // A phone keeps the plain opening (the picture behind the words); wider screens get the direction's own.
+      if (free && root.dataset.interact) { const wide = rr.width >= 720; if (wide) { hero.dataset.ixFirst = ""; delete hero.dataset.ixStage; } else { hero.dataset.ixStage = ""; delete hero.dataset.ixFirst; } }
       // One screen, less whatever sits above the opening (the navigation bar).
       root.style.setProperty("--ix-vh", Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top)) + "px");
       root.style.setProperty("--ix-full", vh + "px");
@@ -93,9 +112,49 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
       tops = acts.map((s) => { const t = top; top += s.offsetHeight; return t; });
       // A screen holds still under the next one only if all of it fits the window.
       // The last one is never held: nothing arrives over it, and its closing line scrolls with it.
-      acts.forEach((s, i) => s.toggleAttribute("data-ix-pin", i < acts.length - 1 && s.offsetHeight <= vh + 2));
+      // (Screens the direction composed are each exactly one window, so all of them hold.)
+      acts.forEach((s, i) => s.toggleAttribute("data-ix-pin", i < acts.length - 1 && ((free && rr.width >= 720) || s.offsetHeight <= vh + 2)));
       setScenes({ count: acts.length, last: acts.length ? tops[tops.length - 1] : null });
+      if (free) place(rr, vh);
       onScroll();
+    };
+    // Reads where the page put each part, then works out the move to where the direction wants it.
+    const place = (rr: DOMRect, vh: number) => {
+      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; }
+      root.setAttribute("data-ix-measuring", "");
+      const small = rr.width < 720, H = Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top));
+      const next: Placed[] = [], open: { pic?: React.CSSProperties; pick?: React.CSSProperties } = {};
+      [hero, ...acts].forEach((s, n) => {
+        // The screen is the section itself (a side menu takes its own room).
+        const sr = s.getBoundingClientRect(), fits = !small, h = n === 0 ? H : vh, W = sr.width, x0 = sr.left - rr.left;
+        (screens?.[n]?.parts ?? []).forEach((part, i) => {
+          if (n === 0 && part.what === "picture") { if (!small) open.pic = { left: x0 + ((part.x - part.w / 2) / 100) * W, top: sr.top - rr.top + ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, width: (part.w / 100) * W, height: ((part.h || part.w * 0.75 * W / H) / 100) * H, borderRadius: `${part.round}%`, rotate: `${part.turn}deg` }; return; }
+          if (part.what === "choice") { if (n === 0 && !small) open.pick = { left: x0 + (Math.min(92, Math.max(8, part.x)) / 100) * W, top: sr.top - rr.top + (Math.min(94, Math.max(6, part.y)) / 100) * H, rotate: `${part.turn}deg` }; return; }
+          const sel = groups[part.what]; if (!sel) return;
+          let els = [...s.querySelectorAll<HTMLElement>(sel)].filter((e) => !e.parentElement?.closest(".page-card") && e.offsetWidth > 0);
+          // A row of pictures to drag moves as the row it is.
+          if (part.what === "picture" && s.hasAttribute("data-ix-rail")) { const rail = s.querySelector<HTMLElement>(":is(.page-grid, .page-gallery)"); if (rail) els = [rail]; }
+          if (!els.length || next.some((p) => p.scene === n - 1 && p.els.some((e) => els.includes(e)))) return;
+          // Running text is set to the width the direction gave and wraps there; a title is sized by its own words.
+          if (fits && part.what === "text") for (const e of els) { e.style.width = `${((part.w / 100) * W).toFixed(0)}px`; e.style.maxWidth = "none"; }
+          const rects = els.map((e) => { if (part.what !== "title") return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return q.width ? q : e.getBoundingClientRect(); });
+          const boxes = els.map((e) => e.getBoundingClientRect());
+          const l = Math.min(...rects.map((r) => r.left)), t = Math.min(...rects.map((r) => r.top)), r = Math.max(...rects.map((q) => q.right)), b = Math.max(...rects.map((q) => q.bottom));
+          const uw = Math.max(1, r - l), uh = Math.max(1, b - t), cx = (l + r) / 2, cy = (t + b) / 2;
+          els.forEach((e, j) => { e.style.transformOrigin = `${(cx - boxes[j].left).toFixed(1)}px ${(cy - boxes[j].top).toFixed(1)}px`; e.dataset.ixFreePart = ""; });
+          let dx = 0, dy = 0, sc = 1, turn = 0;
+          if (fits) {
+            // Its width is the direction's; it never grows past the screen, and stays inside it.
+            sc = part.what === "text" ? 1 : Math.min(4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
+            const hw = (uw * sc) / 2, hh = (uh * sc) / 2;
+            const tx = Math.min(W - hw - 8, Math.max(hw + 8, (part.x / 100) * W)), ty = Math.min(h - hh - 8, Math.max(hh + 8, (part.y / 100) * h));
+            dx = sr.left + tx - cx; dy = sr.top + ty - cy; turn = part.turn;
+          }
+          next.push({ els, scene: n - 1, i, part, dx, dy, s: sc, turn });
+        });
+      });
+      root.removeAttribute("data-ix-measuring");
+      placed = next; setFrame0(open);
     };
     void (async () => {
       const imgs = [...root.querySelectorAll<HTMLImageElement>(".page-image img")];
@@ -106,17 +165,17 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
       if (!list.length) return;
       setShots(list);
       root.dataset.interact = "on";
-      root.dataset.ixOpen = stage.open; root.dataset.ixCut = stage.cut; root.dataset.ixBuild = stage.build;
-      root.toggleAttribute("data-ix-rows", stage.build === "rise" || stage.build === "slide");
+      if (free) { root.setAttribute("data-ix-free", ""); born = performance.now(); }
+      else { root.dataset.ixOpen = stage.open; root.dataset.ixCut = stage.cut; root.dataset.ixBuild = stage.build; root.toggleAttribute("data-ix-rows", stage.build === "rise" || stage.build === "slide"); }
       // Light marks on a dark page, dark marks on a light one.
       const rgb = getComputedStyle(root).backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
       root.toggleAttribute("data-ix-dark", 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 110);
-      hero.dataset.ixStage = "";
+      if (free) hero.dataset.ixFirst = ""; else hero.dataset.ixStage = "";
       sections.forEach((s) => { if (s.classList.contains("role-gallery")) s.dataset.ixRail = ""; });
       acts.forEach((s, n) => {
         s.dataset.ixScene = String(n + 1); s.style.zIndex = String(n + 1); s.toggleAttribute("data-ix-cam", !!cams?.[n]);
         // Its parts, in reading order, each a step later than the one before.
-        const own = [...s.querySelectorAll<HTMLElement>(":is(.page-heading, .page-paragraph, .page-card, .page-image, .page-button, .page-form)")].filter((p) => !p.parentElement?.closest(".page-card"));
+        const own = free ? [] : [...s.querySelectorAll<HTMLElement>(":is(.page-heading, .page-paragraph, .page-card, .page-image, .page-button, .page-form)")].filter((p) => !p.parentElement?.closest(".page-card"));
         own.forEach((p, i) => { p.dataset.ixPart = i % 2 ? "b" : "a"; p.style.setProperty("--ix-i", String(Math.min(i, 7))); parts.push(p); });
       });
       measure();
@@ -144,13 +203,14 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
       root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
-      root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); delete hero.dataset.ixStage; hero.style.removeProperty("--ix-out");
+      root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); root.removeAttribute("data-ix-free"); root.removeAttribute("data-ix-measuring"); delete hero.dataset.ixStage; delete hero.dataset.ixFirst;
+      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; delete e.dataset.ixFreePart; } hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
       acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });
       for (const v of ["--ix-vh", "--ix-full", "--ix-x", "--ix-y", "--ix-cx", "--ix-cy", "--ix-scroll", "--d-accent"]) root.style.removeProperty(v);
     };
-  }, [stage.open, stage.cut, stage.build, cams, carry]);
+  }, [stage.open, stage.cut, stage.build, cams, carry, screens, free]);
 
   // The choice colours the whole site with its picture's own colour.
   const shot = shots.length ? shots[pick % shots.length] : undefined;
@@ -171,13 +231,13 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
     <div ref={layer} className="ix-layer">
       {on && (
         <>
-          <div className="ix-stage" style={{ top: box.top, height: box.height }} aria-hidden="true">
+          <div className={"ix-stage" + (free && frame0.pic ? " is-free" : "")} style={free && frame0.pic ? frame0.pic : { top: box.top, height: box.height }} aria-hidden="true">
             {options.map((_, i) => (
               <img key={i} src={shots[i % shots.length].src} alt="" className={"ix-shot" + (i === pick ? " is-on" : "")} style={i === pick ? { clipPath: `circle(150% at ${from.x}% ${from.y}%)`, ["--ix-from" as string]: `${from.x}% ${from.y}%` } : { clipPath: `circle(0% at ${from.x}% ${from.y}%)` }} />
             ))}
             <div className="ix-shade" />
           </div>
-          <div className="ix-pick" style={{ top: box.top + box.height }}>
+          <div className={"ix-pick" + (free && frame0.pick ? " is-free" : "")} style={free && frame0.pick ? frame0.pick : { top: box.top + box.height }}>
             <p className="ix-line" key={pick}>{chosen.line}</p>
             <div className="ix-chips" role="group" aria-label={verb}>
               <span className="ix-verb">{verb}</span>
@@ -190,11 +250,11 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
           </div>
           {/* Kept in view past the opening: the mark that keeps the place, and the choice, changeable anywhere. */}
           {scenes.count > 0 && (
-            <div className="ix-hud" data-mark={stage.mark} data-shown={at >= 0 ? "" : undefined}>
-              {stage.mark === "beads" && <div className="ix-beads" aria-hidden="true">{Array.from({ length: scenes.count }, (_, i) => <i key={i} className={i === at ? "is-on" : i < at ? "is-done" : ""} />)}</div>}
-              {stage.mark === "count" && <div className="ix-count" aria-hidden="true"><b key={at}>{two(Math.max(0, at) + 1)}</b><span>／{two(scenes.count)}</span></div>}
-              {stage.mark === "rule" && <div className="ix-rule" aria-hidden="true"><i /></div>}
-              {stage.mark === "ribbon" && <div className="ix-band" aria-hidden="true"><i /></div>}
+            <div className="ix-hud" data-mark={free ? "none" : stage.mark} data-shown={at >= 0 ? "" : undefined}>
+              {!free && stage.mark === "beads" && <div className="ix-beads" aria-hidden="true">{Array.from({ length: scenes.count }, (_, i) => <i key={i} className={i === at ? "is-on" : i < at ? "is-done" : ""} />)}</div>}
+              {!free && stage.mark === "count" && <div className="ix-count" aria-hidden="true"><b key={at}>{two(Math.max(0, at) + 1)}</b><span>／{two(scenes.count)}</span></div>}
+              {!free && stage.mark === "rule" && <div className="ix-rule" aria-hidden="true"><i /></div>}
+              {!free && stage.mark === "ribbon" && <div className="ix-band" aria-hidden="true"><i /></div>}
               <button type="button" className="ix-badge" data-ix-say="換一個" aria-label={`${verb}：${chosen.label}，點一下換一個`} onClick={(e) => choose((pick + 1) % options.length, e)}>
                 <i style={{ backgroundImage: `url(${shot?.src})` }} /><small>{verb}</small><b key={pick}>{chosen.label}</b>
               </button>

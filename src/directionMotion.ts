@@ -3,7 +3,7 @@ import { combinationReason, createMotion, targetReason, type MotionInstance } fr
 import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
 import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
 import { stageSceneLabels, stageScenes, stageSceneSection } from "./stageScenes";
-import { ixBuilds, ixCuts, ixMarks, ixOpens, IxCarrySchema, IxShotSchema } from "./ixStaging";
+import { ixBuilds, ixCuts, ixMarks, ixOpens, IxCarrySchema, IxScreenSchema, IxShotSchema } from "./ixStaging";
 import { WorldFillSchema, WorldPropSchema, worldLightLabels, worldLights, worldShelfLabels, worldShelves, worldWallLabels, worldWalls } from "./worlds";
 
 // Motion and interaction per design direction (2026-12-01). Each direction decides how its site
@@ -72,7 +72,7 @@ export const DirectionMotionAnswerSchema = z
         // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
     world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema, props: z.array(WorldPropSchema).max(12), why: text(30) }).strict().nullable().default(null),
     // The interactive kind's idea: the site's own action as something the visitor does (Interact.tsx).
-    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24) }).strict()).min(2).max(4), open: z.enum(ixOpens), mark: z.enum(ixMarks), cut: z.enum(ixCuts), build: z.enum(ixBuilds), shots: z.array(IxShotSchema).max(6), carry: IxCarrySchema.nullable(), why: text(30) }).strict().nullable().default(null),
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24) }).strict()).min(2).max(4), screens: z.array(IxScreenSchema).min(1).max(8), shots: z.array(IxShotSchema).max(6), carry: IxCarrySchema.nullable(), why: text(30) }).strict().nullable().default(null),
     // This direction's own opening words, a different angle from the other two.
     copy: z.object({ headline: text(30), sub: text(48) }).strict().nullable().default(null),
   })
@@ -101,7 +101,7 @@ export const DirectionMotionSchema = z
     world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema.optional(), props: z.array(WorldPropSchema).max(12).optional(), why: text(30) }).strict().optional(),
     // Which of the three kinds this direction is (set by its position, see asKind).
     kind: z.enum(directionKinds).optional(),
-    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24).optional() }).strict()).min(2).max(4), open: z.enum(ixOpens).optional(), mark: z.enum(ixMarks).optional(), cut: z.enum(ixCuts).optional(), build: z.enum(ixBuilds).optional(), shots: z.array(IxShotSchema).max(6).optional(), carry: IxCarrySchema.nullable().optional(), why: text(30) }).strict().optional(),
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24).optional() }).strict()).min(2).max(4), open: z.enum(ixOpens).optional(), mark: z.enum(ixMarks).optional(), cut: z.enum(ixCuts).optional(), build: z.enum(ixBuilds).optional(), screens: z.array(IxScreenSchema).max(8).optional(), shots: z.array(IxShotSchema).max(6).optional(), carry: IxCarrySchema.nullable().optional(), why: text(30) }).strict().optional(),
     copy: z.object({ headline: text(30), sub: text(48) }).strict().optional(),
   })
   .strict();
@@ -225,7 +225,7 @@ export function applyDirectionMotion(input: PageSpec, m: DirectionMotion | null 
     };
     page = { ...page, sections: page.sections.map((sec) => (isHero(sec) ? say(sec) : sec)) };
   }
-  if (m.kind === "interactive" && m.idea) page = { ...page, extras: { ...page.extras, interact: { verb: m.idea.verb, options: m.idea.options, ...(m.idea.open ? { open: m.idea.open } : {}), ...(m.idea.mark ? { mark: m.idea.mark } : {}), ...(m.idea.cut ? { cut: m.idea.cut } : {}), ...(m.idea.build ? { build: m.idea.build } : {}), ...(m.idea.shots?.length ? { shots: m.idea.shots } : {}), ...(m.idea.carry ? { carry: m.idea.carry } : {}) } } };
+  if (m.kind === "interactive" && m.idea) page = { ...page, extras: { ...page.extras, interact: { verb: m.idea.verb, options: m.idea.options, ...(m.idea.open ? { open: m.idea.open } : {}), ...(m.idea.mark ? { mark: m.idea.mark } : {}), ...(m.idea.cut ? { cut: m.idea.cut } : {}), ...(m.idea.build ? { build: m.idea.build } : {}), ...(m.idea.screens?.length ? { screens: m.idea.screens } : {}), ...(m.idea.shots?.length ? { shots: m.idea.shots } : {}), ...(m.idea.carry ? { carry: m.idea.carry } : {}) } } };
   // A whole-page world is the direction's motion: the page keeps only its navigation and button
   // feedback, and the world does the rest.
   if (m.world) {

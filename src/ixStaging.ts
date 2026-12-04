@@ -32,7 +32,19 @@ export const ixCarryShapes = ["circle", "square", "arch", "ring"] as const;
 const IxStopSchema = z.object({ x: n(-10, 110), y: n(-10, 110), size: n(4, 46), turn: n(-180, 180), round: n(0, 50) }).strict();
 export const IxCarrySchema = z.object({ what: z.enum(ixCarryKinds), word: z.string().trim().max(4).nullable(), shape: z.enum(ixCarryShapes).nullable(), stops: z.array(IxStopSchema).min(2).max(8) }).strict();
 export type IxCarry = z.infer<typeof IxCarrySchema>;
-export type IxDirected = { shots?: IxShot[]; carry?: IxCarry | null };
+// A screen composed freely by the direction (2026-12-04, owner: "the AI gets the request, what it
+// found on the web and its own ideas, not a fixed template"): no named layouts. For every screen
+// (the opening first, then one per section) it says where each of that screen's own parts sits:
+// x and y = the part's centre and w = its width, in percent of the screen; h = a picture's height
+// in percent of the screen's height (0 = as it comes); turn in degrees; round = a picture's corner
+// rounding (50 = a circle); from = where the part comes in from (zoom = its size then, x and y =
+// how far away in percent of the screen, tilt = its turn then).
+export const ixPartKinds = ["title", "text", "picture", "items", "action", "choice"] as const;
+export const IxPartSchema = z.object({ what: z.enum(ixPartKinds), x: n(-10, 110), y: n(-10, 110), w: n(4, 110), h: n(0, 110), turn: n(-14, 14), round: n(0, 50), from: IxPoseSchema }).strict();
+export type IxPart = z.infer<typeof IxPartSchema>;
+export const IxScreenSchema = z.object({ parts: z.array(IxPartSchema).max(6) }).strict();
+export type IxScreen = z.infer<typeof IxScreenSchema>;
+export type IxDirected = { shots?: IxShot[]; carry?: IxCarry | null; screens?: IxScreen[] };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 /** The camera on a screen that has arrived by `arrived` (0..1) and been covered by `covered` (0..1). */

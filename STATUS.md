@@ -1714,3 +1714,14 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
   - `advancedMotion.test.ts`、`cinematicMotion.test.ts` 內寫死的 24576 改為政策常數 `LUNA_MAX_REQUEST_BYTES`（擁有者 12-01 已調為 40 KB）；測試沒有刪除。
   - main 與正式站未更新。
 - 恢復方式：截圖與專案檔在 `outputs/acceptance-r4/direct/`（未進版控）；重看用 `scripts/design/world-view.mjs`、`flat-view.mjs <網址> <輸出資料夾> <專案檔> [390 844]`。
+
+### 2026-12-04 互動版改為 AI 自由排每一屏 — PARTIAL
+- 起因：擁有者要求 AI 只拿「使用者需求＋自己上網查到的設計＋自己的巧思」，不是從固定版型裡挑。擁有者選定：AI 自由排每一屏（不輸出 HTML／程式碼，安全規則不變），並且每次生成前自動上網查。
+- DONE：給 AI 的格式拿掉開場／轉場／進場／標記四組固定選項，改為 `idea.screens`：每一屏（開場＋每個區塊）由 AI 用數字安排該屏每個元素（標題、內文、圖片、卡片、按鈕、選項）的位置、寬度、角度、圖片高度與圓角，以及從哪裡進場（`src/ixStaging.ts` 的 `IxPartSchema`）。`Interact.tsx` 把頁面原本的元素搬到 AI 指定的位置；每屏固定一個視窗高。
+- DONE：提示詞不再寫「什麼主題配什麼開場」，也沒有用程式放大 AI 的鏡頭；只說明可用的元素與數字的意義。
+- 舊網站（沒有 `screens`）維持原本的畫法。手機（<720px）不做自由擺放：保留直式排列與滿版開場，只套進場動作。
+- 測試：tsc PASS；vitest 1014/1014 PASS；build PASS；check:secrets PASS；`world-interact-export` 2/2 PASS。用手寫的假資料在 1440×900 與 390×844 確認機制能畫。
+- 真實 AI：NOT TESTED（上一輪授權的 2 次已用完）。AI 實際排出來好不好看、文字會不會互相蓋到，都還沒驗證。
+- NOT STARTED：3D 房間改為全部由 AI 搭建（目前書架、圓桌、桌上小冊子仍是寫死的，咖啡店因此出現書）；每次生成前自動上網查設計。
+- 風險：輸入約 8,100 token，貼著公開站 8,192 上限；輸出每次多約 2,000 token。公開站（含預覽站）生成互動版可能被上限擋下，需擁有者決定調高 `LUNA_MAX_INPUT_TOKENS`（會連動每次預留的費用）。
+- 恢復方式：機制檢查用 `scripts/design/flat-view.mjs`；格式在專案檔 `page.extras.interact.screens`。
