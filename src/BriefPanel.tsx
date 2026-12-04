@@ -18,7 +18,7 @@ import type { CanvasSpec } from "./spec";
 import { withGenerationBrief } from "./brief";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WebInspiration } from "./WebInspiration";
-import { StylePickRow } from "./StyleBook";
+import { StylePickRow } from "./StylePicker";
 import { FillModeChooser, LayoutModeChooser } from "./FillModeChooser";
 import { confidenceLabels, describeStyle, evidenceOf, evidenceText, maxReferences, mergeReferencePurposes, prepareReference, referenceHints, referencePurposeIds, referencePurposeLabels, type ReferencePurpose, type ReferenceStyle } from "./referenceStyle";
 import { requestReferenceStyle } from "./referenceRequest";
