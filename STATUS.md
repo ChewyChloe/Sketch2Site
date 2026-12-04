@@ -1732,3 +1732,7 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：tsc PASS；vitest 1014/1014 PASS。用第 33、34 筆舊結果重畫：書與書架已消失，但那兩次 AI 只擺了 8 個小物件（當時以為房間有家具），所以畫面偏空。
 - 真實 AI：NOT TESTED。AI 在空房間裡實際會搭出什麼，還沒看過。
 - NOT STARTED：每次生成前自動上網查設計。
+
+### 2026-12-04 更正：生成前自動上網查設計 — DONE（既有功能）
+- 檢查後確認：App 的生成流程從 12-01 起就會在「有填用途、還沒有靈感板」時自動搜尋、截圖、分析參考網站，再把重點交給 AI（`src/App.tsx`、`src/autoInspiration.ts`）。先前回報「不是自動的」有誤。
+- 但付費驗收腳本 `scripts/acceptance/r4-sol.ts` 不跑這一步，所以第 29–34 筆真實呼叫的 AI 都沒有拿到上網查到的參考。要驗證「需求＋上網查＋AI 巧思」的完整流程，需從 App 實際生成或補上腳本。
