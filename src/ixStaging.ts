@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // How the flat, interactive kind of site stages its page, chosen per site by its direction
 // (2026-12-04, owner: "they all look the same, is this a template?"). Drawn by Interact.tsx.
 /** The opening: a full-bleed picture, words beside a framed picture, a poster of large type around a cut-out picture, or the choices as picture tiles. */
@@ -13,4 +15,33 @@ export type IxStaging = { open?: (typeof ixOpens)[number]; mark?: (typeof ixMark
 export function stagingFor(seed: string, given: IxStaging = {}): Required<IxStaging> {
   let h = 7; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { open: given.open ?? ixOpens[h % 4], mark: given.mark ?? ixMarks[(h >>> 3) % 4], cut: given.cut ?? ixCuts[(h >>> 6) % 4], build: given.build ?? ixBuilds[(h >>> 9) % 4] };
+}
+
+// Written by the direction itself, in numbers (2026-12-04, owner: "the API should do it, not you").
+// A shot is the camera on one screen: the pose it arrives from and the pose it leaves to, with the
+// screen at rest in between. zoom 1 = at rest; x and y in percent of the screen; tilt in degrees.
+const n = (min: number, max: number) => z.number().min(min).max(max);
+const IxPoseSchema = z.object({ zoom: n(0.6, 1.6), x: n(-25, 25), y: n(-25, 25), tilt: n(-14, 14) }).strict();
+export const IxShotSchema = z.object({ from: IxPoseSchema, to: IxPoseSchema }).strict();
+export type IxShot = z.infer<typeof IxShotSchema>;
+export const ixCarryKinds = ["picture", "word", "shape"] as const;
+export const ixCarryShapes = ["circle", "square", "arch", "ring"] as const;
+// One thing that stays on screen from the opening to the end and changes place, size, turn and
+// roundness from one screen to the next (stops: the opening first, then one per screen; x and y
+// are its centre in percent of the window, size in percent of the window's width).
+const IxStopSchema = z.object({ x: n(-10, 110), y: n(-10, 110), size: n(4, 46), turn: n(-180, 180), round: n(0, 50) }).strict();
+export const IxCarrySchema = z.object({ what: z.enum(ixCarryKinds), word: z.string().trim().max(4).nullable(), shape: z.enum(ixCarryShapes).nullable(), stops: z.array(IxStopSchema).min(2).max(8) }).strict();
+export type IxCarry = z.infer<typeof IxCarrySchema>;
+export type IxDirected = { shots?: IxShot[]; carry?: IxCarry | null };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+/** The camera on a screen that has arrived by `arrived` (0..1) and been covered by `covered` (0..1). */
+export function shotPose(shot: IxShot, arrived: number, covered: number) {
+  const a = ease(arrived), c = ease(covered), f = shot.from, t = shot.to;
+  return { zoom: mix(f.zoom, 1, a) * mix(1, t.zoom, c), x: mix(f.x, 0, a) + t.x * c, y: mix(f.y, 0, a) + t.y * c, tilt: mix(f.tilt, 0, a) + t.tilt * c };
+}
+/** Where the carried thing is at `at` screens down the page (1.5 = halfway from the first screen to the second). */
+export function carryAt(carry: IxCarry, at: number) {
+  const last = carry.stops.length - 1, p = Math.min(last, Math.max(0, at)), i = Math.min(last - 1, Math.floor(p)), k = ease(p - i), a = carry.stops[i], b = carry.stops[i + 1];
+  return { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), size: mix(a.size, b.size, k), turn: mix(a.turn, b.turn, k), round: mix(a.round, b.round, k) };
 }

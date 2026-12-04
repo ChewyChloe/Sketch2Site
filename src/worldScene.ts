@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { worldCorner, type WorldLight, type WorldShelves, type WorldWall } from "./worlds";
+import { worldCorner, type WorldFill, type WorldLight, type WorldProp, type WorldShelves, type WorldWall } from "./worlds";
 
 // The bookshop world (2026-12-01): one long shop built from the site's own colours, words and
 // pictures. Each section is a corner of it (a wall of books, a table of open books, a picture
@@ -19,6 +19,9 @@ export type WorldData = {
   /** What stands on the shelves, and what the opening wall is. */
   shelves: WorldShelves;
   wall: WorldWall;
+  /** Written by the direction: the shape of what stands on the shelves, and its own objects in the room. */
+  stock?: WorldFill;
+  props?: WorldProp[];
   font: string;
   stations: WorldStation[];
   /** Which station is in view, as a number: 0 is the first, 1.5 is halfway from the second to the third. */
@@ -61,8 +64,10 @@ function photoTexture(img: HTMLImageElement, aspect: number) {
 
 export function createWorld(host: HTMLElement, data: WorldData): World {
   // What fills the shelves: [width from, width spread, height from, height spread, gap from, gap spread, empty chance].
-  const fill = ({ books: [0.07, 0.09, 0.44, 0.24, 0.008, 0, 0.07], objects: [0.2, 0.3, 0.18, 0.42, 0.12, 0.2, 0.16], plants: [0.24, 0.2, 0.26, 0.34, 0.16, 0.22, 0.12], records: [0.026, 0.012, 0.6, 0.03, 0.006, 0, 0.05], boxes: [0.5, 0.34, 0.34, 0.2, 0.06, 0.08, 0.1] } as const)[data.shelves];
-  const loose = data.shelves === "books";
+  let fill: readonly number[] = ({ books: [0.07, 0.09, 0.44, 0.24, 0.008, 0, 0.07], objects: [0.2, 0.3, 0.18, 0.42, 0.12, 0.2, 0.16], plants: [0.24, 0.2, 0.26, 0.34, 0.16, 0.22, 0.12], records: [0.026, 0.012, 0.6, 0.03, 0.006, 0, 0.05], boxes: [0.5, 0.34, 0.34, 0.2, 0.06, 0.08, 0.1] } as const)[data.shelves];
+  // The direction's own shelf filling replaces the named one.
+  if (data.stock) fill = [data.stock.wide * 0.7, data.stock.wide * 0.6, data.stock.tall * 0.7, data.stock.tall * 0.6, data.stock.wide * 0.35, data.stock.wide * 0.6, 0.12];
+  const loose = data.shelves === "books" && !data.stock && !data.props?.length;
   const paper = new THREE.Color(data.colours.paper), ink = new THREE.Color(data.colours.ink), accent = new THREE.Color(data.colours.accent), accent2 = new THREE.Color(data.colours.accent2), surface = new THREE.Color(data.colours.surface);
   const night = data.light === "night" || lum(paper) < 0.25;
   const dusk = !night && data.light === "dusk";
@@ -139,7 +144,8 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         x += w + fill[4] + rng() * fill[5] + (lean ? 0.06 : 0);
       }
     }
-    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
+    const solid = data.stock?.shape === "cylinder" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 18) : data.stock?.shape === "sphere" ? new THREE.SphereGeometry(0.5, 18, 12) : data.stock?.shape === "cone" ? new THREE.ConeGeometry(0.5, 1, 18) : new THREE.BoxGeometry(1, 1, 1);
+    const mesh = new THREE.InstancedMesh(solid, new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     books.forEach((_, i) => mesh.setColorAt(i, bookTones[Math.floor(rng() * bookTones.length)].clone().multiplyScalar(0.85 + rng() * 0.3)));
     g.add(mesh);
@@ -179,11 +185,14 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.05, 20), pole.material); foot.position.set(x, 0.03, z);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.5, 24, 1, true), new THREE.MeshStandardMaterial({ color: "#ffe1a8", emissive: "#ffb347", emissiveIntensity: night ? 2.2 : 0.9, side: THREE.DoubleSide, roughness: 0.9 })); shade.position.set(x, h + 0.1, z);
     const glow = new THREE.PointLight("#ffbf70", night ? 26 : dusk ? 12 : 5, 14, 1.8); glow.position.set(x, h - 0.05, z);
-    parent.add(pole, foot, shade, glow);
+    // A room the direction furnished itself keeps the light, not the standing lamp.
+    if (data.props?.length) parent.add(glow); else parent.add(pole, foot, shade, glow);
   }
   /** A pile of books lying flat. */
   function pile(parent: THREE.Object3D, x: number, z: number, count: number, y0 = 0) {
     let y = y0;
+    // Stacks of books belong to a room of books only.
+    if (!loose) return y;
     for (let i = 0; i < count; i++) {
       const h = 0.07 + rng() * 0.07, b = box(0.5 + rng() * 0.16, h, 0.7 + rng() * 0.14, mat(bookTones[Math.floor(rng() * bookTones.length)].clone(), 0.7));
       b.position.set(x + (rng() - 0.5) * 0.06, y + h / 2, z + (rng() - 0.5) * 0.06); b.rotation.y = (rng() - 0.5) * 0.7; y += h; parent.add(b);
@@ -387,6 +396,16 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
       zones.push({ pose: { subject: new THREE.Vector3(x0 + 2.7, 1.85, -0.6), dist: 8.6, yaw: -0.3, pitch: 0.16, side: 1 }, update(t) { bc.update(t); }, hover: (r) => bc.hover(r), click: () => bc.click() });
     }
   });
+
+  // ---- the direction's own objects ----
+  for (const p of data.props ?? []) {
+    const tone = p.tone === "glow" ? new THREE.Color("#ffd9a0") : p.tone === "wood" ? wood.clone() : p.tone === "paper" ? paper.clone().lerp(surface, 0.3) : p.tone === "ink" ? ink.clone() : p.tone === "accent2" ? accent2.clone() : accent.clone();
+    const geo = p.shape === "cylinder" ? new THREE.CylinderGeometry(p.w / 2, p.w / 2, p.h, 28) : p.shape === "sphere" ? new THREE.SphereGeometry(p.w / 2, 28, 18) : p.shape === "cone" ? new THREE.ConeGeometry(p.w / 2, p.h, 28) : p.shape === "torus" ? new THREE.TorusGeometry(p.w / 2, Math.min(p.d, p.w / 2) / 2, 16, 48) : new THREE.BoxGeometry(p.w, p.h, p.d);
+    const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: tone, roughness: 0.6, ...(p.tone === "glow" ? { emissive: new THREE.Color("#ffb347"), emissiveIntensity: night ? 2 : dusk ? 1.2 : 0.5 } : {}) }));
+    const tall = p.shape === "sphere" || p.shape === "torus" ? p.w : p.h;
+    o.position.set(Math.min(p.corner, n - 1) * GAP + p.x, p.y + tall / 2, p.z); o.rotation.y = (p.turn * Math.PI) / 180;
+    o.castShadow = p.tone !== "glow"; o.receiveShadow = true; scene.add(o);
+  }
 
   // ---- dust in the light ----
   const dustN = 420, dpos = new Float32Array(dustN * 3);

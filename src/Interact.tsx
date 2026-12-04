@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 // answers the choice made at the start. Pictures sit on a rail to drag and the cursor names what
 // can be done. The page's own content stays where it is; this only adds layers and marks, and
 // does nothing when the visitor prefers less motion.
-import { stagingFor, type IxStaging } from "./ixStaging";
+import { carryAt, shotPose, stagingFor, type IxDirected, type IxStaging } from "./ixStaging";
 type Option = { label: string; line: string; close?: string };
 type Shot = { src: string; colour: string };
 
@@ -32,7 +32,7 @@ function colourOf(img: HTMLImageElement): string {
 }
 const ready = (img: HTMLImageElement) => { img.loading = "eager"; return img.complete ? Promise.resolve() : new Promise<void>((r) => { const done = () => r(); img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); }); };
 
-export function Interact({ verb, options, ...given }: { verb: string; options: Option[] } & IxStaging) {
+export function Interact({ verb, options, shots: cams, carry, ...given }: { verb: string; options: Option[] } & IxStaging & IxDirected) {
   const stage = stagingFor(verb + options.map((o) => o.label).join(""), given);
   const layer = useRef<HTMLDivElement>(null);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -62,10 +62,17 @@ export function Interact({ verb, options, ...given }: { verb: string; options: O
       const y = scroller ? scroller.scrollTop : window.scrollY;
       root.style.setProperty("--ix-scroll", Math.min(1, Math.max(0, y / total)).toFixed(4));
       // Each screen knows how far it has arrived (in) and how far the next one has covered it (out).
-      const rootY = root.getBoundingClientRect().top - viewTop(), vh = viewH();
+      const rootY = root.getBoundingClientRect().top - viewTop(), vh = viewH(), small = root.clientWidth < 720;
       const ins = tops.map((t) => Math.min(1, Math.max(0, 1 - (rootY + t) / vh)));
       acts.forEach((s, i) => { s.style.setProperty("--ix-in", ins[i].toFixed(3)); s.style.setProperty("--ix-out", (ins[i + 1] ?? 0).toFixed(3)); });
       hero.style.setProperty("--ix-out", (ins[0] ?? 0).toFixed(3));
+      // The direction's own camera on each screen, and the thing it carries from screen to screen.
+      acts.forEach((s, i) => { const shot = cams?.[i]; if (!shot) return; const c = shotPose(shot, ins[i], ins[i + 1] ?? 0);
+        // A phone has no room at the sides: the camera pans and tilts less there, and never pushes text off the screen.
+        if (small) { c.x *= 0.25; c.tilt *= 0.4; c.zoom = Math.min(1.12, Math.max(0.86, c.zoom)); }
+        s.style.setProperty("--ix-cam", `translate(${c.x.toFixed(2)}%, ${c.y.toFixed(2)}%) scale(${c.zoom.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`); });
+      const thing = carry && el.querySelector<HTMLElement>(".ix-carry");
+      if (carry && thing) { const c = carryAt(carry, ins.reduce((a, v) => a + v, 0)); thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
       const now = ins.reduce((a, v, i) => (v > 0.5 ? i : a), -1);
       if (now !== seen) { seen = now; setAt(now); }
     }); };
@@ -98,10 +105,13 @@ export function Interact({ verb, options, ...given }: { verb: string; options: O
       root.dataset.interact = "on";
       root.dataset.ixOpen = stage.open; root.dataset.ixCut = stage.cut; root.dataset.ixBuild = stage.build;
       root.toggleAttribute("data-ix-rows", stage.build === "rise" || stage.build === "slide");
+      // Light marks on a dark page, dark marks on a light one.
+      const rgb = getComputedStyle(root).backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
+      root.toggleAttribute("data-ix-dark", 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 110);
       hero.dataset.ixStage = "";
       sections.forEach((s) => { if (s.classList.contains("role-gallery")) s.dataset.ixRail = ""; });
       acts.forEach((s, n) => {
-        s.dataset.ixScene = String(n + 1); s.style.zIndex = String(n + 1);
+        s.dataset.ixScene = String(n + 1); s.style.zIndex = String(n + 1); s.toggleAttribute("data-ix-cam", !!cams?.[n]);
         // Its parts, in reading order, each a step later than the one before.
         const own = [...s.querySelectorAll<HTMLElement>(":is(.page-heading, .page-paragraph, .page-card, .page-image, .page-button, .page-form)")].filter((p) => !p.parentElement?.closest(".page-card"));
         own.forEach((p, i) => { p.dataset.ixPart = i % 2 ? "b" : "a"; p.style.setProperty("--ix-i", String(Math.min(i, 7))); parts.push(p); });
@@ -131,13 +141,13 @@ export function Interact({ verb, options, ...given }: { verb: string; options: O
       root.removeEventListener("pointermove", onMove); root.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
-      root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); delete hero.dataset.ixStage; hero.style.removeProperty("--ix-out");
+      root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); delete hero.dataset.ixStage; hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
-      acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
+      acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });
       for (const v of ["--ix-vh", "--ix-full", "--ix-x", "--ix-y", "--ix-cx", "--ix-cy", "--ix-scroll", "--d-accent"]) root.style.removeProperty(v);
     };
-  }, [stage.open, stage.cut, stage.build]);
+  }, [stage.open, stage.cut, stage.build, cams, carry]);
 
   // The choice colours the whole site with its picture's own colour.
   const shot = shots.length ? shots[pick % shots.length] : undefined;
@@ -185,6 +195,16 @@ export function Interact({ verb, options, ...given }: { verb: string; options: O
               <button type="button" className="ix-badge" data-ix-say="換一個" aria-label={`${verb}：${chosen.label}，點一下換一個`} onClick={(e) => choose((pick + 1) % options.length, e)}>
                 <i style={{ backgroundImage: `url(${shot?.src})` }} /><small>{verb}</small><b key={pick}>{chosen.label}</b>
               </button>
+            </div>
+          )}
+          {/* One thing stays on screen the whole way down and changes from screen to screen. */}
+          {carry && (
+            <div className="ix-carry-layer" aria-hidden="true">
+              <div className="ix-carry" data-what={carry.what} data-shape={carry.what === "shape" ? carry.shape ?? "circle" : undefined} style={{ left: `${carry.stops[0].x}%`, top: `${carry.stops[0].y}%`, width: `${carry.stops[0].size}cqi` }}>
+                {carry.what === "picture" && <i style={{ backgroundImage: `url(${shot?.src})` }} />}
+                {carry.what === "word" && <b style={{ ["--ix-n" as string]: Math.max(1, (carry.word || chosen.label).length) }}>{carry.word || chosen.label}</b>}
+                {carry.what === "shape" && <i />}
+              </div>
             </div>
           )}
           {/* The last screen answers the choice made at the start. */}

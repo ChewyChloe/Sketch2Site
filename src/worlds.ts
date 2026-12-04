@@ -1,3 +1,4 @@
+import { z } from "zod";
 // Whole-page 3D worlds (worldScene.ts draws them; names only here, so the page format and the
 // server never load three.js). A world turns the site into one continuous room: scrolling moves
 // the camera through it and each section has its own corner. The content stays real HTML on top.
@@ -26,3 +27,16 @@ export function worldCorner(index: number, role: string, items: number, images: 
 }
 /** Where the words sit while the corner fills the rest of the screen. */
 export const cornerWords: Record<WorldCorner, "left" | "right" | "top" | "bottom"> = { wall: "left", table: "right", pictures: "top", counter: "right", nook: "left", over: "bottom" };
+
+// Furnished by the direction itself (2026-12-04, owner: "every site is the same study"): what the
+// things on the shelves are shaped like, and up to twelve objects it places in the room, built
+// from plain solids in the site's own colours. Sizes and places are in metres.
+const n = (min: number, max: number) => z.number().min(min).max(max);
+export const worldFillShapes = ["block", "cylinder", "sphere", "cone"] as const;
+export const WorldFillSchema = z.object({ shape: z.enum(worldFillShapes), wide: n(0.04, 0.5), tall: n(0.08, 0.7) }).strict();
+export type WorldFill = z.infer<typeof WorldFillSchema>;
+export const worldPropShapes = ["block", "cylinder", "sphere", "cone", "torus"] as const;
+export const worldTones = ["accent", "accent2", "ink", "paper", "wood", "glow"] as const;
+/** corner: which section's corner (0 = the opening); x: metres from that corner's left edge; y: its base above the floor; z: -3 is the back wall, 2 is near the viewer. */
+export const WorldPropSchema = z.object({ shape: z.enum(worldPropShapes), corner: z.number().int().min(0).max(7), x: n(-1, 8), y: n(0, 6), z: n(-3, 2.5), w: n(0.05, 6), h: n(0.05, 5), d: n(0.05, 4), tone: z.enum(worldTones), turn: n(-180, 180) }).strict();
+export type WorldProp = z.infer<typeof WorldPropSchema>;
