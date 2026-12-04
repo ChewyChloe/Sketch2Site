@@ -76,7 +76,7 @@ export function StyleBook({ value, onPick, onClose }: { value?: string; onPick(i
             {value && <button type="button" onClick={() => onPick(undefined)}>不指定風格</button>}
             <button type="button" className="primary" disabled={!look} onClick={() => look && onPick(look.id)}>用這個風格</button>
           </div>
-          <small className="stylebook-credit">示意圖是本站自己畫的，圖裡的插畫效果不會自動出現在網站上。風格名單參考 Tenten「視覺風格關鍵字指南」。</small>
+          <small className="stylebook-credit">示意圖只表現風格的感覺，圖裡的效果不會自動出現在網站上。風格名單參考 Tenten「視覺風格關鍵字指南」。</small>
         </footer>
       </div>
     </div>,

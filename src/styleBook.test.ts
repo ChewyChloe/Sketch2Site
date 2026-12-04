@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DesignTokensSchema } from "./designTokens";
 import { DirectionSchema } from "./directions";
 import { lookCue, lookEffects, searchStyles, styleBook, styleById, styleDirection, styleGroups } from "./styleBook";
-import { styleArt, styleArtSvg } from "./styleArt";
+import { readdirSync } from "node:fs";
+import { ownerPictures, styleArt, styleArtSvg } from "./styleArt";
 import { blank, CanvasSchema, createNode } from "./spec";
 import { outlineOf } from "./outline";
 
@@ -42,9 +43,12 @@ describe("風格清單", () => {
       expect(svg.replace('xmlns="http://www.w3.org/2000/svg"', "")).not.toMatch(/https?:|<script|<image|<foreignObject|\son[a-z]+=/i);
       expect(svg).not.toMatch(/NaN|undefined/);
       seen.add(svg);
-      expect(styleArt(x).startsWith("data:image/svg+xml")).toBe(true);
+      expect(styleArt(x)).toMatch(/^(data:image\/svg\+xml|\/styles\/\d\d\.jpg$)/);
     }
     expect(seen.size).toBe(61);
+    // Every owner picture named in the list exists as a file, and nothing else sits in the folder.
+    const files = readdirSync("public/styles").sort();
+    expect(files).toEqual([...ownerPictures].sort((a, b) => a - b).map((n) => String(n).padStart(2, "0") + ".jpg"));
   });
   it("a picked style becomes a valid direction drawn from its tokens", () => {
     for (const x of styleBook) {
