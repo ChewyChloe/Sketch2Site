@@ -3,6 +3,7 @@ import { combinationReason, createMotion, targetReason, type MotionInstance } fr
 import { libraryMotionIds, motionCatalog, type MotionId } from "./motionCatalog";
 import { navStyles, type NavStyle, type PageNode, type PageSpec } from "./pageSpec";
 import { stageSceneLabels, stageScenes, stageSceneSection } from "./stageScenes";
+import { ixBuilds, ixCuts, ixMarks, ixOpens } from "./ixStaging";
 import { worldLightLabels, worldLights, worldShelfLabels, worldShelves, worldWallLabels, worldWalls } from "./worlds";
 
 // Motion and interaction per design direction (2026-12-01). Each direction decides how its site
@@ -71,7 +72,7 @@ export const DirectionMotionAnswerSchema = z
         // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
     world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), why: text(30) }).strict().nullable().default(null),
     // The interactive kind's idea: the site's own action as something the visitor does (Interact.tsx).
-    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().nullable().default(null),
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24) }).strict()).min(2).max(4), open: z.enum(ixOpens), mark: z.enum(ixMarks), cut: z.enum(ixCuts), build: z.enum(ixBuilds), why: text(30) }).strict().nullable().default(null),
     // This direction's own opening words, a different angle from the other two.
     copy: z.object({ headline: text(30), sub: text(48) }).strict().nullable().default(null),
   })
@@ -100,7 +101,7 @@ export const DirectionMotionSchema = z
     world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), why: text(30) }).strict().optional(),
     // Which of the three kinds this direction is (set by its position, see asKind).
     kind: z.enum(directionKinds).optional(),
-    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24) }).strict()).min(2).max(4), why: text(30) }).strict().optional(),
+    idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24).optional() }).strict()).min(2).max(4), open: z.enum(ixOpens).optional(), mark: z.enum(ixMarks).optional(), cut: z.enum(ixCuts).optional(), build: z.enum(ixBuilds).optional(), why: text(30) }).strict().optional(),
     copy: z.object({ headline: text(30), sub: text(48) }).strict().optional(),
   })
   .strict();
@@ -145,7 +146,7 @@ export function cleanDirectionMotion(input: unknown, known: readonly KnownRef[])
   const scene = a.scene && plainWords(a.scene.why) ? { kind: a.scene.kind, strength: a.scene.strength, why: a.scene.why, ...(find(a.scene.ref)?.name ? { ref: find(a.scene.ref)!.name } : {}) } : undefined;
   const world = a.world && plainWords(a.world.why) ? a.world : undefined;
   const say = (x: string) => plainWords(x);
-  const idea = a.idea && say(a.idea.verb) && say(a.idea.why) && a.idea.options.every((o) => say(o.label) && say(o.line)) ? a.idea : undefined;
+  const idea = a.idea && say(a.idea.verb) && say(a.idea.why) && a.idea.options.every((o) => say(o.label) && say(o.line) && say(o.close)) ? a.idea : undefined;
   const copy = a.copy && say(a.copy.headline) && say(a.copy.sub) ? a.copy : undefined;
   return { picks, ...(world ? { world } : {}), ...(idea ? { idea } : {}), ...(copy ? { copy } : {}), ...(a.nav ? { nav: a.nav } : {}), ...(a.galleryViews ? { galleryViews: true } : {}), ...(scene ? { scene } : {}), refs };
 }
@@ -224,7 +225,7 @@ export function applyDirectionMotion(input: PageSpec, m: DirectionMotion | null 
     };
     page = { ...page, sections: page.sections.map((sec) => (isHero(sec) ? say(sec) : sec)) };
   }
-  if (m.kind === "interactive" && m.idea) page = { ...page, extras: { ...page.extras, interact: { verb: m.idea.verb, options: m.idea.options } } };
+  if (m.kind === "interactive" && m.idea) page = { ...page, extras: { ...page.extras, interact: { verb: m.idea.verb, options: m.idea.options, ...(m.idea.open ? { open: m.idea.open } : {}), ...(m.idea.mark ? { mark: m.idea.mark } : {}), ...(m.idea.cut ? { cut: m.idea.cut } : {}), ...(m.idea.build ? { build: m.idea.build } : {}) } } };
   // A whole-page world is the direction's motion: the page keeps only its navigation and button
   // feedback, and the world does the rest.
   if (m.world) {

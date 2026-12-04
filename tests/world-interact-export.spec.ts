@@ -61,6 +61,20 @@ for (const site of sites) {
         await expect(chips.first()).toBeVisible();
         await chips.nth(1).click();
         await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+        // The page is staged: an opening layout, a cut and a build are set, later screens keep a
+        // place mark and the choice on a badge, and the last screen answers the choice.
+        const root = p.locator('[data-interact="on"]').first();
+        await expect(root).toHaveAttribute("data-ix-open", /^(full|split|poster|tiles)$/);
+        await expect(root).toHaveAttribute("data-ix-cut", /^(cover|wipe|zoom|turn)$/);
+        await expect(root).toHaveAttribute("data-ix-build", /^(rise|fan|drop|slide)$/);
+        await expect(p.locator("[data-ix-scene]").first()).toBeAttached();
+        await p.locator("[data-ix-scene]").last().scrollIntoViewIfNeeded();
+        await expect(p.locator(".ix-hud[data-shown]")).toBeAttached();
+        const badge = p.locator(".ix-badge b");
+        const before = await badge.textContent();
+        await p.locator(".ix-badge").click();
+        await expect(badge).not.toHaveText(before ?? "");
+        await expect(p.locator(".ix-close")).toContainText(/\S/);
       }
       expect(errors).toEqual([]);
       await ctx.close();
