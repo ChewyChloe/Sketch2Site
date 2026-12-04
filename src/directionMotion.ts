@@ -70,7 +70,7 @@ export const DirectionMotionAnswerSchema = z
     scene: z.object({ kind: z.enum(stageScenes), strength: num(0.2, 1), why: text(30), ref: z.string().trim().max(40).nullable() }).strict().nullable(),
     refs: z.array(z.object({ name: text(40), learned: text(30) }).strict()).max(2),
         // The whole site as one 3D world (worldScene.ts), only when it truly suits this site; else null.
-    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema, props: z.array(WorldPropSchema).max(12), why: text(30) }).strict().nullable().default(null),
+    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema, props: z.array(WorldPropSchema).max(18), why: text(30) }).strict().nullable().default(null),
     // The interactive kind's idea: the site's own action as something the visitor does (Interact.tsx).
     idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24) }).strict()).min(2).max(4), screens: z.array(IxScreenSchema).min(1).max(8), shots: z.array(IxShotSchema).max(6), carry: IxCarrySchema.nullable(), why: text(30) }).strict().nullable().default(null),
     // This direction's own opening words, a different angle from the other two.
@@ -98,7 +98,7 @@ export const DirectionMotionSchema = z
     scene: z.object({ kind: z.enum(stageScenes), strength: z.number().min(0.2).max(1), why: text(30), ref: z.string().max(40).optional() }).strict().optional(),
     refs: z.array(z.object({ name: text(40), learned: text(30), url: z.string().url().max(300).optional() }).strict()).max(2),
     pieces: z.array(z.object({ section: text(20), piece: z.enum(sectionPieces), why: text(30) }).strict()).max(6).optional(),
-    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema.optional(), props: z.array(WorldPropSchema).max(12).optional(), why: text(30) }).strict().optional(),
+    world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema.optional(), props: z.array(WorldPropSchema).max(18).optional(), why: text(30) }).strict().optional(),
     // Which of the three kinds this direction is (set by its position, see asKind).
     kind: z.enum(directionKinds).optional(),
     idea: z.object({ verb: text(8), options: z.array(z.object({ label: text(10), line: text(24), close: text(24).optional() }).strict()).min(2).max(4), open: z.enum(ixOpens).optional(), mark: z.enum(ixMarks).optional(), cut: z.enum(ixCuts).optional(), build: z.enum(ixBuilds).optional(), screens: z.array(IxScreenSchema).max(8).optional(), shots: z.array(IxShotSchema).max(6).optional(), carry: IxCarrySchema.nullable().optional(), why: text(30) }).strict().optional(),

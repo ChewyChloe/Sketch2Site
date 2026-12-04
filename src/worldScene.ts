@@ -203,8 +203,9 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   // ---- corners ----
   const zones: Zone[] = [];
   const ray = new THREE.Raycaster();
+  const corners: THREE.Group[] = [];
   data.stations.forEach((st, i) => {
-    const x0 = i * GAP, g = new THREE.Group(); scene.add(g);
+    const x0 = i * GAP, g = new THREE.Group(); scene.add(g); corners.push(g);
     const kind = worldCorner(i, st.role, st.items.length, st.images.length);
     if (kind === "wall" && data.wall === "pictures") {
       // A wall of the site's own pictures: panels fly in to form it and come forward under the pointer.
@@ -215,7 +216,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         const panel = box(pw, ph, 0.08, mat(bookTones[k % bookTones.length].clone(), 0.6));
         if (img) { const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.06, ph - 0.06), new THREE.MeshStandardMaterial({ map: photoTexture(img, (pw - 0.06) / (ph - 0.06)), roughness: 0.55 })); pic.position.z = 0.042; panel.add(pic); }
         const home = new THREE.Vector3(cx + (c - (cols - 1) / 2) * (pw + gapX), cy + ((rows - 1) / 2 - r) * (ph + gapY), -3.1);
-        g.add(panel);
+        panel.userData.own = true; g.add(panel);
         return { panel, home, from: new THREE.Vector3((rng() - 0.5) * 16, 2 + rng() * 6, 5 + rng() * 9), spin: (rng() - 0.5) * 7, delay: 0.15 + rng() * 0.9, lift: 0, want: 0 };
       });
       lamp(g, x0 + 7.9, -1.6, 3.4);
@@ -322,7 +323,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         const rim = box(fw + 0.22, fh + 0.22, 0.1, mat(k % 2 ? darkWood : ink.clone().lerp(darkWood, 0.5), 0.5));
         const matte = new THREE.Mesh(new THREE.PlaneGeometry(fw + 0.08, fh + 0.08), mat(new THREE.Color("#fbf7ee"), 1)); matte.position.z = 0.052;
         const pic = new THREE.Mesh(new THREE.PlaneGeometry(fw - 0.12, fh - 0.12), new THREE.MeshStandardMaterial({ map: photoTexture(img, (fw - 0.12) / (fh - 0.12)), roughness: 0.6 })); pic.position.z = 0.056;
-        f.add(rim, matte, pic); f.position.set(x0 + fx, fy + 0.5, -3.28); g.add(f);
+        f.add(rim, matte, pic); f.position.set(x0 + fx, fy + 0.5, -3.28); f.userData.own = true; g.add(f);
         const spot = new THREE.SpotLight("#fff1d6", night ? 60 : 16, 9, 0.5, 0.7, 1.6); spot.position.set(x0 + fx, fy + 3.2, -0.6); spot.target = f; g.add(spot);
         return { f, pic, z: -3.28, lift: 0, want: 0, sway: rng() * 6, delay: k * 0.13, shown: 0 };
       });
@@ -396,6 +397,18 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
       zones.push({ pose: { subject: new THREE.Vector3(x0 + 2.7, 1.85, -0.6), dist: 8.6, yaw: -0.3, pitch: 0.16, side: 1 }, update(t) { bc.update(t); }, hover: (r) => bc.hover(r), click: () => bc.click() });
     }
   });
+
+  // A room the direction furnishes itself starts empty: walls, floor, light and the site's own
+  // pictures stay; the shelves, tables, booklets, benches and counters this file would add do not
+  // (2026-12-04, owner: "why are there books in a coffee shop?").
+  if (data.props?.length) {
+    for (const g of corners) for (const o of [...g.children]) {
+      if (o.userData.own || (o as THREE.Light).isLight) continue;
+      g.remove(o);
+      o.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const x of Array.isArray(q.material) ? q.material : q.material ? [q.material] : []) x.dispose(); });
+    }
+    for (const z of zones) { z.hover = undefined; z.click = undefined; }
+  }
 
   // ---- the direction's own objects ----
   for (const p of data.props ?? []) {
