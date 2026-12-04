@@ -4,11 +4,11 @@ import type { Direction } from "./directions";
 // 風格清單: named visual styles the author can pick before generating. Each one is a set of design
 // tokens (designTokens.ts), so picking it really redraws the site: colour, type, shape, texture.
 // What tokens cannot draw (liquid metal, glitch slices, engraving lines) lives only in the
-// thumbnail (styleArt.ts) and is stated as such in the panel.
+// picture (styleArt.ts) and is stated as such in the panel.
 //
 // The list of style names follows Tenten's "60 種視覺風格關鍵字指南" (tenten.co, link kept in
-// designSources.ts). The descriptions, token sets and thumbnails here are written and drawn for
-// this app; nothing from that page's text or pictures is copied.
+// designSources.ts). The descriptions and token sets here are written for this app and the
+// pictures are supplied by the owner; nothing from that page's text or pictures is copied.
 
 export const styleGroups = [
   { id: "era", name: "時代與文化" },
@@ -109,6 +109,71 @@ export const styleBook: StyleLook[] = [
   s("more", "art-nouveau", "新藝術風格", "Art Nouveau", "像植物一樣流動的曲線與裝飾邊框", "flowing plant-like curves, ornamental frames, muted golds and greens", ["#f2e9d0", "#33402d", "#8f6524", "#4f7340", "#e6dab8"], { headingFont: "serif", headingWeight: 500, headingTracking: 0.03, radius: 40, border: 1, rules: 1, texture: "paper", imageRadius: 999 }),
   s("more", "claymorphism", "黏土風", "Claymorphism", "圓胖柔軟的立體感，像捏出來的黏土", "puffy rounded 3D shapes, soft inner light, pastel clay colours", ["#eef0ff", "#2d2a55", "#6455e8", "#d9537a", "#ffffff"], { headingFont: "rounded", bodyFont: "rounded", headingWeight: 800, radius: 36, shadow: "soft", shadowOffset: 12, imageRadius: 36 }),
 ];
+
+/** One sentence per style, shown on hover and when picked: what it looks like and what it conveys. */
+export const styleStories: Record<string, string> = {
+  "soft-club": "以深夜車站、玻璃反光、模糊的行人與青綠冷光，呈現九〇年代末都會夜生活的疏離、柔和與微醺感。",
+  "frasurbane": "以古典雕塑的手、日蝕、細長襯線字與米色紙張，呈現九〇年代都會雅痞對知性、典雅與品味的嚮往。",
+  "global-village": "以茶壺、水果、螺旋蒸氣與濃烈的大地色塊，呈現九〇年代咖啡館那種溫暖、手作又帶點異國的氣氛。",
+  "whimsigoth": "以月亮、太陽、星盤與絲絨般的深紫金色，呈現神祕學與童話交織的浪漫、華麗與魔幻感。",
+  "frutiger-aero": "以藍天、草地、水珠、玻璃球與光澤介面，呈現兩千年代科技與自然共存的清新、樂觀與透明感。",
+  "y2k": "以鉻金屬字、電話聽筒、摩天樓與藍色故障色塊，呈現千禧年對數位未來既興奮又不安的想像。",
+  "corporate-grunge": "以重複的辦公隔間、老式電腦、疏離的人物剪影與粗糙網點印刷，呈現企業文化中的秩序、壓抑與荒謬感。",
+  "pacific-punk": "以衝浪板、滑板塗鴉、螢光桃紅與青綠的手繪線條，呈現太平洋沿岸街頭文化的陽光、叛逆與奔放。",
+  "angelcore": "以雲朵、光環、羽翼與粉白柔光，呈現宗教畫般的純淨、輕盈與如夢似幻的安詳感。",
+  "vaporwave": "以希臘雕像、棕櫚樹、格線地平線與粉紫夕陽，呈現對八〇年代消費文化的懷舊、戲謔與虛幻感。",
+  "post-internet": "以石膏像、瀏覽器視窗、游標、貓咪迷因與全像貼片，呈現網路成為日常之後真實與虛擬混雜的荒誕感。",
+  "acid": "以螢光綠大字、鉻金屬尖刺、線框球體與紫色液態紋理，呈現電子音樂場景的躁動、迷幻與攻擊性。",
+  "cybersigil": "以對稱展開的尖銳荊棘線條、電路般的細節與黑白對比，呈現科技與神祕符號結合的冷冽、鋒利與儀式感。",
+  "hyperpop": "以高飽和糖果色、貼紙、愛心、閃光與變形圓字，呈現網路世代刻意過量的甜膩、吵鬧與狂歡感。",
+  "webcore": "以灰色視窗、藍色底線連結、斜面按鈕與施工中圖示，呈現九〇年代個人網頁的笨拙、熱情與自由。",
+  "glitch": "以橫向撕裂的畫面、紅藍色版錯位、掃描線與雜訊，呈現數位訊號出錯時的斷裂、不穩與意外美感。",
+  "datamosh": "以被拖拉融化的像素色塊、殘影與壓縮失真，呈現影像資料崩解時流動、黏稠又迷幻的質地。",
+  "low-poly": "以三角面構成的山城、燈塔、帆船與平塗光影，呈現早期 3D 遊戲那種簡潔、明亮又帶童趣的世界。",
+  "liquid-chrome": "以流動交纏的鏡面金屬、強烈高光與純黑背景，呈現未來感十足的冷冽、滑順與奢華。",
+  "holographic": "以彩虹折射的雷射膜、稜鏡紋理與粉紫光澤，呈現隨角度變化的夢幻、閃耀與輕盈科技感。",
+  "digital-impressionism": "以層層堆疊的色點筆觸、朦朧的水面與柔和日光，呈現用數位工具重現印象派光影的寧靜與詩意。",
+  "morphing": "以在球體與方塊之間漸變的柔軟物件、平滑漸層與懸浮感，呈現形狀流動轉換時的輕巧與趣味。",
+  "dirty-gradient": "以帶顆粒的混濁漸層、橘紫交融的暗色與霧面質感，呈現不完美卻耐看的沉穩、溫熱與當代感。",
+  "riso": "以兩三個專色疊印、套色錯位、粗顆粒與米白紙張，呈現獨立出版那種手感、樸拙又鮮活的印刷趣味。",
+  "photocopy": "以高反差黑白、碳粉顆粒、複印拖影與歪斜的剪貼，呈現影印機美學的粗糙、直接與地下氣息。",
+  "halftone": "以大小不一的圓點、粗黑框線與紅黃藍原色，呈現漫畫與報紙印刷的復古、醒目與通俗活力。",
+  "scanography": "以壓在掃描器上的花瓣、枯葉、蕨類與純黑背景，呈現物件被光線逐行掃過的細膩、脆弱與靜謐感。",
+  "cyanotype": "以普魯士藍底、白色蕨葉剪影與手刷的不規則邊緣，呈現日光顯影的古老、沉靜與植物標本般的詩意。",
+  "mezzotint": "以從深黑中緩緩浮現的靜物、絲絨般的暗部與細緻顆粒，呈現銅版畫特有的厚重、神祕與古典氣質。",
+  "marbling": "以顏料在水面拖曳出的羽狀流紋、藍紅赭交錯的色帶，呈現古書扉頁般的華麗、流動與獨一無二。",
+  "punk-zine": "以剪報拼字、膠帶、麥克筆塗鴉與影印黑白配一個刺眼顏色，呈現自製小誌的憤怒、粗野與不受拘束。",
+  "rubber-stamp": "以墨色不勻的圓章、雙線方框、編號與略歪的蓋印，呈現郵戳與公文章那種手工、正式又帶點懷舊的痕跡。",
+  "engraving": "以細密平行線刻出的星球、雲層與裝飾邊框，呈現舊百科全書插圖的精密、理性與歲月感。",
+  "swiss": "以嚴謹的網格、靠左對齊的無襯線大字與紅黑白三色，呈現資訊至上的清晰、客觀與秩序感。",
+  "anti-design": "以撞色、歪斜的字、彼此遮擋的色塊與刻意擁擠的版面，呈現對精緻設計規範的挑釁、幽默與反叛。",
+  "blackletter": "以粗黑折筆的哥德字、紅色首字與羊皮紙色，呈現中世紀手抄本的莊嚴、厚重與宗教氣息。",
+  "distorted-type": "以被拉長、扭曲、液化到幾乎難以辨認的大字，呈現文字本身成為圖像時的張力、速度與實驗性。",
+  "ascii": "以鍵盤字元堆出的明暗圖像、等寬字與黑底綠字，呈現早期電腦文化的克難、機智與極客浪漫。",
+  "thermal-receipt": "以窄長的感熱紙、等寬字、虛線、條碼與合計金額，呈現日常消費憑證的冷靜、瑣碎與意外的秩序美。",
+  "apothecary": "以雙線邊框、置中的襯線小型大寫字、藥瓶與編號，呈現老藥房標籤的嚴謹、可信與古典雅致。",
+  "gzhel": "以白瓷底上的鈷藍花卉、渲染的筆觸與卷草紋，呈現俄羅斯民間陶瓷的清雅、手繪與節慶氣氛。",
+  "toile": "以單色細線描繪的田園小屋、樹木與人物反覆鋪滿米色底，呈現十八世紀法國印花布的優雅、敘事與懷舊。",
+  "op-art": "以黑白棋盤格、同心線與扭曲的網格，呈現讓眼睛產生凸起、晃動錯覺的理性、冷靜與暈眩感。",
+  "cross-stitch": "以一格一格的小十字繡出愛心、花草與邊飾，呈現家庭手作的耐心、溫暖與民俗趣味。",
+  "cn-label": "以紅黃配色、放射光芒、對稱邊框與置中的醒目大字，呈現老上海商標的喜氣、熱鬧與商業自信。",
+  "jp-matchbox": "以方寸之間的旭日、海浪、山形與兩三個平塗套色，呈現昭和火柴盒標籤的簡練、大膽與庶民幽默。",
+  "rubber-hose": "以彎曲無關節的手腳、白手套、圓眼睛與粗黑墨線，呈現一九三〇年代卡通的滑稽、彈性與黑白趣味。",
+  "pulp-scifi": "以火箭、環狀行星、噴射火焰與飽和的橘藍對比，呈現五〇年代廉價科幻雜誌封面的冒險、誇張與樂觀。",
+  "soft-focus": "以霧化的花瓶、水果、亞麻桌布與斜射柔光，呈現靜物在朦朧光暈裡的安靜、溫柔與懷舊。",
+  "infrared": "以粉白色的樹林、深暗的天空與發亮的草地，呈現肉眼看不見的光線所拍出的超現實、夢幻與陌生感。",
+  "thermal": "以紫藍到紅黃的溫度色階、發光的人形輪廓與刻度標示，呈現熱感應鏡頭下冰冷又鮮豔的科學視角。",
+  "sci-diagram": "以剖面圖、編號標註、細引線與方格紙底，呈現教科書插圖的嚴謹、清楚與求知的樂趣。",
+  "microscopy": "以圓形視野裡的細胞、螢光綠與桃紅染色、黑色背景，呈現顯微鏡下生命結構的精細、陌生與神奇。",
+  "topographic": "以層層疊疊的等高線、測量座標與虛線路徑，呈現地圖語言的理性、探索感與自然起伏的韻律。",
+  "photomontage": "以剪下的建築、眼睛、手與紅色幾何色塊重新拼貼，呈現影像碎片碰撞出的衝突、諷刺與前衛精神。",
+  "liminal": "以空無一人的走廊、泛黃牆面、日光燈與盡頭的門，呈現過渡空間裡熟悉又不安的寂靜與懸置感。",
+  "memphis": "以三角形、波浪線、圓點、黑白條紋與撞色色塊，呈現八〇年代後現代設計的俏皮、反叛與不按牌理出牌。",
+  "pixel": "以方格拼出的山丘、雲朵、太陽與湖面，配上有限的色盤，呈現早期電玩畫面的樸拙、懷舊與想像空間。",
+  "linocut": "以刀刻的粗線條、留白的葉片、滿版單色油墨與刻痕，呈現版畫手工壓印的力量、質樸與溫度。",
+  "art-nouveau": "以藤蔓般的鞭狀曲線、花朵、拱形邊框與金綠色調，呈現十九世紀末向自然取材的優雅、流動與裝飾性。",
+  "claymorphism": "以圓胖柔軟的立體色塊、內側高光與柔和落影，呈現像黏土捏出來的可愛、親切與觸感。",
+};
 
 const byId = new Map(styleBook.map((x) => [x.id, x]));
 /** The style with this id; undefined for an unknown or missing id (an older or newer list). */
