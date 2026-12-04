@@ -30,3 +30,16 @@ describe("discipline for screens the direction composed", () => {
     expect(titleStep(5, 1000)).toBe(20);
   });
 });
+
+describe("the carried thing", () => {
+  const stop = (x: number, y: number, size = 15) => ({ x, y, size, turn: 0, round: 2 });
+  it("moves off a screen's words and off the last screen's closing line, and stays small", async () => {
+    const { tidyCarry } = await import("./ixStaging");
+    const screens = [{ parts: [] }, { parts: [part({ what: "title", x: 50, y: 30, w: 60 })] }, { parts: [part({ what: "items", x: 50, y: 60, w: 60 })] }];
+    const out = tidyCarry({ what: "picture", word: null, shape: null, stops: [stop(70, 50, 36), stop(50, 30, 30), stop(86, 12)] }, screens, 2);
+    expect(out.stops[0]).toEqual(stop(70, 50, 36));
+    expect(out.stops[1].size).toBe(14);
+    expect(out.stops[1].x < 20 || out.stops[1].x > 80 || out.stops[1].y > 45).toBe(true);
+    expect(out.stops[2].y).toBeGreaterThan(22);
+  });
+});

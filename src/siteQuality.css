@@ -297,3 +297,4 @@
 /* A card the direction set as a wide row: its number sits beside its words, not above them. */
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free]:not([data-ix-narrow]) .page-card[data-ix-row] { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 1.4em; padding-block: 1.1em !important; min-height: 0 !important; }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free]:not([data-ix-narrow]) .page-card[data-ix-row]::before { margin: 0 !important; flex: none; }
+[data-ix-free]:not([data-ix-narrow]) .ix-close { padding-top: clamp(48px, 10vh, 104px); }

@@ -90,3 +90,23 @@ export function tidyScreens(screens: IxScreen[]): IxScreen[] {
 /** Title sizes, as shares of the screen's width: a title takes the largest step that fits what the direction asked for. */
 export const ixTitleSteps = [0.02, 0.032, 0.05, 0.08, 0.125] as const;
 export const titleStep = (size: number, width: number) => { const s = ixTitleSteps.map((k) => k * width); return [...s].reverse().find((v) => v <= size + 0.5) ?? s[0]; };
+/** The carried thing rests where it covers no words: a stop that would sit on a screen's words (or on the last screen's closing line, or the badge) moves to the nearest free corner, and it stays small once past the opening. */
+export function tidyCarry(carry: IxCarry, screens: IxScreen[], last: number): IxCarry {
+  return { ...carry, stops: carry.stops.map((s, n) => {
+    if (n === 0) return s;
+    const tall = (what: string) => (what === "title" ? 9 : what === "items" ? 10 : 6);
+    const taken = (screens[n]?.parts ?? []).filter((p) => p.what !== "picture").map((p) => ({ l: p.x - p.w / 2 - 2, r: p.x + p.w / 2 + 2, t: p.y - tall(p.what), b: p.y + tall(p.what) }));
+    taken.push({ l: 0, r: 20, t: 84, b: 100 });
+    if (n === last) taken.push({ l: 12, r: 88, t: 0, b: 22 });
+    // Where it was put if that is free, else the nearest free corner or side; smaller when nothing else fits.
+    for (const size of [Math.min(s.size, 14), 9, 6]) {
+      const hw = size / 2, hh = (size * 16) / 9 / 2;
+      const hits = (x: number, y: number) => taken.some((w) => x + hw > w.l && x - hw < w.r && y + hh > w.t && y - hh < w.b);
+      if (size === Math.min(s.size, 14) && !hits(s.x, s.y)) return { ...s, size };
+      const spot = [[IX_MARGIN + hw, 12 + hh], [100 - IX_MARGIN - hw, 12 + hh], [100 - IX_MARGIN - hw, 90 - hh], [IX_MARGIN + hw, 78 - hh], [100 - IX_MARGIN - hw, 50], [IX_MARGIN + hw, 50]]
+        .filter(([x, y]) => !hits(x, y)).sort((a, b) => Math.hypot(a[0] - s.x, a[1] - s.y) - Math.hypot(b[0] - s.x, b[1] - s.y))[0];
+      if (spot) return { ...s, size, x: spot[0], y: spot[1] };
+    }
+    return { ...s, size: 6 };
+  }) };
+}

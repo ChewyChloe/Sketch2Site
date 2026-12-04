@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 // answers the choice made at the start. Pictures sit on a rail to drag and the cursor names what
 // can be done. The page's own content stays where it is; this only adds layers and marks, and
 // does nothing when the visitor prefers less motion.
-import { carryAt, shotPose, stagingFor, tidyScreens, titleStep, IX_MARGIN, IX_COLUMN, type IxDirected, type IxPart, type IxStaging } from "./ixStaging";
+import { carryAt, shotPose, stagingFor, tidyCarry, tidyScreens, titleStep, IX_MARGIN, IX_COLUMN, type IxDirected, type IxPart, type IxStaging } from "./ixStaging";
 /** One of a screen's parts, placed by the direction: its elements move as one piece from where the page put them. */
 type Placed = { els: HTMLElement[]; scene: number; i: number; part: IxPart; dx: number; dy: number; s: number; turn: number };
 const groups: Record<string, string> = { title: ".page-heading", text: ".page-paragraph", items: ".page-card", picture: ".page-image", action: ":is(.page-button, .page-form)" };
@@ -82,7 +82,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
         if (small) { c.x *= 0.25; c.tilt *= 0.4; c.zoom = Math.min(1.12, Math.max(0.86, c.zoom)); }
         s.style.setProperty("--ix-cam", `translate(${c.x.toFixed(2)}%, ${c.y.toFixed(2)}%) scale(${c.zoom.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`); });
       const thing = carry && el.querySelector<HTMLElement>(".ix-carry");
-      if (carry && thing) { const c = carryAt(carry, ins.reduce((a, v) => a + v, 0));
+      if (carry && thing) { const c = carryAt(free ? tidyCarry(carry, laid, acts.length) : carry, ins.reduce((a, v) => a + v, 0));
         // It never rests half off the screen.
         const hx = c.size / 2, hy = (c.size * root.clientWidth) / Math.max(1, vh) / 2; c.x = Math.min(100 - hx, Math.max(hx, c.x)); c.y = Math.min(100 - hy, Math.max(hy, c.y));
         thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
@@ -123,7 +123,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
     };
     // Reads where the page put each part, then works out the move to where the direction wants it.
     const place = (rr: DOMRect, vh: number) => {
-      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; delete e.dataset.ixPlate; delete e.dataset.ixRow; }
+      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.textAlign = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; delete e.dataset.ixPlate; delete e.dataset.ixRow; }
       root.setAttribute("data-ix-measuring", "");
       const small = rr.width < 720, H = Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top));
       const next: Placed[] = [], open: { pic?: React.CSSProperties; pick?: React.CSSProperties } = {};
@@ -171,6 +171,8 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
             // Words start on the column the direction named (or end on it, when they were set against the right margin); centred ones stay centred.
             const mid = Math.abs(part.x - 50) < 2 || part.what === "picture" || part.what === "items", toRight = !mid && right >= W - edge - 1 && left > edge + (IX_COLUMN / 100) * W;
             const want = mid ? (part.x / 100) * W : toRight ? right - hw : left + hw;
+            // Running text reads from the edge it was set against.
+            if (part.what === "text") for (const e of els) e.style.setProperty("text-align", mid ? "center" : toRight ? "end" : "start", "important");
             const tx = Math.min(W - hw - (framed && part.w >= 99 ? 0 : 8), Math.max(hw + (framed && part.w >= 99 ? 0 : 8), want)), ty = Math.min(h - hh - 8, Math.max(hh + 8, (part.y / 100) * h));
             dx = sr.left + tx - cx; dy = sr.top + ty - cy; turn = part.turn;
             const made: Placed = { els, scene: n - 1, i, part, dx, dy, s: sc, turn };
@@ -181,12 +183,12 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           next.push({ els, scene: n - 1, i, part, dx, dy, s: sc, turn });
         });
         // The last screen's top belongs to the line that answers the visitor's choice.
-        if (fits && all.length && n > 1 && n === acts.length) wordsAt.push({ p: { els: [], scene: n - 1, i: 0, part: all[0], dx: 0, dy: 0, s: 1, turn: 0 }, x: W / 2, y: h * 0.09, hw: W * 0.3, hh: h * 0.08 });
+        if (fits && all.length && n > 1 && n === acts.length) wordsAt.push({ p: { els: [], scene: n - 1, i: 0, part: all[0], dx: 0, dy: 0, s: 1, turn: 0 }, x: W / 2, y: h * 0.12, hw: W * 0.3, hh: h * 0.09 });
         // Words never sit on other words: from the top down, each one that would is moved under the one it hits.
         const gap = h * 0.025; wordsAt.sort((a, b) => a.y - a.hh - (b.y - b.hh));
         wordsAt.forEach((b, j) => { for (const a of wordsAt.slice(0, j)) if (Math.abs(a.x - b.x) < a.hw + b.hw + 8 && b.y - b.hh < a.y + a.hh + gap && b.y + b.hh > a.y - a.hh) { const to = a.y + a.hh + gap + b.hh; b.p.dy += to - b.y; b.y = to; } });
         // If that pushed the last of them off the screen, all of them move up together.
-        const mine = wordsAt.filter((b) => b.p.els.length), over = Math.max(0, ...mine.map((b) => b.y + b.hh + 8 - h)), floor = n > 1 && n === acts.length ? h * 0.18 : 8, room = Math.min(...mine.map((b) => b.y - b.hh - floor), over);
+        const mine = wordsAt.filter((b) => b.p.els.length), over = Math.max(0, ...mine.map((b) => b.y + b.hh + 8 - h)), floor = n > 1 && n === acts.length ? h * 0.22 : 8, room = Math.min(...mine.map((b) => b.y - b.hh - floor), over);
         if (over > 0 && room > 0) for (const b of mine) { b.p.dy -= room; b.y -= room; }
         // Words that land on a picture get a plain plate behind them, so they read.
         for (const b of wordsAt) { const hit = pics.some((q) => Math.max(0, Math.min(q.r, b.x + b.hw) - Math.max(q.l, b.x - b.hw)) * Math.max(0, Math.min(q.b, b.y + b.hh) - Math.max(q.t, b.y - b.hh)) > b.hw * b.hh * 1.2); if (hit && b.p.part.what !== "action") for (const e of b.p.els) e.dataset.ixPlate = ""; }
@@ -253,7 +255,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
       root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); root.removeAttribute("data-ix-free"); root.removeAttribute("data-ix-measuring"); delete hero.dataset.ixStage; delete hero.dataset.ixFirst;
-      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; delete e.dataset.ixPlate; delete e.dataset.ixRow; } hero.style.removeProperty("--ix-out");
+      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.textAlign = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; delete e.dataset.ixPlate; delete e.dataset.ixRow; } hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
       acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });

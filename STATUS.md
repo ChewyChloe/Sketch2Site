@@ -1758,3 +1758,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 仍有的毛病：報名屏的說明文字沒對齊標題左緣；末屏標題與右上隨行圖片靠得很近；末屏最上方小標被裁到。
 - App 內按「生成」走完整流程、手機版、3D 版與動態版看圖：NOT TESTED。帳本 42 筆，US$1.8868，剩 2.8832。
 - 測試：tsc PASS；vitest 1025/1025 PASS；build PASS；playwright world-interact-export PASS。
+
+### 2026-12-04 互動版三個小毛病 — DONE；3D 版看圖 — PARTIAL
+- 擁有者核准生成等待上限 60 → 120 秒。
+- 修正（免費，重畫第 37 輪結果確認）：說明文字照 AI 給的邊對齊（靠左／置中／靠右）；隨行的圖片或字不再停在文字、結語或左下徽章上（`tidyCarry`：移到最近的空角落，開場之後最大 14%，沒位置就縮小）；末屏結語往下讓出導覽列，小標不再被裁。
+- 3D 版（第 37 輪，AI 自己搭的 12–18 個幾何體）：看得出桌子、長凳、發光球，但仍是素色方塊；作品牆前有一大塊藍色方塊擋住照片下緣；每個角落只有 1–3 件，偏空。AI 同樣是沒看過畫面就擺的。未修。
+- 測試：tsc PASS；vitest 1026/1026 PASS；build PASS；playwright world-interact-export PASS。手機版 NOT TESTED。
