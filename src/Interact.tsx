@@ -152,7 +152,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           if (row) { const e = els[0]; e.style.setProperty("width", `${((part.w / 100) * W).toFixed(0)}px`, "important"); e.style.setProperty("max-width", "none", "important"); e.style.setProperty("flex", "none", "important"); e.dataset.ixRow = ""; }
           if (fits && part.what === "text") for (const e of els) { e.style.width = `${((part.w / 100) * W).toFixed(0)}px`; e.style.maxWidth = "none"; }
           // A title is one line, as wide as the direction said. A picture given a height is cut to that frame.
-          if (fits && part.what === "title") for (const e of els) e.style.whiteSpace = "nowrap";
+          if (fits && part.what === "title") for (const e of els) { e.style.setProperty("white-space", "nowrap", "important"); e.style.setProperty("max-width", "none", "important"); }
           const framed = fits && part.what === "picture" && part.h > 0 && els.length === 1 && els[0].classList.contains("page-image");
           if (framed) { const e = els[0], set = (k: string, v: string) => e.style.setProperty(k, v, "important"); set("width", `${((part.w / 100) * W).toFixed(0)}px`); set("max-width", "none"); set("height", `${((part.h / 100) * h).toFixed(0)}px`); set("aspect-ratio", "auto"); set("flex", "none"); e.style.borderRadius = `${part.round}%`; }
           if (sizing) return;

@@ -111,7 +111,10 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 try {
   const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await tab.goto(app); await tab.waitForTimeout(1500);
-  for (let round = 1; round <= STAGE_REVIEWS; round++) {
+  // (A resumed run goes on from the last look it saved.)
+  let first = 1;
+  for (let r = 1; r <= STAGE_REVIEWS; r++) { const f = `${dir}sites/${run}-d${mine + 1}-look${r}.json`; if (existsSync(f)) { site = JSON.parse(readFileSync(f, "utf8")) as PageSpec; first = r + 1; } }
+  for (let round = first; round <= STAGE_REVIEWS; round++) {
     const screens = site.extras!.interact!.screens!;
     const shot = await tab.evaluate(async (p) => { const m = await import(/* @vite-ignore */ "/src/stageLook.tsx" as string); return await m.stagePicture(p); }, site as never) as { image: string; has: StageHas[] } | null;
     if (!shot) { console.log("NO PICTURE of the screens: stopped looking"); break; }
