@@ -43,7 +43,7 @@ describe('Sites paid-test boundary (mock only)',()=>{
   expect(s.factory).not.toHaveBeenCalled();
  });
  it('refuses unknown counts and counts over the hard limit before consuming any paid slot',async()=>{
-  for(const count of [undefined,0,8193,NaN,Infinity]){
+  for(const count of [undefined,0,12289,NaN,Infinity]){
    const s=await setup();const provider={generate:s.generate,countInputTokens:count===undefined?undefined:async()=>count};
    const api=createSitesAPI(()=>provider);const token=(await (await s.status()).json()).csrfToken;
    const r=await api(s.req('/api/generation',{method:'POST',headers:{origin,'content-type':'application/json','x-sketch-csrf':token},body:JSON.stringify({requestId:crypto.randomUUID(),canvasSpec:s.canvas})}),s.env);
@@ -76,8 +76,8 @@ describe('Sites paid-test boundary (mock only)',()=>{
  });
  it('reserves the full worst-case cache write cost, never counts reasoning twice, and rejects 12h writes',()=>{
   expect(reserveLunaMicros(1791)).toBe(4320);
-  expect(reserveLunaMicros(LUNA_MAX_INPUT_TOKENS)).toBe(5120);
-  expect(()=>reserveLunaMicros(8193)).toThrow();
+  expect(reserveLunaMicros(LUNA_MAX_INPUT_TOKENS)).toBe(5632);
+  expect(()=>reserveLunaMicros(12289)).toThrow();
   expect(lunaUsageUsd({inputTokens:1000,outputTokens:100,cachedInputTokens:200,cacheWrite30mTokens:300,cacheWrite12hTokens:0})).toBeCloseTo((500*.1+200*.01+300*.125+100*.5)/1e6);
   expect(lunaUsageUsd({inputTokens:1000,outputTokens:LUNA_MAX_OUTPUT_TOKENS})).toBe((1000*.125+8192*.5)/1e6);
   expect(()=>lunaUsageUsd({inputTokens:1000,outputTokens:100,cacheWrite12hTokens:1})).toThrow();
@@ -240,7 +240,7 @@ describe('separate animation approval retains consumed first test',()=>{
   const {approvedDraft}=await import('./sitesDraftPolicy');const s=await setup();const animated=approvedDraft({...s.env,SKETCH_AI_DRAFT_POLICY:'portfolio-motion-v1'});
   expect(await (await s.post({canvasSpec:animated})).json()).toEqual({code:'DRAFT_HASH_MISMATCH'});
   s.env.SKETCH_AI_DRAFT_POLICY='portfolio-motion-v1';
-  const factory=()=>({generate:s.generate,countInputTokens:async()=>8193});const api=createSitesAPI(factory);
+  const factory=()=>({generate:s.generate,countInputTokens:async()=>12289});const api=createSitesAPI(factory);
   const state=await (await s.status()).json();const response=await api(s.req('/api/generation',{method:'POST',headers:{origin,'content-type':'application/json','x-sketch-csrf':state.csrfToken},body:JSON.stringify({requestId:crypto.randomUUID(),canvasSpec:animated})}),s.env);
   expect(response.status).toBe(429);expect(s.generate).not.toHaveBeenCalled();
   expect(await s.env.DB!.prepare('SELECT id FROM sketch_ai_single_test WHERE id = ?').bind('sites-ai-motion-test-v1').first()).toBeNull();
@@ -265,7 +265,7 @@ describe('owner-signed current draft approval',()=>{
  it('does not issue a draft approval for unsafe data or failed token counting',async()=>{
   const s=await setup();s.env.SKETCH_AI_DRAFT_POLICY='owner-draft-v1';
   const state=await (await s.api(s.req('/api/generation/check'),s.env)).json();
-  const api=createSitesAPI(()=>({generate:s.generate,countInputTokens:async()=>8193}));
+  const api=createSitesAPI(()=>({generate:s.generate,countInputTokens:async()=>12289}));
   const r=await api(s.req('/api/generation/check',{method:'POST',headers:{origin,'content-type':'application/json','x-sketch-csrf':state.csrfToken},body:JSON.stringify({requestId:crypto.randomUUID(),canvasSpec:s.canvas})}),s.env);
   expect(r.status).toBe(503);expect(await r.text()).not.toContain('draftApproval');expect(s.generate).not.toHaveBeenCalled();
  });

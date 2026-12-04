@@ -118,7 +118,7 @@ D1額度在Provider前以固定主鍵原子保留，失敗／逾時／重新部�
 本輪只準備與Mock驗證，SKETCH_AI_ENABLED與SKETCH_AI_TEST_APPROVED保持false；模型／當日費率／Project支出設定／安全Key／具體付費同意待完成。不得因使用者安裝外掛或環境已有Key就發付費請求。
 
 ## 2026-11-17 Luna單次安全合約更新
-Luna-only、Standard-only、max4096 output含reasoning、完整request<=16384 bytes、精確免費counter<=8192 input、30m cache-write最壞預留固定價格。Unknown count或D1 preflight proof不匹配就拒絕，沒有heuristic fallback。正式Sites dispatch身分與可信owner policy初始核對後固定於D1；不再接受env或browser提供owner ID作初始身分證明。保留原永久單次paid slot。owner背景model/count檢查只使用免費端點，不調generate、不自動重試或啟用。帳務確認為獨立false gate，兩個生成旗標仍false。新表不保存Key／Prompt／草稿原文；原生Secret值不輸出，根頁面不回傳任何preflight秘密。
+Luna-only、Standard-only、max4096 output含reasoning、完整request<=16384 bytes、精確免費counter<=12288 input（2026-12-04 擁有者調高）、30m cache-write最壞預留固定價格。Unknown count或D1 preflight proof不匹配就拒絕，沒有heuristic fallback。正式Sites dispatch身分與可信owner policy初始核對後固定於D1；不再接受env或browser提供owner ID作初始身分證明。保留原永久單次paid slot。owner背景model/count檢查只使用免費端點，不調generate、不自動重試或啟用。帳務確認為獨立false gate，兩個生成旗標仍false。新表不保存Key／Prompt／草稿原文；原生Secret值不輸出，根頁面不回傳任何preflight秘密。
 
 ## 2026-11-18：20種進階動畫擴充
 新增20個唯一Preset沿用MotionSchema／targetId／strict controls與PageSchema、Patch scope驗證，不建立第二套動畫協定。顏色、SVG圖形、播放方向及排序均為枚舉；SVG path由原始碼固定，不接受外部SVG、CSS、HTML、JS或路徑字串。文字以字素及DOM Range量測；暫時呈現層aria-hidden，原文始終保留，超過100字素或12行靜態降級；resize取消過期量測。
