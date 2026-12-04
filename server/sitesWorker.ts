@@ -7,6 +7,7 @@ import { configFromEnv, pagesMaxCalls } from './config';
 import { buildRegionRequest, openAIProvider, validUsage, type LayoutProvider, type ProviderUsage } from './provider';
 import { PageSchema } from '../src/pageSpec';
 import { CriticAnswerSchema, CriticRequestSchema, criticResultFrom } from '../src/visualCriticAi';
+import { RoomReviewRequestSchema, StageReviewRequestSchema, reviewedRoom, reviewedScreens } from '../src/stageReview';
 import { InspirationAnalyseRequestSchema, InspirationCaptureRequestSchema, InspirationSearchRequestSchema } from '../src/inspiration';
 import { captureAll, captureWithBrowserRendering, type BrowserBinding } from './inspirationCapture';
 import { discoverCases } from './caseDiscovery';
@@ -90,7 +91,7 @@ function config(env: SitesEnv, now: number, pages: boolean) {
 }
 /** A data URL whose bytes really start as a JPEG (FF D8), not only its label. */
 const isJpeg = (dataUrl: string) => { try { const b = atob(dataUrl.slice(dataUrl.indexOf(',') + 1, dataUrl.indexOf(',') + 9)); return b.charCodeAt(0) === 0xff && b.charCodeAt(1) === 0xd8; } catch { return false; } };
-const extraPaths = new Set(['/api/generation/assets/image', '/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/inspiration/search', '/api/generation/inspiration/analyse', '/api/generation/region']);
+const extraPaths = new Set(['/api/generation/assets/image', '/api/generation/rewrite', '/api/generation/reference', '/api/generation/critic', '/api/generation/restage', '/api/generation/reroom', '/api/generation/inspiration/search', '/api/generation/inspiration/analyse', '/api/generation/region']);
 async function csrfMatches(key: string, user: string, origin: string, day: number, token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return false;
   const matches = await Promise.all([day, day - 1].map(async d => {
@@ -241,7 +242,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       if (!c.ready || !c.apiKey) return fail('NOT_CONFIGURED', 503);
       if (!await csrfMatches(c.apiKey, user, url.origin, day, request.headers.get('x-sketch-csrf') ?? '')) return fail('CSRF_INVALID');
       let body: unknown;
-      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' ? 2500000 : url.pathname === '/api/generation/reference' ? 1250000 : url.pathname === '/api/generation/region' || url.pathname === '/api/generation/rewrite' ? 300000 : 32768); }
+      try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' || url.pathname === '/api/generation/restage' || url.pathname === '/api/generation/reroom' ? 2500000 : url.pathname === '/api/generation/reference' ? 1250000 : url.pathname === '/api/generation/region' || url.pathname === '/api/generation/rewrite' ? 300000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
       const provider = providerFactory(c.apiKey, LUNA_MODEL);
       let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000), costOf: ((r: ProviderUsage) => number) | undefined;
@@ -285,6 +286,24 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
         requestId = input.requestId; reserved = reserve(9000, 2000);
         run = (signal) => provider.critique!({ image: input.image, mobile: input.mobile, references: input.references, aesthetic: input.aesthetic }, pg, signal);
         answer = (r) => { const a = CriticAnswerSchema.safeParse(r.answer); return a.success ? { overall: a.data.overall, critic: criticResultFrom(pg, a.data) } : null; };
+      } else if (url.pathname === '/api/generation/restage') {
+        // The direction looks at a picture of its own screens and revises their numbers.
+        const parsed = StageReviewRequestSchema.safeParse(body);
+        if (!parsed.success || !isJpeg(parsed.data.image) || parsed.data.has.length !== parsed.data.screens.length) return fail('INVALID_INPUT', 400);
+        if (!provider.reviewStage) return fail('NOT_CONFIGURED', 503);
+        const { requestId: id, ...ask } = parsed.data, input = parsed.data;
+        requestId = id; maxOutput = 6000; waitMs = Math.max(timeoutMs * 3, 90000); reserved = reserve(12000, 6000);
+        run = (signal) => provider.reviewStage!(ask, signal);
+        answer = (r) => reviewedScreens(input, r.answer);
+      } else if (url.pathname === '/api/generation/reroom') {
+        // The 3D direction looks at pictures of its own room and revises its solids.
+        const parsed = RoomReviewRequestSchema.safeParse(body);
+        if (!parsed.success || !isJpeg(parsed.data.image)) return fail('INVALID_INPUT', 400);
+        if (!provider.reviewRoom) return fail('NOT_CONFIGURED', 503);
+        const { requestId: id, ...ask } = parsed.data, input = parsed.data;
+        requestId = id; maxOutput = 6000; waitMs = Math.max(timeoutMs * 3, 90000); reserved = reserve(12000, 6000);
+        run = (signal) => provider.reviewRoom!(ask, signal);
+        answer = (r) => reviewedRoom(input, r.answer);
       } else if (url.pathname === '/api/generation/inspiration/search') {
         const parsed = InspirationSearchRequestSchema.safeParse(body);
         if (!parsed.success) return fail('INVALID_INPUT', 400);

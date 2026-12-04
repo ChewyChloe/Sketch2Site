@@ -4,7 +4,7 @@ import { downloadUrl, fetchPicture, maxPictureBytes, PictureError, resetPictureS
 beforeEach(() => resetPictureSearch());
 
 // Openverse with a stand-in fetch (no network): which results are kept, in what order, and how
-// downloads are guarded. The real anonymous search is checked separately.
+// downloads are guarded. The real anonymous search is checked separately (scripts/openverse-live.ts).
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const result = (n: number, over: Record<string, unknown> = {}) => ({
   id: id(n), title: `Pour over coffee ${n}`, url: `https://live.staticflickr.com/1/${n}_b.jpg`, width: 2400, height: 1600,

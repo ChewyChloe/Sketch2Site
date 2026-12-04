@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react";
-import { cornerWords, worldCorner, type WorldLight, type WorldShelves, type WorldWall } from "./worlds";
+import { cornerWords, worldCorner, type WorldFill, type WorldLight, type WorldProp, type WorldShelves, type WorldWall } from "./worlds";
 import type { World, WorldStation } from "./worldScene";
 
 // A whole-page 3D world behind the site (worldScene.ts). The page's own sections stay real HTML:
 // they float over the world as panels, one screen each, and the camera moves to each section's
 // corner as it scrolls into view. Without WebGL, or when the visitor prefers less motion, nothing
 // here runs and the page is the plain page.
+/** For the direction to look at its own room (stageLook.tsx): pictures of every corner of the world drawn in this holder. */
+export const worldShots = new WeakMap<Element, World["shots"]>();
 const loaded = (img: HTMLImageElement) => { img.loading = "eager"; return img.complete ? Promise.resolve() : new Promise<void>((r) => { const done = () => r(); img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); }); };
-export function World3D({ light, shelves, wall }: { light: WorldLight; shelves: WorldShelves; wall: WorldWall }) {
+export function World3D({ light, shelves, wall, stock, props }: { light: WorldLight; shelves: WorldShelves; wall: WorldWall; stock?: WorldFill; props?: WorldProp[] }) {
   const holder = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = holder.current, root = el?.closest<HTMLElement>(".rendered-page");
@@ -37,6 +39,8 @@ export function World3D({ light, shelves, wall }: { light: WorldLight; shelves: 
           const pictures = imgs[i].filter((im) => im.naturalWidth > 0);
           const corner = worldCorner(i, role, items.length, pictures.length);
           s.dataset.worldCorner = corner; s.dataset.worldWords = cornerWords[corner];
+          // On a phone the first screen is shorter by whatever sits above it (the menu bar), so its words stay in view.
+          if (s === sections[0]) s.style.setProperty("--world-above", Math.max(0, s.offsetTop) + "px");
           return { role, title: (s.querySelector("h1,h2,h3")?.textContent ?? "").trim(), items, images: pictures };
         });
         const where = () => {
@@ -48,18 +52,19 @@ export function World3D({ light, shelves, wall }: { light: WorldLight; shelves: 
         };
         world = createWorld(el, {
           colours: { paper: colour("--d-paper", "#f6efe2"), ink: colour("--d-ink", "#2a211a"), accent: colour("--d-accent", "#a3352b"), accent2: colour("--d-accent2", "#c98a3c"), surface: colour("--d-surface", "#fffaf0") },
-          light, shelves, wall, font: getComputedStyle(root.querySelector("h1,h2") ?? root).fontFamily || "sans-serif", stations, where,
+          light, shelves, wall, stock, props, font: getComputedStyle(root.querySelector("h1,h2") ?? root).fontFamily || "sans-serif", stations, where,
         });
+        const made = world; worldShots.set(el, (w, h) => made.shots(w, h));
         root.dataset.world = "on";
         root.addEventListener("submit", onSend, true); root.addEventListener("click", onSend, true);
       } catch { /* the plain page stays */ }
     })();
     return () => {
-      cancelled = true; ro.disconnect(); world?.dispose();
+      cancelled = true; ro.disconnect(); worldShots.delete(el); world?.dispose();
       root.removeEventListener("submit", onSend, true); root.removeEventListener("click", onSend, true);
       delete root.dataset.world; root.removeAttribute("data-world-tall"); root.style.removeProperty("--world-vh");
-      sections.forEach((s) => { delete s.dataset.worldCorner; delete s.dataset.worldWords; });
+      sections.forEach((s) => { delete s.dataset.worldCorner; delete s.dataset.worldWords; s.style.removeProperty("--world-above"); });
     };
-  }, [light, shelves, wall]);
+  }, [light, shelves, wall, stock, props]);
   return <div ref={holder} className="world-holder" aria-hidden="true" />;
 }

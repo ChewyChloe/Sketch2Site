@@ -1192,8 +1192,8 @@ export function PageRuntime({
             }
           }}
         >
-          {page.extras?.interact && !page.extras.world && !thumb && <Interact verb={page.extras.interact.verb} options={page.extras.interact.options} />}
-          {page.extras?.world && !thumb && <World3D light={page.extras.world.light} shelves={page.extras.world.shelves} wall={page.extras.world.wall} />}
+          {page.extras?.interact && !page.extras.world && !thumb && <Interact {...page.extras.interact} />}
+          {page.extras?.world && !thumb && <World3D {...page.extras.world} />}
           {page.concept === "generative-grid" && <GenerativeGrid seed={page.metadata.title} />}
           {(() => {
             const navStyle = page.chrome?.navStyle;

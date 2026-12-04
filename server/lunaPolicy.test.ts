@@ -30,7 +30,7 @@ it('refuses oversized complete requests before the free counter or generator',as
  await expect(p.countInputTokens!(tooLarge,new AbortController().signal)).rejects.toThrow();
  await expect(p.generate(tooLarge,new AbortController().signal)).rejects.toThrow();expect(fetcher).not.toHaveBeenCalled();
 });
-it.each([0,8193,1.5])('rejects an unusable exact API count %s',async input_tokens=>{
+it.each([0,12289,1.5])('rejects an unusable exact API count %s',async input_tokens=>{
  const fetcher=vi.fn(async()=>Response.json({object:'response.input_tokens',input_tokens}));
  const p=openAIProvider('synthetic-policy-key',LUNA_MODEL,fetcher);
  await expect(p.countInputTokens!(intent(),new AbortController().signal)).rejects.toThrow();expect(fetcher).toHaveBeenCalledTimes(1);

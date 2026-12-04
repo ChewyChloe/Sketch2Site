@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { worldCorner, type WorldLight, type WorldShelves, type WorldWall } from "./worlds";
+import { worldCorner, type WorldFill, type WorldLight, type WorldProp, type WorldShelves, type WorldWall } from "./worlds";
 
 // The bookshop world (2026-12-01): one long shop built from the site's own colours, words and
 // pictures. Each section is a corner of it (a wall of books, a table of open books, a picture
@@ -19,12 +19,15 @@ export type WorldData = {
   /** What stands on the shelves, and what the opening wall is. */
   shelves: WorldShelves;
   wall: WorldWall;
+  /** Written by the direction: the shape of what stands on the shelves, and its own objects in the room. */
+  stock?: WorldFill;
+  props?: WorldProp[];
   font: string;
   stations: WorldStation[];
   /** Which station is in view, as a number: 0 is the first, 1.5 is halfway from the second to the third. */
   where: () => number;
 };
-export type World = { dispose: () => void; stamp: () => void };
+export type World = { dispose: () => void; stamp: () => void; /** A picture of every corner as its camera frames it, for the direction to look at (side: which side the subject sits on; the words take the other). */ shots: (width: number, height: number) => { image: string; side: number }[] };
 
 const GAP = 15;
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
@@ -61,8 +64,10 @@ function photoTexture(img: HTMLImageElement, aspect: number) {
 
 export function createWorld(host: HTMLElement, data: WorldData): World {
   // What fills the shelves: [width from, width spread, height from, height spread, gap from, gap spread, empty chance].
-  const fill = ({ books: [0.07, 0.09, 0.44, 0.24, 0.008, 0, 0.07], objects: [0.2, 0.3, 0.18, 0.42, 0.12, 0.2, 0.16], plants: [0.24, 0.2, 0.26, 0.34, 0.16, 0.22, 0.12], records: [0.026, 0.012, 0.6, 0.03, 0.006, 0, 0.05], boxes: [0.5, 0.34, 0.34, 0.2, 0.06, 0.08, 0.1] } as const)[data.shelves];
-  const loose = data.shelves === "books";
+  let fill: readonly number[] = ({ books: [0.07, 0.09, 0.44, 0.24, 0.008, 0, 0.07], objects: [0.2, 0.3, 0.18, 0.42, 0.12, 0.2, 0.16], plants: [0.24, 0.2, 0.26, 0.34, 0.16, 0.22, 0.12], records: [0.026, 0.012, 0.6, 0.03, 0.006, 0, 0.05], boxes: [0.5, 0.34, 0.34, 0.2, 0.06, 0.08, 0.1] } as const)[data.shelves];
+  // The direction's own shelf filling replaces the named one.
+  if (data.stock) fill = [data.stock.wide * 0.7, data.stock.wide * 0.6, data.stock.tall * 0.7, data.stock.tall * 0.6, data.stock.wide * 0.35, data.stock.wide * 0.6, 0.12];
+  const loose = data.shelves === "books" && !data.stock && !data.props?.length;
   const paper = new THREE.Color(data.colours.paper), ink = new THREE.Color(data.colours.ink), accent = new THREE.Color(data.colours.accent), accent2 = new THREE.Color(data.colours.accent2), surface = new THREE.Color(data.colours.surface);
   const night = data.light === "night" || lum(paper) < 0.25;
   const dusk = !night && data.light === "dusk";
@@ -139,7 +144,8 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         x += w + fill[4] + rng() * fill[5] + (lean ? 0.06 : 0);
       }
     }
-    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
+    const solid = data.stock?.shape === "cylinder" ? new THREE.CylinderGeometry(0.5, 0.5, 1, 18) : data.stock?.shape === "sphere" ? new THREE.SphereGeometry(0.5, 18, 12) : data.stock?.shape === "cone" ? new THREE.ConeGeometry(0.5, 1, 18) : new THREE.BoxGeometry(1, 1, 1);
+    const mesh = new THREE.InstancedMesh(solid, new THREE.MeshStandardMaterial({ roughness: 0.7 }), books.length);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     books.forEach((_, i) => mesh.setColorAt(i, bookTones[Math.floor(rng() * bookTones.length)].clone().multiplyScalar(0.85 + rng() * 0.3)));
     g.add(mesh);
@@ -179,11 +185,14 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.05, 20), pole.material); foot.position.set(x, 0.03, z);
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.5, 24, 1, true), new THREE.MeshStandardMaterial({ color: "#ffe1a8", emissive: "#ffb347", emissiveIntensity: night ? 2.2 : 0.9, side: THREE.DoubleSide, roughness: 0.9 })); shade.position.set(x, h + 0.1, z);
     const glow = new THREE.PointLight("#ffbf70", night ? 26 : dusk ? 12 : 5, 14, 1.8); glow.position.set(x, h - 0.05, z);
-    parent.add(pole, foot, shade, glow);
+    // A room the direction furnished itself keeps the light, not the standing lamp.
+    if (data.props?.length) parent.add(glow); else parent.add(pole, foot, shade, glow);
   }
   /** A pile of books lying flat. */
   function pile(parent: THREE.Object3D, x: number, z: number, count: number, y0 = 0) {
     let y = y0;
+    // Stacks of books belong to a room of books only.
+    if (!loose) return y;
     for (let i = 0; i < count; i++) {
       const h = 0.07 + rng() * 0.07, b = box(0.5 + rng() * 0.16, h, 0.7 + rng() * 0.14, mat(bookTones[Math.floor(rng() * bookTones.length)].clone(), 0.7));
       b.position.set(x + (rng() - 0.5) * 0.06, y + h / 2, z + (rng() - 0.5) * 0.06); b.rotation.y = (rng() - 0.5) * 0.7; y += h; parent.add(b);
@@ -194,8 +203,9 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   // ---- corners ----
   const zones: Zone[] = [];
   const ray = new THREE.Raycaster();
+  const corners: THREE.Group[] = [];
   data.stations.forEach((st, i) => {
-    const x0 = i * GAP, g = new THREE.Group(); scene.add(g);
+    const x0 = i * GAP, g = new THREE.Group(); scene.add(g); corners.push(g);
     const kind = worldCorner(i, st.role, st.items.length, st.images.length);
     if (kind === "wall" && data.wall === "pictures") {
       // A wall of the site's own pictures: panels fly in to form it and come forward under the pointer.
@@ -206,7 +216,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         const panel = box(pw, ph, 0.08, mat(bookTones[k % bookTones.length].clone(), 0.6));
         if (img) { const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.06, ph - 0.06), new THREE.MeshStandardMaterial({ map: photoTexture(img, (pw - 0.06) / (ph - 0.06)), roughness: 0.55 })); pic.position.z = 0.042; panel.add(pic); }
         const home = new THREE.Vector3(cx + (c - (cols - 1) / 2) * (pw + gapX), cy + ((rows - 1) / 2 - r) * (ph + gapY), -3.1);
-        g.add(panel);
+        panel.userData.own = true; g.add(panel);
         return { panel, home, from: new THREE.Vector3((rng() - 0.5) * 16, 2 + rng() * 6, 5 + rng() * 9), spin: (rng() - 0.5) * 7, delay: 0.15 + rng() * 0.9, lift: 0, want: 0 };
       });
       lamp(g, x0 + 7.9, -1.6, 3.4);
@@ -313,7 +323,7 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
         const rim = box(fw + 0.22, fh + 0.22, 0.1, mat(k % 2 ? darkWood : ink.clone().lerp(darkWood, 0.5), 0.5));
         const matte = new THREE.Mesh(new THREE.PlaneGeometry(fw + 0.08, fh + 0.08), mat(new THREE.Color("#fbf7ee"), 1)); matte.position.z = 0.052;
         const pic = new THREE.Mesh(new THREE.PlaneGeometry(fw - 0.12, fh - 0.12), new THREE.MeshStandardMaterial({ map: photoTexture(img, (fw - 0.12) / (fh - 0.12)), roughness: 0.6 })); pic.position.z = 0.056;
-        f.add(rim, matte, pic); f.position.set(x0 + fx, fy + 0.5, -3.28); g.add(f);
+        f.add(rim, matte, pic); f.position.set(x0 + fx, fy + 0.5, -3.28); f.userData.own = true; g.add(f);
         const spot = new THREE.SpotLight("#fff1d6", night ? 60 : 16, 9, 0.5, 0.7, 1.6); spot.position.set(x0 + fx, fy + 3.2, -0.6); spot.target = f; g.add(spot);
         return { f, pic, z: -3.28, lift: 0, want: 0, sway: rng() * 6, delay: k * 0.13, shown: 0 };
       });
@@ -388,6 +398,33 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     }
   });
 
+  // A room the direction furnishes itself starts empty: walls, floor, light and the site's own
+  // pictures stay; the shelves, tables, booklets, benches and counters this file would add do not
+  // (2026-12-04, owner: "why are there books in a coffee shop?").
+  if (data.props?.length) {
+    for (const g of corners) for (const o of [...g.children]) {
+      if (o.userData.own || (o as THREE.Light).isLight) continue;
+      g.remove(o);
+      o.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const x of Array.isArray(q.material) ? q.material : q.material ? [q.material] : []) x.dispose(); });
+    }
+    for (const z of zones) { z.hover = undefined; z.click = undefined; }
+  }
+
+  // ---- the direction's own objects ----
+  for (const p of data.props ?? []) {
+    const tone = p.tone === "glow" ? new THREE.Color("#ffd9a0") : p.tone === "wood" ? wood.clone() : p.tone === "paper" ? paper.clone().lerp(surface, 0.3) : p.tone === "ink" ? ink.clone() : p.tone === "accent2" ? accent2.clone() : accent.clone();
+    const geo = p.shape === "cylinder" ? new THREE.CylinderGeometry(p.w / 2, p.w / 2, p.h, 28) : p.shape === "sphere" ? new THREE.SphereGeometry(p.w / 2, 28, 18) : p.shape === "cone" ? new THREE.ConeGeometry(p.w / 2, p.h, 28) : p.shape === "torus" ? new THREE.TorusGeometry(p.w / 2, Math.min(p.d, p.w / 2) / 2, 16, 48) : new THREE.BoxGeometry(p.w, p.h, p.d);
+    const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: tone, roughness: 0.6, ...(p.tone === "glow" ? { emissive: new THREE.Color("#ffb347"), emissiveIntensity: night ? 2 : dusk ? 1.2 : 0.5 } : {}) }));
+    const tall = p.shape === "sphere" || p.shape === "torus" ? p.w : p.h;
+    // Placed around what that corner's camera looks at, so the direction's objects are in the picture:
+    // its 0..7 across becomes the width the camera sees, and nothing stands nearer than the camera can frame.
+    const at = zones[Math.min(p.corner, zones.length - 1)]?.pose.subject, x = Math.min(7, Math.max(0, p.x));
+    o.position.set(at ? at.x + (x - 3.5) * 0.85 : Math.min(p.corner, n - 1) * GAP + x, Math.min(6, Math.max(0, p.y)) + tall / 2, Math.min(0.7, Math.max(-2.8, p.z * 0.5))); o.rotation.y = (p.turn * Math.PI) / 180;
+    // Discipline: in a corner that hangs the site's pictures on the wall, nothing the direction built stands in front of them.
+    if ((data.stations[Math.min(p.corner, n - 1)]?.images.length ?? 0) >= 2 && p.tone !== "glow" && o.position.y + tall / 2 > 1.2) { const k = Math.min(1, 1.2 / tall); o.scale.setScalar(k); o.position.y = (tall * k) / 2; }
+    o.castShadow = p.tone !== "glow"; o.receiveShadow = true; scene.add(o);
+  }
+
   // ---- dust in the light ----
   const dustN = 420, dpos = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) dpos.set([-10 + rng() * (span + 20), 0.3 + rng() * 6, -3 + rng() * 9], i * 3);
@@ -400,13 +437,15 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), a = { pos: new THREE.Vector3(), look: new THREE.Vector3() }, b = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const place = (z: Zone, out: { pos: THREE.Vector3; look: THREE.Vector3 }) => {
     const p = z.pose, tall = camera.aspect < 0.95;
-    const dist = p.dist * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
+    // A room with the direction's own objects is seen from nearer and lower, so what it built fills the picture.
+    const own = data.props?.length ? 1 : 0;
+    const dist = p.dist * (1 - own * 0.2) * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
     out.pos.set(p.subject.x + Math.sin(p.yaw) * Math.cos(p.pitch) * dist, p.subject.y + Math.sin(p.pitch) * dist, p.subject.z + Math.cos(p.yaw) * Math.cos(p.pitch) * dist);
     const halfH = dist * Math.tan((camera.fov * Math.PI) / 360), halfW = halfH * camera.aspect;
     // The subject sits to one side on wide screens (the words take the other) and in the upper half on tall ones.
     out.look.copy(p.subject);
     if (tall) out.look.y -= halfH * 0.42; else {
-      out.look.y -= halfH * (p.up ?? 0); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
+      out.look.y -= halfH * ((p.up ?? 0) + own * 0.34); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
   };
   let px = 0, py = 0, tx = 0, ty = 0, moved = false, at = 0, first = true;
   const root = host.parentElement ?? host;
@@ -455,6 +494,21 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
 
   return {
     stamp: () => zones.forEach((z) => z.stamp?.()),
+    shots(width, height) {
+      renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+      const out = zones.map((z) => {
+        place(z, a); camera.position.copy(a.pos); camera.lookAt(a.look);
+        const far = a.pos.distanceTo(a.look); (scene.fog as THREE.Fog).near = far * 0.9 + 6; (scene.fog as THREE.Fog).far = far * 2.4 + 40;
+        sun.position.set(a.look.x - 7, 13, 9); sun.target.position.set(a.look.x, 0, -1); sun.target.updateMatrixWorld();
+        // Everything in view settles first (pictures that fly in, lights that come up), as it has by the time a visitor rests here.
+        const now = performance.now() / 1000, k = zones.indexOf(z);
+        for (let step = 0; step <= 60; step++) zones.forEach((o, j) => { const near = Math.abs(k - j); if (near < 1.6) o.update(now + step * 0.1, Math.min(1, Math.max(0, k - j + 0.5)), near); });
+        renderer.render(scene, camera);
+        return { image: renderer.domElement.toDataURL("image/jpeg", 0.72), side: z.pose.side };
+      });
+      size(); first = true;
+      return out;
+    },
     dispose() {
       cancelAnimationFrame(frame); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", tick);
       root.removeEventListener("pointermove", onMove); root.removeEventListener("click", onClick); root.style.cursor = "";

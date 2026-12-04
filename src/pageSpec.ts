@@ -1,4 +1,5 @@
-import { worldLights, worldShelves, worldWalls } from "./worlds";
+import { WorldFillSchema, WorldPropSchema, worldLights, worldShelves, worldWalls } from "./worlds";
+import { ixBuilds, ixCuts, ixMarks, ixOpens, IxCarrySchema, IxScreenSchema, IxShotSchema } from "./ixStaging";
 import { ArtPlanSchema, type ArtPlan } from "./artPlan";
 import { SpaceSchema, type Space } from "./designPatch";
 import { AiContentSchema, AssetCreditSchema } from "./smartFillSchema";
@@ -715,7 +716,7 @@ const PageObject = z
     designControl: z.object({ composition: z.literal(true).optional(), style: z.literal(true).optional(), conceptMotion: z.boolean().optional(), layoutConcept: z.enum(conceptIds).nullable().optional(), layoutTheme: z.enum(themeIds).nullable().optional() }).strict().optional(),
     // Interactive extras the author switched on: a pricing builder and a gallery view switch.
     // A 3D signature scene on one section (stageScene.ts), chosen by a design direction.
-    extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional(), stage: z.object({ scene: z.enum(stageScenes), section: z.enum(sectionRoles), strength: z.number().min(0).max(1) }).strict().optional(), world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls) }).strict().optional(), interact: z.object({ verb: z.string().trim().min(1).max(8), options: z.array(z.object({ label: z.string().trim().min(1).max(10), line: z.string().trim().max(24) }).strict()).min(2).max(5) }).strict().optional() }).strict().optional(),
+    extras: z.object({ pricingBuilder: z.boolean().optional(), galleryViews: z.boolean().optional(), stage: z.object({ scene: z.enum(stageScenes), section: z.enum(sectionRoles), strength: z.number().min(0).max(1) }).strict().optional(), world: z.object({ light: z.enum(worldLights), shelves: z.enum(worldShelves), wall: z.enum(worldWalls), stock: WorldFillSchema.optional(), props: z.array(WorldPropSchema).max(18).optional() }).strict().optional(), interact: z.object({ verb: z.string().trim().min(1).max(8), options: z.array(z.object({ label: z.string().trim().min(1).max(10), line: z.string().trim().max(24), close: z.string().trim().max(24).optional() }).strict()).min(2).max(5), open: z.enum(ixOpens).optional(), mark: z.enum(ixMarks).optional(), cut: z.enum(ixCuts).optional(), build: z.enum(ixBuilds).optional(), screens: z.array(IxScreenSchema).max(8).optional(), shots: z.array(IxShotSchema).max(6).optional(), carry: IxCarrySchema.optional() }).strict().optional() }).strict().optional(),
     brand: BrandSchema.optional(),
     // Site design tokens (designTokens.ts). A site that has them is drawn from them alone, not
     // from the older theme, concept and art-direction looks; one without keeps its exact look.

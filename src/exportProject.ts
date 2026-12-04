@@ -26,6 +26,7 @@ import worldSource from "./World3D.tsx?raw";
 import interactSource from "./Interact.tsx?raw";
 import worldSceneSource from "./worldScene.ts?raw";
 import worldsSource from "./worlds.ts?raw";
+import ixStagingSource from "./ixStaging.ts?raw";
 import cinematicTextSource from "./CinematicText.tsx?raw";
 import storyMotionSource from "./StoryMotion.tsx?raw";
 import advancedMotionSource from "./AdvancedMotion.tsx?raw";
@@ -169,6 +170,7 @@ export async function exportProjectFiles(
     { path: "src/World3D.tsx", content: worldSource },
     { path: "src/worldScene.ts", content: worldSceneSource },
     { path: "src/worlds.ts", content: worldsSource },
+    { path: "src/ixStaging.ts", content: ixStagingSource },
     { path: "src/physics.ts", content: physicsSource },
     { path: "src/PhysicsTags.tsx", content: physicsTagsSource },
     { path: "src/FoldReveal.tsx", content: foldSource },

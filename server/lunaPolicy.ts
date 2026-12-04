@@ -11,16 +11,20 @@ export function activeModel():ModelId{
  const m=typeof process!=='undefined'?process.env?.SKETCH_AI_MODEL:undefined;
  return m===SOL_MODEL?SOL_MODEL:LUNA_MODEL;
 }
-export const LUNA_MAX_INPUT_TOKENS=8192;
+// 12,288 since 2026-12-04 (owner): the direction now composes every screen and builds the 3D room
+// itself, and those rules no longer fit in 8,192. Worst-case reserve per request: 5,632 micros.
+export const LUNA_MAX_INPUT_TOKENS=12288;
 // The local Sol server (the owner's own key and budget) may send the larger request the three kinds
-// of direction need; the public site stays on Luna and its 8,192 cap.
+// of direction need; the public site stays on Luna and its 12,288 cap.
 export const maxInputTokens=()=>activeModel()===SOL_MODEL?16384:LUNA_MAX_INPUT_TOKENS;
 // Generating a site (2026-12-01, approved by the owner): three design strategies with tokens plus
 // copy in 智慧補全／自由創作 need more than 4,096 output tokens, and a longer answer takes longer.
 export const LUNA_MAX_OUTPUT_TOKENS=8192;
-export const LUNA_GENERATION_TIMEOUT_MS=60000;
+// 120 s since 2026-12-04: with the room, the composed screens and the camera in one answer, a real
+// generation took 58 s and then timed out at 60 s (a paid slot lost). Output and cost caps are unchanged.
+export const LUNA_GENERATION_TIMEOUT_MS=120000;
 // 40 KB (the owner raised it from 24 KB on 2026-12-01, for the three kinds of direction, their idea and own words): each direction now carries motion, interactions and the
-// references it learned from; the input-token cap still bounds the cost (8,192 on Luna and the
+// references it learned from; the input-token cap still bounds the cost (12,288 on Luna and the
 // public site; 16,384 on the local Sol server, see maxInputTokens).
 export const LUNA_MAX_REQUEST_BYTES=40960;
 export const LUNA_RATES=Object.freeze({input:.10,cachedInput:.01,cacheWrite30m:.125,cacheWrite12h:.25,output:.50});

@@ -10,7 +10,7 @@ PageSpec v2 透過 strict 驗證及受控 Registry 渲染；不得執行任意 J
 ## 後續必須完成
 公開付費 AI API 前需真正服務端認證、授權、輸入上限、速率／並行／成本限制、逾時與有限重試；CORS 不是認證。API 不返回堆疊或秘密。外部資產須處理 SSRF、惡意 URL 與使用者同意；自訂程式需另來源沙箱。
 ## 驗證
-Schema 測試拒絕未知程式欄位、惡意 URL、不合法效果、重複 ID、超界。瀏覽器測試確認 HTML 字串只顯示為文字。安全結果與依賴稽核見 開發分支 claude/gallant-cerf-2vjpdm 的 STATUS.md。未實作 API 的防護測試 NOT TESTED。
+Schema 測試拒絕未知程式欄位、惡意 URL、不合法效果、重複 ID、超界。瀏覽器測試確認 HTML 字串只顯示為文字。安全結果與依賴稽核見 STATUS.md。未實作 API 的防護測試 NOT TESTED。
 
 ## Phase 2 Renderer 信任邊界
 PageSpec、檔名與本機內容都不可信。UI 限制 200 KB；PageSchema 在遞迴驗證前限制物件深度、項目及字元總量，拒絕循環參照，再驗證整頁 200 節點／10 層、UUID 唯一性與 anchor 目標。
@@ -118,7 +118,7 @@ D1額度在Provider前以固定主鍵原子保留，失敗／逾時／重新部�
 本輪只準備與Mock驗證，SKETCH_AI_ENABLED與SKETCH_AI_TEST_APPROVED保持false；模型／當日費率／Project支出設定／安全Key／具體付費同意待完成。不得因使用者安裝外掛或環境已有Key就發付費請求。
 
 ## 2026-11-17 Luna單次安全合約更新
-Luna-only、Standard-only、max4096 output含reasoning、完整request<=16384 bytes、精確免費counter<=8192 input、30m cache-write最壞預留固定價格。Unknown count或D1 preflight proof不匹配就拒絕，沒有heuristic fallback。正式Sites dispatch身分與可信owner policy初始核對後固定於D1；不再接受env或browser提供owner ID作初始身分證明。保留原永久單次paid slot。owner背景model/count檢查只使用免費端點，不調generate、不自動重試或啟用。帳務確認為獨立false gate，兩個生成旗標仍false。新表不保存Key／Prompt／草稿原文；原生Secret值不輸出，根頁面不回傳任何preflight秘密。
+Luna-only、Standard-only、max4096 output含reasoning、完整request<=16384 bytes、精確免費counter<=12288 input（2026-12-04 擁有者調高）、30m cache-write最壞預留固定價格。Unknown count或D1 preflight proof不匹配就拒絕，沒有heuristic fallback。正式Sites dispatch身分與可信owner policy初始核對後固定於D1；不再接受env或browser提供owner ID作初始身分證明。保留原永久單次paid slot。owner背景model/count檢查只使用免費端點，不調generate、不自動重試或啟用。帳務確認為獨立false gate，兩個生成旗標仍false。新表不保存Key／Prompt／草稿原文；原生Secret值不輸出，根頁面不回傳任何preflight秘密。
 
 ## 2026-11-18：20種進階動畫擴充
 新增20個唯一Preset沿用MotionSchema／targetId／strict controls與PageSchema、Patch scope驗證，不建立第二套動畫協定。顏色、SVG圖形、播放方向及排序均為枚舉；SVG path由原始碼固定，不接受外部SVG、CSS、HTML、JS或路徑字串。文字以字素及DOM Range量測；暫時呈現層aria-hidden，原文始終保留，超過100字素或12行靜態降級；resize取消過期量測。
@@ -155,3 +155,9 @@ React匯出複製同一AdvancedMotion原始碼、Schema及CSS，不含Provider�
 - Unsplash：2026-11-30 起從產品移除（沒有入口、路由與設定）。先前已放入的照片仍只從 credits 讀取並驗證過的 images.unsplash.com 網址顯示，保留署名；CSP 因此仍保留 images.unsplash.com。
 - Openverse：設定 client id／secret 時用 client credentials token（快取到到期前 1 分鐘，被拒改匿名）；讀 `x-ratelimit-available-*`，用完就停到該時段結束；每 700 ms 最多一次。
 - 參考圖與靈感截圖存在獨立的 IndexedDB 資料庫（`sketch2site-study`，最多 40 張／24 MB，重新編碼 JPEG、讀取時核對 SHA-256），不占網站照片名額，不進網站或匯出。
+
+## 2026-12-04：AI 看自己排的畫面（/api/generation/restage）
+與 critic 相同的保護：同源、登入、CSRF、單次名額原子預留（不退還）、預算上限。輸入只收 JPEG（檢查檔頭）、每屏的數字、每屏有哪些元件與最多 40 字的文字、三欄簡短需求；嚴格 schema，多餘欄位拒絕。輸出只有一句說明與同樣屏數的數字（位置、寬高、傾斜、圓角、進場），屏數不同或含其他欄位整份不用；該屏沒有的元件種類會丟掉。AI 仍不輸出 HTML、CSS、連結或 id；文字、圖片、連結都不經過這條路改動。圖片不儲存、不記錄。
+
+## 2026-12-04：AI 看自己搭的房間（/api/generation/reroom）
+與 restage 相同的保護（同源、登入、CSRF、單次名額、預算）。輸入只收 JPEG、最多 18 個幾何體的數字與固定選項、每個角落的標題／角色／照片數、三欄簡短需求。輸出只有一句說明與幾何體；含其他欄位、形狀不在清單內、或幾乎清空房間的答案整份不用；放在不存在角落的幾何體會丟掉。不接受模型檔、貼圖或任何網址。
