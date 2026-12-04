@@ -276,7 +276,9 @@
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free] .page-section[data-ix-first] > * { opacity: calc(1 - var(--ix-out, 0) * 1.3); }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free] .page-section[data-ix-first] .page-image { display: none !important; }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free] .page-section[data-ix-first] h1.page-heading { font-size: clamp(40px, 6.4cqi, 108px) !important; line-height: 1.05 !important; }
-.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free]:not([data-ix-narrow]) :is(.page-heading, .page-paragraph)[data-ix-free-part] { text-shadow: 0 0 .5em var(--d-paper, #fffaf0), 0 0 .2em var(--d-paper, #fffaf0); }
+.rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free]:not([data-ix-narrow]) :is(.page-heading, .page-paragraph)[data-ix-plate] { background: var(--d-paper, #fffaf0); box-shadow: 0 0 0 .35em var(--d-paper, #fffaf0); }
+/* A still copy for the direction to look at: every screen arrived, nothing floating over it. */
+[data-ix-still] :is(.ix-hud, .ix-carry-layer, .ix-cursor, .ix-close) { display: none !important; }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-free] [data-ix-free-part] { will-change: transform, opacity; }
 .rendered-page[data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-interact="on"][data-ix-measuring] .page-section[data-ix-scene][data-ix-cam][data-ix-cam][data-ix-cam] > * { transform: none !important; }
 .ix-stage.is-free { right: auto; background: none; box-shadow: 0 30px 70px rgb(0 0 0 / .22); opacity: calc(1 - var(--ix-scroll, 0) * 6); }

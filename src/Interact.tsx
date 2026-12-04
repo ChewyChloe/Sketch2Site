@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 // answers the choice made at the start. Pictures sit on a rail to drag and the cursor names what
 // can be done. The page's own content stays where it is; this only adds layers and marks, and
 // does nothing when the visitor prefers less motion.
-import { carryAt, shotPose, stagingFor, type IxDirected, type IxPart, type IxStaging } from "./ixStaging";
+import { carryAt, shotPose, stagingFor, tidyScreens, titleStep, IX_MARGIN, IX_COLUMN, type IxDirected, type IxPart, type IxStaging } from "./ixStaging";
 /** One of a screen's parts, placed by the direction: its elements move as one piece from where the page put them. */
 type Placed = { els: HTMLElement[]; scene: number; i: number; part: IxPart; dx: number; dy: number; s: number; turn: number };
 const groups: Record<string, string> = { title: ".page-heading", text: ".page-paragraph", items: ".page-card", picture: ".page-image", action: ":is(.page-button, .page-form)" };
@@ -60,6 +60,8 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
     const acts = sections.filter((s) => s !== hero && !s.classList.contains("role-footer"));
     const parts: HTMLElement[] = [];
     let placed: Placed[] = [], born = 0;
+    // The direction's screens, held to the grid (ixStaging.ts). A still copy shows every screen arrived, for the direction to look at.
+    const laid = screens ? tidyScreens(screens) : [], still = !!root.closest("[data-ix-still]");
     let scroller: HTMLElement | null = root.parentElement;
     while (scroller && !(scroller.scrollHeight > scroller.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
     const viewH = () => (scroller ? scroller.clientHeight : window.innerHeight);
@@ -71,11 +73,11 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       // Each screen knows how far it has arrived (in) and how far the next one has covered it (out).
       const rootY = root.getBoundingClientRect().top - viewTop(), vh = viewH(), small = root.clientWidth < 720;
       // (A screen the page ends on before it reaches the top still counts as fully arrived at the very end.)
-      const ins = tops.map((t) => { const most = 1 - (rootY + y - total + t) / vh; return Math.min(1, Math.max(0, (1 - (rootY + t) / vh) / (most > 0.15 && most < 1 ? most : 1))); });
-      acts.forEach((s, i) => { s.style.setProperty("--ix-in", ins[i].toFixed(3)); s.style.setProperty("--ix-out", (ins[i + 1] ?? 0).toFixed(3)); });
-      hero.style.setProperty("--ix-out", (ins[0] ?? 0).toFixed(3));
+      const ins = still ? tops.map(() => 1) : tops.map((t) => { const most = 1 - (rootY + y - total + t) / vh; return Math.min(1, Math.max(0, (1 - (rootY + t) / vh) / (most > 0.15 && most < 1 ? most : 1))); });
+      acts.forEach((s, i) => { s.style.setProperty("--ix-in", ins[i].toFixed(3)); s.style.setProperty("--ix-out", (still ? 0 : ins[i + 1] ?? 0).toFixed(3)); });
+      hero.style.setProperty("--ix-out", (still ? 0 : ins[0] ?? 0).toFixed(3));
       // The direction's own camera on each screen, and the thing it carries from screen to screen.
-      acts.forEach((s, i) => { const shot = cams?.[i]; if (!shot) return; const c = shotPose(shot, ins[i], ins[i + 1] ?? 0);
+      acts.forEach((s, i) => { const shot = cams?.[i]; if (!shot) return; const c = shotPose(shot, ins[i], still ? 0 : ins[i + 1] ?? 0);
         // A phone has no room at the sides: the camera pans and tilts less there, and never pushes text off the screen.
         if (small) { c.x *= 0.25; c.tilt *= 0.4; c.zoom = Math.min(1.12, Math.max(0.86, c.zoom)); }
         s.style.setProperty("--ix-cam", `translate(${c.x.toFixed(2)}%, ${c.y.toFixed(2)}%) scale(${c.zoom.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`); });
@@ -86,9 +88,9 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
         thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
       // Each part the direction placed: from where it comes in, to where the direction put it.
       if (placed.length) {
-        const W = root.clientWidth, load = Math.min(1, (performance.now() - born) / 1100);
+        const W = root.clientWidth, load = still ? 1 : Math.min(1, (performance.now() - born) / 1100);
         for (const p of placed) {
-          const raw = p.scene < 0 ? load * 1.4 - p.i * 0.12 : ((ins[p.scene] ?? 1) - 0.3 - p.i * 0.07) / 0.45, k0 = Math.min(1, Math.max(0, raw)), k = k0 * k0 * (3 - 2 * k0), f = p.part.from, far = small ? 0.3 : 1;
+          const raw = still ? 1 : p.scene < 0 ? load * 1.4 - p.i * 0.12 : ((ins[p.scene] ?? 1) - 0.3 - p.i * 0.07) / 0.45, k0 = Math.min(1, Math.max(0, raw)), k = k0 * k0 * (3 - 2 * k0), f = p.part.from, far = small ? 0.3 : 1;
           const t = `translate(${(p.dx + (f.x * far * W / 100) * (1 - k)).toFixed(1)}px, ${(p.dy + (f.y * vh / 100) * (1 - k)).toFixed(1)}px) rotate(${(p.turn + f.tilt * (1 - k)).toFixed(2)}deg) scale(${(p.s * (f.zoom + (1 - f.zoom) * k)).toFixed(3)})`;
           for (const e of p.els) { e.style.transform = t; e.style.opacity = k.toFixed(3); }
         }
@@ -114,23 +116,25 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       // A screen holds still under the next one only if all of it fits the window.
       // The last one is never held: nothing arrives over it, and its closing line scrolls with it.
       // (Screens the direction composed are each exactly one window, so all of them hold.)
-      acts.forEach((s, i) => s.toggleAttribute("data-ix-pin", i < acts.length - 1 && ((free && rr.width >= 720) || s.offsetHeight <= vh + 2)));
+      acts.forEach((s, i) => s.toggleAttribute("data-ix-pin", !still && i < acts.length - 1 && ((free && rr.width >= 720) || s.offsetHeight <= vh + 2)));
       setScenes({ count: acts.length, last: acts.length ? tops[tops.length - 1] : null });
       if (free) place(rr, vh);
       onScroll();
     };
     // Reads where the page put each part, then works out the move to where the direction wants it.
     const place = (rr: DOMRect, vh: number) => {
-      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; }
+      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; delete e.dataset.ixPlate; }
       root.setAttribute("data-ix-measuring", "");
       const small = rr.width < 720, H = Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top));
       const next: Placed[] = [], open: { pic?: React.CSSProperties; pick?: React.CSSProperties } = {};
       [hero, ...acts].forEach((s, n) => {
         // The screen is the section itself (a side menu takes its own room).
         const sr = s.getBoundingClientRect(), fits = !small, h = n === 0 ? H : vh, W = sr.width, x0 = sr.left - rr.left;
-        const all = screens?.[n]?.parts ?? [];
+        const all = laid[n]?.parts ?? [];
+        // Where each part of this screen ends up, to keep words off one another and to see which sit on a picture.
+        const wordsAt: { p: Placed; x: number; y: number; hw: number; hh: number }[] = [], pics: { l: number; t: number; r: number; b: number }[] = [];
         all.forEach((part, i) => {
-          if (n === 0 && part.what === "picture") { if (!small) open.pic = { left: x0 + ((part.x - part.w / 2) / 100) * W, top: sr.top - rr.top + ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, width: (part.w / 100) * W, height: ((part.h || part.w * 0.75 * W / H) / 100) * H, borderRadius: `${part.round}%`, rotate: `${part.turn}deg` }; return; }
+          if (n === 0 && part.what === "picture") { if (!small) { pics.push({ l: ((part.x - part.w / 2) / 100) * W, r: ((part.x + part.w / 2) / 100) * W, t: ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, b: ((part.y + (part.h || part.w * 0.75 * W / H) / 2) / 100) * H }); open.pic = { left: x0 + ((part.x - part.w / 2) / 100) * W, top: sr.top - rr.top + ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, width: (part.w / 100) * W, height: ((part.h || part.w * 0.75 * W / H) / 100) * H, borderRadius: `${part.round}%`, rotate: `${part.turn}deg` }; } return; }
           if (part.what === "choice") { if (n === 0 && !small) open.pick = { left: x0 + (Math.min(92, Math.max(8, part.x)) / 100) * W, top: sr.top - rr.top + (Math.min(94, Math.max(6, part.y)) / 100) * H, rotate: `${part.turn}deg` }; return; }
           const sel = groups[part.what]; if (!sel) return;
           let els = [...s.querySelectorAll<HTMLElement>(sel)].filter((e) => !e.parentElement?.closest(".page-card") && e.offsetWidth > 0);
@@ -155,12 +159,31 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           if (fits) {
             // Its width is the direction's; it never grows past the screen, and stays inside it.
             sc = part.what === "text" || framed ? 1 : Math.min(part.what === "action" ? 1.7 : 4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
-            const hw = (uw * sc) / 2, hh = (uh * sc) / 2;
-            const tx = Math.min(W - hw - 8, Math.max(hw + 8, (part.x / 100) * W)), ty = Math.min(h - hh - 8, Math.max(hh + 8, (part.y / 100) * h));
+            // A title takes one of a few sizes, the same steps on every screen.
+            if (part.what === "title") { const size = parseFloat(getComputedStyle(els[0]).fontSize) || 32; let px = titleStep(size * sc, W); while (px > W * 0.021 && (uw * px) / size > W * (1 - IX_MARGIN / 50)) px = titleStep(px - 1, W); sc = px / size; }
+            const hw = (uw * sc) / 2, hh = (uh * sc) / 2, left = ((part.x - part.w / 2) / 100) * W, right = ((part.x + part.w / 2) / 100) * W, edge = (IX_MARGIN / 100) * W;
+            // Words start on the column the direction named (or end on it, when they were set against the right margin); centred ones stay centred.
+            const mid = Math.abs(part.x - 50) < 2 || part.what === "picture" || part.what === "items", toRight = !mid && right >= W - edge - 1 && left > edge + (IX_COLUMN / 100) * W;
+            const want = mid ? (part.x / 100) * W : toRight ? right - hw : left + hw;
+            const tx = Math.min(W - hw - (framed && part.w >= 99 ? 0 : 8), Math.max(hw + (framed && part.w >= 99 ? 0 : 8), want)), ty = Math.min(h - hh - 8, Math.max(hh + 8, (part.y / 100) * h));
             dx = sr.left + tx - cx; dy = sr.top + ty - cy; turn = part.turn;
+            const made: Placed = { els, scene: n - 1, i, part, dx, dy, s: sc, turn };
+            next.push(made);
+            if (part.what === "picture") pics.push({ l: tx - hw, r: tx + hw, t: ty - hh, b: ty + hh }); else wordsAt.push({ p: made, x: tx, y: ty, hw, hh });
+            return;
           }
           next.push({ els, scene: n - 1, i, part, dx, dy, s: sc, turn });
         });
+        // The last screen's top belongs to the line that answers the visitor's choice.
+        if (fits && all.length && n > 1 && n === acts.length) wordsAt.push({ p: { els: [], scene: n - 1, i: 0, part: all[0], dx: 0, dy: 0, s: 1, turn: 0 }, x: W / 2, y: h * 0.09, hw: W * 0.3, hh: h * 0.08 });
+        // Words never sit on other words: from the top down, each one that would is moved under the one it hits.
+        const gap = h * 0.025; wordsAt.sort((a, b) => a.y - a.hh - (b.y - b.hh));
+        wordsAt.forEach((b, j) => { for (const a of wordsAt.slice(0, j)) if (Math.abs(a.x - b.x) < a.hw + b.hw + 8 && b.y - b.hh < a.y + a.hh + gap && b.y + b.hh > a.y - a.hh) { const to = a.y + a.hh + gap + b.hh; b.p.dy += to - b.y; b.y = to; } });
+        // If that pushed the last of them off the screen, all of them move up together.
+        const mine = wordsAt.filter((b) => b.p.els.length), over = Math.max(0, ...mine.map((b) => b.y + b.hh + 8 - h)), room = Math.min(...mine.map((b) => b.y - b.hh - 8), over);
+        if (over > 0 && room > 0 && !(n > 1 && n === acts.length)) for (const b of mine) { b.p.dy -= room; b.y -= room; }
+        // Words that land on a picture get a plain plate behind them, so they read.
+        for (const b of wordsAt) { const hit = pics.some((q) => Math.max(0, Math.min(q.r, b.x + b.hw) - Math.max(q.l, b.x - b.hw)) * Math.max(0, Math.min(q.b, b.y + b.hh) - Math.max(q.t, b.y - b.hh)) > b.hw * b.hh * 1.2); if (hit && b.p.part.what !== "action") for (const e of b.p.els) e.dataset.ixPlate = ""; }
       });
       // A button the direction gave no place sits just under the screen's words, never on top of them.
       [hero, ...acts].forEach((s, n) => {
@@ -224,7 +247,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
       root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); root.removeAttribute("data-ix-free"); root.removeAttribute("data-ix-measuring"); delete hero.dataset.ixStage; delete hero.dataset.ixFirst;
-      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; } hero.style.removeProperty("--ix-out");
+      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; delete e.dataset.ixPlate; } hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
       acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });

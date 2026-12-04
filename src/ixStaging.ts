@@ -57,3 +57,36 @@ export function carryAt(carry: IxCarry, at: number) {
   const last = carry.stops.length - 1, p = Math.min(last, Math.max(0, at)), i = Math.min(last - 1, Math.floor(p)), k = ease(p - i), a = carry.stops[i], b = carry.stops[i + 1];
   return { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), size: mix(a.size, b.size, k), turn: mix(a.turn, b.turn, k), round: mix(a.round, b.round, k) };
 }
+
+// Design discipline for screens the direction composed (2026-12-04, owner: "give the AI
+// discipline, not templates"). The direction still decides what goes where; its numbers are then
+// held to what a designer would hold them to: side margins and twelve columns that every edge
+// sits on, a steady vertical rhythm, one tilted piece per screen at most (never running text),
+// and one corner rounding for every framed picture on the site.
+export const IX_MARGIN = 6, IX_COLUMN = (100 - IX_MARGIN * 2) / 12;
+const onColumn = (v: number) => Math.min(100 - IX_MARGIN, Math.max(IX_MARGIN, IX_MARGIN + Math.round((v - IX_MARGIN) / IX_COLUMN) * IX_COLUMN));
+const corners = [0, 2, 6] as const;
+const corner = (v: number) => corners.reduce((a, c) => (Math.abs(c - v) < Math.abs(a - v) ? c : a), 0 as number);
+export function tidyScreens(screens: IxScreen[]): IxScreen[] {
+  // The rounding most framed pictures were given (circles stay circles).
+  const counts = new Map<number, number>();
+  for (const s of screens) for (const p of s.parts) if (p.what === "picture" && p.round < 40) counts.set(corner(p.round), (counts.get(corner(p.round)) ?? 0) + 1);
+  const round = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+  return screens.map((s) => {
+    let keep = -1;
+    s.parts.forEach((p, i) => { if ((p.what === "title" || p.what === "picture") && Math.abs(p.turn) >= 1.5 && (keep < 0 || Math.abs(p.turn) > Math.abs(s.parts[keep].turn))) keep = i; });
+    return { parts: s.parts.map((p, i) => {
+      let l = p.x - p.w / 2, r = p.x + p.w / 2;
+      // A picture that runs off both sides is full-bleed; everything else sits on the columns.
+      if (p.what === "picture" && p.w >= 94) { l = 0; r = 100; }
+      else if (p.what === "action" || p.what === "choice") { const w = r - l; l = Math.min(onColumn(l), 100 - IX_MARGIN - w); r = l + w; }
+      else { l = onColumn(l); r = Math.max(onColumn(r), l + IX_COLUMN * 2); if (r > 100 - IX_MARGIN + 0.01) { r = 100 - IX_MARGIN; l = Math.min(l, r - IX_COLUMN * 2); } }
+      const words = p.what !== "title" && p.what !== "picture";
+      return { ...p, x: (l + r) / 2, w: r - l, y: Math.round(p.y / 2.5) * 2.5, turn: i === keep ? Math.min(8, Math.max(-8, p.turn)) : 0,
+        round: p.what === "picture" ? (p.round >= 40 ? 50 : round) : 0, from: words ? { ...p.from, tilt: 0 } : p.from };
+    }) };
+  });
+}
+/** Title sizes, as shares of the screen's width: a title takes the largest step that fits what the direction asked for. */
+export const ixTitleSteps = [0.02, 0.032, 0.05, 0.08, 0.125] as const;
+export const titleStep = (size: number, width: number) => { const s = ixTitleSteps.map((k) => k * width); return [...s].reverse().find((v) => v <= size + 0.5) ?? s[0]; };
