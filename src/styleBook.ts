@@ -179,26 +179,14 @@ const byId = new Map(styleBook.map((x) => [x.id, x]));
 /** The style with this id; undefined for an unknown or missing id (an older or newer list). */
 export const styleById = (id: string | undefined | null) => (id ? byId.get(id) : undefined);
 
-/** What the AI reads for a picked style: its English name and cues, never the id alone. */
-export const lookCue = (id: string | undefined) => { const x = styleById(id); return x ? `${x.en}: ${x.cue}`.slice(0, 140) : undefined; };
+/** What the AI reads for a picked style: the tone to design in (name and cue words), never the id alone. */
+export const lookCue = (id: string | undefined) => { const x = styleById(id); return x ? `tone, not objects to show: ${x.en}: ${x.cue}`.slice(0, 170) : undefined; };
 
 /** The picked style as a design direction: the site is drawn from its tokens; nothing moves. */
 export function styleDirection(look: StyleLook): Direction {
   return { name: look.name.slice(0, 12), why: look.about.slice(0, 60), concept: "none", theme: "classic", composition: "tidy", plan: null, compose: null, art: null, tokens: look.tokens };
 }
 
-const fontWords: Record<string, string> = { sans: "黑體", serif: "襯線字", rounded: "圓體", mono: "等寬字", display: "粗黑體", hand: "手寫感" };
-/** What picking this style changes on the site, in a few plain words. */
-export function lookEffects(look: StyleLook): string[] {
-  const t = look.tokens;
-  return [
-    fontWords[t.headingFont ?? "sans"] + "標題",
-    (t.radius ?? 12) >= 20 ? "大圓角" : (t.radius ?? 12) <= 4 ? "直角" : "小圓角",
-    t.shadow === "hard" ? "硬陰影" : t.shadow === "soft" ? "柔陰影" : "",
-    (t.border ?? 0) >= 2 ? "粗框線" : "",
-    t.texture && t.texture !== "none" ? ({ paper: "紙紋", grain: "顆粒", dots: "網點", grid: "格線" } as const)[t.texture] : "",
-  ].filter(Boolean);
-}
 
 /** Styles matching a search (name, English name or description), within a group when given. */
 export function searchStyles(text: string, group?: StyleGroup | "all") {

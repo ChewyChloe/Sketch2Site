@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { lookEffects, searchStyles, styleBook, styleById, styleGroups, styleStories, type StyleGroup, type StyleLook } from "./styleBook";
+import { searchStyles, styleBook, styleById, styleGroups, styleStories, type StyleGroup, type StyleLook } from "./styleBook";
 import { pickable, styleArt } from "./styleArt";
 
 const ready = styleBook.filter(pickable).length;
@@ -8,23 +8,20 @@ const ready = styleBook.filter(pickable).length;
 function Art({ look }: { look: StyleLook }) {
   const src = styleArt(look);
   return src ? <img src={src} alt="" width={240} height={160} loading="lazy" decoding="async" />
-    : <span className="stylebook-soon" aria-hidden="true">{look.colors.map((c, i) => <i key={i} style={{ background: c }} />)}<b>圖片準備中</b></span>;
+    : <span className="stylebook-soon" aria-hidden="true">{look.colors.map((c, i) => <i key={i} style={{ background: c }} />)}<b>未開放</b></span>;
 }
 import "./styleBook.css";
 
 /**
- * 風格清單: every named style with its picture and one sentence about it (on hover, and when
- * picked). A style without a picture yet is read-only. Picking one shows what it changes on the
- * site (colours, type, shape, texture) before it is used; nothing is applied until confirmed.
+ * 風格清單: every named style with its picture and one sentence about it (on hover). A style
+ * without a picture yet is read-only. Clicking a style picks it: it is the tone the AI designs in.
  */
 export function StyleBook({ value, onPick, onClose }: { value?: string; onPick(id: string | undefined): void; onClose(): void }) {
   const [group, setGroup] = useState<StyleGroup | "all">("all");
   const [text, setText] = useState("");
-  const [picked, setPicked] = useState(value);
   const box = useRef<HTMLDivElement>(null);
   // Styles that can be picked come first; the read-only ones follow in their own order.
   const list = useMemo(() => { const all = searchStyles(text, group); return [...all.filter(pickable), ...all.filter((x) => !pickable(x))]; }, [text, group]);
-  const look = styleById(picked);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
     box.current?.focus();
@@ -40,7 +37,7 @@ export function StyleBook({ value, onPick, onClose }: { value?: string; onPick(i
         <header className="stylebook-head">
           <div>
             <h2>風格清單</h2>
-            <p>{styleBook.length} 種視覺風格，目前 {ready} 種可以選。選一種，網站就照它的配色、字體和形狀來畫。</p>
+            <p>{styleBook.length} 種視覺風格，目前 {ready} 種可以選。選一種當作網站的調性，AI 會照這個感覺來設計。</p>
           </div>
           <label className="stylebook-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
@@ -59,9 +56,9 @@ export function StyleBook({ value, onPick, onClose }: { value?: string; onPick(i
           {list.map((x) => {
             const can = pickable(x);
             return (
-              <button key={x.id} type="button" className="stylebook-card" aria-pressed={can ? picked === x.id : undefined} aria-disabled={!can || undefined}
-                aria-label={`${x.name}（${x.en}）${can ? "" : "，圖片準備中，還不能選"}`} aria-describedby={"story-" + x.id}
-                onClick={() => can && setPicked(x.id)} onDoubleClick={() => can && onPick(x.id)}>
+              <button key={x.id} type="button" className="stylebook-card" aria-pressed={can ? value === x.id : undefined} aria-disabled={!can || undefined}
+                aria-label={`${x.name}（${x.en}）${can ? "" : "，未開放"}`} aria-describedby={"story-" + x.id}
+                onClick={() => can && onPick(x.id)}>
                 <span className="stylebook-art">
                   <Art look={x} />
                   <span className="stylebook-story" id={"story-" + x.id}>{styleStories[x.id]}</span>
@@ -73,28 +70,6 @@ export function StyleBook({ value, onPick, onClose }: { value?: string; onPick(i
           })}
           {!list.length && <p className="stylebook-empty">找不到「{text.trim()}」，換個字或切到「全部」試試。</p>}
         </div>
-        <footer className="stylebook-foot">
-          {look ? (
-            <div className="stylebook-picked">
-              <span className="stylebook-picked-art"><Art look={look} /></span>
-              <div>
-                <strong>{look.name}</strong>
-                <p>{styleStories[look.id]}</p>
-                <div className="stylebook-effects" aria-label="會套用到網站的設定">
-                  <span className="stylebook-swatches" aria-hidden="true">{look.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
-                  {lookEffects(look).map((w) => <span key={w}>{w}</span>)}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="stylebook-hint">滑鼠移到圖上看說明，點一下看它會帶進網站的配色與字體。</p>
-          )}
-          <div className="stylebook-actions">
-            {value && <button type="button" onClick={() => onPick(undefined)}>不指定風格</button>}
-            <button type="button" className="primary" disabled={!look || !pickable(look)} onClick={() => look && pickable(look) && onPick(look.id)}>用這個風格</button>
-          </div>
-          <small className="stylebook-credit">示意圖只表現風格的感覺，圖裡的效果不會自動出現在網站上。風格名單參考 Tenten「視覺風格關鍵字指南」。</small>
-        </footer>
       </div>
     </div>,
     document.body,

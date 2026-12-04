@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DesignTokensSchema } from "./designTokens";
 import { DirectionSchema } from "./directions";
-import { lookCue, lookEffects, searchStyles, styleBook, styleById, styleDirection, styleGroups, styleStories } from "./styleBook";
+import { lookCue, searchStyles, styleBook, styleById, styleDirection, styleGroups, styleStories } from "./styleBook";
 import { readdirSync } from "node:fs";
 import { ownerPictures, pickable, styleArt } from "./styleArt";
 import { blank, CanvasSchema, createNode } from "./spec";
@@ -30,7 +30,6 @@ describe("風格清單", () => {
       expect(contrast(x.colors[4], x.colors[1]), x.id + " ink on surface").toBeGreaterThanOrEqual(4.5);
       expect(contrast(x.colors[0], x.colors[2]), x.id + " accent on paper").toBeGreaterThanOrEqual(3);
       expect(x.about.length, x.id).toBeLessThanOrEqual(30);
-      expect(lookEffects(x).length, x.id).toBeGreaterThan(1);
     }
   });
   it("every style has one sentence; styles with a picture point at an existing file and only those can be picked", () => {
@@ -71,7 +70,7 @@ describe("風格清單", () => {
     expect(CanvasSchema.safeParse(withLook).success).toBe(true);
     expect(CanvasSchema.safeParse({ ...withLook, metadata: { ...withLook.metadata, brief: { ...withLook.metadata.brief, look: "<b>x</b>" } } }).success).toBe(false);
     const brief = (outlineOf(withLook as never) as { brief?: { look?: string } }).brief;
-    expect(brief?.look).toMatch(/^Risograph: /);
-    expect(brief?.look!.length).toBeLessThanOrEqual(140);
+    expect(brief?.look).toMatch(/^tone, not objects to show: Risograph: /);
+    expect(brief?.look!.length).toBeLessThanOrEqual(170);
   });
 });
