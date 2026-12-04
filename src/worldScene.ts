@@ -435,15 +435,15 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), a = { pos: new THREE.Vector3(), look: new THREE.Vector3() }, b = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const place = (z: Zone, out: { pos: THREE.Vector3; look: THREE.Vector3 }) => {
     const p = z.pose, tall = camera.aspect < 0.95;
-    // A room with the direction's own objects is seen from a little further back and lower, so the floor they stand on is in the picture.
+    // A room with the direction's own objects is seen from nearer and lower, so what it built fills the picture.
     const own = data.props?.length ? 1 : 0;
-    const dist = p.dist * (1 + own * 0.16) * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
+    const dist = p.dist * (1 - own * 0.2) * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
     out.pos.set(p.subject.x + Math.sin(p.yaw) * Math.cos(p.pitch) * dist, p.subject.y + Math.sin(p.pitch) * dist, p.subject.z + Math.cos(p.yaw) * Math.cos(p.pitch) * dist);
     const halfH = dist * Math.tan((camera.fov * Math.PI) / 360), halfW = halfH * camera.aspect;
     // The subject sits to one side on wide screens (the words take the other) and in the upper half on tall ones.
     out.look.copy(p.subject);
     if (tall) out.look.y -= halfH * 0.42; else {
-      out.look.y -= halfH * ((p.up ?? 0) + own * 0.2); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
+      out.look.y -= halfH * ((p.up ?? 0) + own * 0.34); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
   };
   let px = 0, py = 0, tx = 0, ty = 0, moved = false, at = 0, first = true;
   const root = host.parentElement ?? host;

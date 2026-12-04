@@ -70,7 +70,8 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       root.style.setProperty("--ix-scroll", Math.min(1, Math.max(0, y / total)).toFixed(4));
       // Each screen knows how far it has arrived (in) and how far the next one has covered it (out).
       const rootY = root.getBoundingClientRect().top - viewTop(), vh = viewH(), small = root.clientWidth < 720;
-      const ins = tops.map((t) => Math.min(1, Math.max(0, 1 - (rootY + t) / vh)));
+      // (A screen the page ends on before it reaches the top still counts as fully arrived at the very end.)
+      const ins = tops.map((t) => { const most = 1 - (rootY + y - total + t) / vh; return Math.min(1, Math.max(0, (1 - (rootY + t) / vh) / (most > 0.15 && most < 1 ? most : 1))); });
       acts.forEach((s, i) => { s.style.setProperty("--ix-in", ins[i].toFixed(3)); s.style.setProperty("--ix-out", (ins[i + 1] ?? 0).toFixed(3)); });
       hero.style.setProperty("--ix-out", (ins[0] ?? 0).toFixed(3));
       // The direction's own camera on each screen, and the thing it carries from screen to screen.
@@ -120,23 +121,31 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
     };
     // Reads where the page put each part, then works out the move to where the direction wants it.
     const place = (rr: DOMRect, vh: number) => {
-      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; }
+      for (const p of placed) for (const e of p.els) { e.style.transform = "none"; e.style.transformOrigin = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.flex = ""; e.style.borderRadius = ""; }
       root.setAttribute("data-ix-measuring", "");
       const small = rr.width < 720, H = Math.max(360, vh - Math.max(0, hero.getBoundingClientRect().top - rr.top));
       const next: Placed[] = [], open: { pic?: React.CSSProperties; pick?: React.CSSProperties } = {};
       [hero, ...acts].forEach((s, n) => {
         // The screen is the section itself (a side menu takes its own room).
         const sr = s.getBoundingClientRect(), fits = !small, h = n === 0 ? H : vh, W = sr.width, x0 = sr.left - rr.left;
-        (screens?.[n]?.parts ?? []).forEach((part, i) => {
+        const all = screens?.[n]?.parts ?? [];
+        all.forEach((part, i) => {
           if (n === 0 && part.what === "picture") { if (!small) open.pic = { left: x0 + ((part.x - part.w / 2) / 100) * W, top: sr.top - rr.top + ((part.y - (part.h || part.w * 0.75 * W / H) / 2) / 100) * H, width: (part.w / 100) * W, height: ((part.h || part.w * 0.75 * W / H) / 100) * H, borderRadius: `${part.round}%`, rotate: `${part.turn}deg` }; return; }
           if (part.what === "choice") { if (n === 0 && !small) open.pick = { left: x0 + (Math.min(92, Math.max(8, part.x)) / 100) * W, top: sr.top - rr.top + (Math.min(94, Math.max(6, part.y)) / 100) * H, rotate: `${part.turn}deg` }; return; }
           const sel = groups[part.what]; if (!sel) return;
           let els = [...s.querySelectorAll<HTMLElement>(sel)].filter((e) => !e.parentElement?.closest(".page-card") && e.offsetWidth > 0);
           // A row of pictures to drag moves as the row it is.
           if (part.what === "picture" && s.hasAttribute("data-ix-rail")) { const rail = s.querySelector<HTMLElement>(":is(.page-grid, .page-gallery)"); if (rail) els = [rail]; }
-          if (!els.length || next.some((p) => p.scene === n - 1 && p.els.some((e) => els.includes(e)))) return;
+          // A kind named several times on one screen (three pictures, each with its own place) shares its elements out in order.
+          const same = all.filter((q) => q.what === part.what), nth = same.indexOf(part);
+          if (same.length > 1) els = nth === same.length - 1 ? els.slice(nth) : els.slice(nth, nth + 1);
+          if (!els.length) return;
           // Running text is set to the width the direction gave and wraps there; a title is sized by its own words.
           if (fits && part.what === "text") for (const e of els) { e.style.width = `${((part.w / 100) * W).toFixed(0)}px`; e.style.maxWidth = "none"; }
+          // A title is one line, as wide as the direction said. A picture given a height is cut to that frame.
+          if (fits && part.what === "title") for (const e of els) e.style.whiteSpace = "nowrap";
+          const framed = fits && part.what === "picture" && part.h > 0 && els.length === 1 && els[0].classList.contains("page-image");
+          if (framed) { const e = els[0], set = (k: string, v: string) => e.style.setProperty(k, v, "important"); set("width", `${((part.w / 100) * W).toFixed(0)}px`); set("max-width", "none"); set("height", `${((part.h / 100) * h).toFixed(0)}px`); set("aspect-ratio", "auto"); set("flex", "none"); e.style.borderRadius = `${part.round}%`; }
           const rects = els.map((e) => { if (part.what !== "title") return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return q.width ? q : e.getBoundingClientRect(); });
           const boxes = els.map((e) => e.getBoundingClientRect());
           const l = Math.min(...rects.map((r) => r.left)), t = Math.min(...rects.map((r) => r.top)), r = Math.max(...rects.map((q) => q.right)), b = Math.max(...rects.map((q) => q.bottom));
@@ -145,13 +154,24 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
           let dx = 0, dy = 0, sc = 1, turn = 0;
           if (fits) {
             // Its width is the direction's; it never grows past the screen, and stays inside it.
-            sc = part.what === "text" ? 1 : Math.min(4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
+            sc = part.what === "text" || framed ? 1 : Math.min(part.what === "action" ? 1.7 : 4, Math.max(0.3, ((part.w / 100) * W) / uw), (W * 0.96) / uw, (h * 0.9) / uh);
             const hw = (uw * sc) / 2, hh = (uh * sc) / 2;
             const tx = Math.min(W - hw - 8, Math.max(hw + 8, (part.x / 100) * W)), ty = Math.min(h - hh - 8, Math.max(hh + 8, (part.y / 100) * h));
             dx = sr.left + tx - cx; dy = sr.top + ty - cy; turn = part.turn;
           }
           next.push({ els, scene: n - 1, i, part, dx, dy, s: sc, turn });
         });
+      });
+      // A button the direction gave no place sits just under the screen's words, never on top of them.
+      [hero, ...acts].forEach((s, n) => {
+        if (small) return;
+        const mine = next.filter((p) => p.scene === n - 1); if (!mine.length || mine.some((p) => p.part.what === "action")) return;
+        const els = [...s.querySelectorAll<HTMLElement>(groups.action)].filter((e) => !e.parentElement?.closest(".page-card") && e.offsetWidth > 0); if (!els.length) return;
+        const words = mine.filter((p) => p.part.what === "text" || p.part.what === "title"); if (!words.length) return;
+        const low = words.map((p) => { const rs = p.els.map((e) => e.getBoundingClientRect()); const b = Math.max(...rs.map((r) => r.bottom)), t = Math.min(...rs.map((r) => r.top)), l = Math.min(...rs.map((r) => r.left)); return { bottom: (t + b) / 2 + p.dy + ((b - t) * p.s) / 2, left: l + p.dx, p }; }).sort((a, b) => b.bottom - a.bottom)[0];
+        const rects = els.map((e) => e.getBoundingClientRect()), l = Math.min(...rects.map((r) => r.left)), t = Math.min(...rects.map((r) => r.top));
+        els.forEach((e) => { e.dataset.ixFreePart = ""; });
+        next.push({ els, scene: n - 1, i: mine.length, part: { ...low.p.part, what: "action", from: { zoom: 0.8, x: 0, y: 8, tilt: 0 } }, dx: low.left - l, dy: low.bottom + 22 - t, s: 1, turn: 0 });
       });
       root.removeAttribute("data-ix-measuring");
       placed = next; setFrame0(open);
@@ -171,7 +191,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       const rgb = getComputedStyle(root).backgroundColor.match(/[\d.]+/g)?.map(Number) ?? [255, 255, 255];
       root.toggleAttribute("data-ix-dark", 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] < 110);
       if (free) hero.dataset.ixFirst = ""; else hero.dataset.ixStage = "";
-      sections.forEach((s) => { if (s.classList.contains("role-gallery")) s.dataset.ixRail = ""; });
+      if (!free) sections.forEach((s) => { if (s.classList.contains("role-gallery")) s.dataset.ixRail = ""; });
       acts.forEach((s, n) => {
         s.dataset.ixScene = String(n + 1); s.style.zIndex = String(n + 1); s.toggleAttribute("data-ix-cam", !!cams?.[n]);
         // Its parts, in reading order, each a step later than the one before.
@@ -204,7 +224,7 @@ export function Interact({ verb, options, shots: cams, carry, screens, ...given 
       (scroller ?? window).removeEventListener("scroll", onScroll);
       for (const k of ["interact", "ixOpen", "ixCut", "ixBuild"]) delete root.dataset[k];
       root.removeAttribute("data-ix-narrow"); root.removeAttribute("data-ix-rows"); root.removeAttribute("data-ix-dark"); root.removeAttribute("data-ix-free"); root.removeAttribute("data-ix-measuring"); delete hero.dataset.ixStage; delete hero.dataset.ixFirst;
-      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; delete e.dataset.ixFreePart; } hero.style.removeProperty("--ix-out");
+      for (const p of placed) for (const e of p.els) { e.style.transform = ""; e.style.transformOrigin = ""; e.style.opacity = ""; e.style.width = ""; e.style.maxWidth = ""; e.style.height = ""; e.style.whiteSpace = ""; e.style.aspectRatio = ""; e.style.borderRadius = ""; delete e.dataset.ixFreePart; } hero.style.removeProperty("--ix-out");
       sections.forEach((s) => delete s.dataset.ixRail);
       acts.forEach((s) => { delete s.dataset.ixScene; s.removeAttribute("data-ix-pin"); s.removeAttribute("data-ix-cam"); s.style.removeProperty("--ix-cam"); s.style.removeProperty("z-index"); s.style.removeProperty("--ix-in"); s.style.removeProperty("--ix-out"); });
       parts.forEach((p) => { delete p.dataset.ixPart; p.style.removeProperty("--ix-i"); });
