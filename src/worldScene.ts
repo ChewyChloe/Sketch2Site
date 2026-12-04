@@ -403,7 +403,10 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     const geo = p.shape === "cylinder" ? new THREE.CylinderGeometry(p.w / 2, p.w / 2, p.h, 28) : p.shape === "sphere" ? new THREE.SphereGeometry(p.w / 2, 28, 18) : p.shape === "cone" ? new THREE.ConeGeometry(p.w / 2, p.h, 28) : p.shape === "torus" ? new THREE.TorusGeometry(p.w / 2, Math.min(p.d, p.w / 2) / 2, 16, 48) : new THREE.BoxGeometry(p.w, p.h, p.d);
     const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: tone, roughness: 0.6, ...(p.tone === "glow" ? { emissive: new THREE.Color("#ffb347"), emissiveIntensity: night ? 2 : dusk ? 1.2 : 0.5 } : {}) }));
     const tall = p.shape === "sphere" || p.shape === "torus" ? p.w : p.h;
-    o.position.set(Math.min(p.corner, n - 1) * GAP + p.x, p.y + tall / 2, p.z); o.rotation.y = (p.turn * Math.PI) / 180;
+    // Placed around what that corner's camera looks at, so the direction's objects are in the picture:
+    // its 0..7 across becomes the width the camera sees, and nothing stands nearer than the camera can frame.
+    const at = zones[Math.min(p.corner, zones.length - 1)]?.pose.subject, x = Math.min(7, Math.max(0, p.x));
+    o.position.set(at ? at.x + (x - 3.5) * 0.85 : Math.min(p.corner, n - 1) * GAP + x, Math.min(6, Math.max(0, p.y)) + tall / 2, Math.min(0.7, Math.max(-2.8, p.z * 0.5))); o.rotation.y = (p.turn * Math.PI) / 180;
     o.castShadow = p.tone !== "glow"; o.receiveShadow = true; scene.add(o);
   }
 
@@ -419,13 +422,15 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
   const pos = new THREE.Vector3(), look = new THREE.Vector3(), a = { pos: new THREE.Vector3(), look: new THREE.Vector3() }, b = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const place = (z: Zone, out: { pos: THREE.Vector3; look: THREE.Vector3 }) => {
     const p = z.pose, tall = camera.aspect < 0.95;
-    const dist = p.dist * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
+    // A room with the direction's own objects is seen from a little further back and lower, so the floor they stand on is in the picture.
+    const own = data.props?.length ? 1 : 0;
+    const dist = p.dist * (1 + own * 0.16) * (tall ? Math.min(2.1, 1.05 / camera.aspect) : camera.aspect < 1.4 ? 1.4 / camera.aspect : 1);
     out.pos.set(p.subject.x + Math.sin(p.yaw) * Math.cos(p.pitch) * dist, p.subject.y + Math.sin(p.pitch) * dist, p.subject.z + Math.cos(p.yaw) * Math.cos(p.pitch) * dist);
     const halfH = dist * Math.tan((camera.fov * Math.PI) / 360), halfW = halfH * camera.aspect;
     // The subject sits to one side on wide screens (the words take the other) and in the upper half on tall ones.
     out.look.copy(p.subject);
     if (tall) out.look.y -= halfH * 0.42; else {
-      out.look.y -= halfH * (p.up ?? 0); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
+      out.look.y -= halfH * ((p.up ?? 0) + own * 0.2); out.look.x += Math.cos(p.yaw) * -p.side * halfW * 0.46; out.look.z += Math.sin(p.yaw) * p.side * halfW * 0.46; }
   };
   let px = 0, py = 0, tx = 0, ty = 0, moved = false, at = 0, first = true;
   const root = host.parentElement ?? host;

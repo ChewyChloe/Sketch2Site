@@ -38,5 +38,5 @@ export type WorldFill = z.infer<typeof WorldFillSchema>;
 export const worldPropShapes = ["block", "cylinder", "sphere", "cone", "torus"] as const;
 export const worldTones = ["accent", "accent2", "ink", "paper", "wood", "glow"] as const;
 /** corner: which section's corner (0 = the opening); x: metres from that corner's left edge; y: its base above the floor; z: -3 is the back wall, 2 is near the viewer. */
-export const WorldPropSchema = z.object({ shape: z.enum(worldPropShapes), corner: z.number().int().min(0).max(7), x: n(-1, 8), y: n(0, 6), z: n(-3, 2.5), w: n(0.05, 6), h: n(0.05, 5), d: n(0.05, 4), tone: z.enum(worldTones), turn: n(-180, 180) }).strict();
+export const WorldPropSchema = z.object({ shape: z.enum(worldPropShapes), corner: z.number().int().min(0).max(7), x: n(-3, 8), y: n(-3, 8), z: n(-3, 8), w: n(0.05, 6), h: n(0.05, 6), d: n(0.05, 6), tone: z.enum(worldTones), turn: n(-180, 180) }).strict();
 export type WorldProp = z.infer<typeof WorldPropSchema>;

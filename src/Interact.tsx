@@ -72,7 +72,10 @@ export function Interact({ verb, options, shots: cams, carry, ...given }: { verb
         if (small) { c.x *= 0.25; c.tilt *= 0.4; c.zoom = Math.min(1.12, Math.max(0.86, c.zoom)); }
         s.style.setProperty("--ix-cam", `translate(${c.x.toFixed(2)}%, ${c.y.toFixed(2)}%) scale(${c.zoom.toFixed(3)}) rotate(${c.tilt.toFixed(2)}deg)`); });
       const thing = carry && el.querySelector<HTMLElement>(".ix-carry");
-      if (carry && thing) { const c = carryAt(carry, ins.reduce((a, v) => a + v, 0)); thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
+      if (carry && thing) { const c = carryAt(carry, ins.reduce((a, v) => a + v, 0));
+        // It never rests half off the screen.
+        const hx = c.size / 2, hy = (c.size * root.clientWidth) / Math.max(1, vh) / 2; c.x = Math.min(100 - hx, Math.max(hx, c.x)); c.y = Math.min(100 - hy, Math.max(hy, c.y));
+        thing.style.cssText = `left:${c.x.toFixed(2)}%;top:${c.y.toFixed(2)}%;width:${c.size.toFixed(2)}cqi;rotate:${c.turn.toFixed(1)}deg;--ix-round:${c.round.toFixed(1)}%`; }
       const now = ins.reduce((a, v, i) => (v > 0.5 ? i : a), -1);
       if (now !== seen) { seen = now; setAt(now); }
     }); };
