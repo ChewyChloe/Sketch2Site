@@ -1671,3 +1671,10 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 修正：元件檔改名為 `src/StylePicker.tsx`。本機以 wrangler 4.20.0 打包 functions PASS；tsc、vitest 1014/1014、build、`tests/style-book.spec.ts` 2/2 PASS。
 - main 已清掉 53 個開發用腳本與實測紀錄（開發分支保留）。
 - 待辦：擁有者重新執行正式部署並核准。
+
+### 2026-12-04 風格清單：調性交給 AI、一點即選 — PARTIAL
+- 清單底部的提示、「用這個風格」按鈕與說明小字已移除；點一下圖片就選定並關閉。「圖片準備中」改為「未開放」。
+- 送給 AI 的說明改為「調性」：不把風格常見的物件（茶壺、建築等）放進網站，並要貫徹到版面、字體、配色、圖片處理、文案語氣與動態，不只字體和形狀。
+- 測試：tsc PASS；vitest 1014/1014 PASS；build PASS；`tests/style-book.spec.ts` 與 brief 瀏覽器測試 4/4 PASS。
+- AI 是否照調性生成：NOT TESTED（需付費呼叫，尚未授權）。未設定 AI 時仍只套用配色與字體。
+- README 精簡為產品介紹、交件資料、執行方式與參考來源。

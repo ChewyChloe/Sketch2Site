@@ -52,28 +52,6 @@
 .stylebook-card:focus-visible .stylebook-art { outline: 3px solid var(--ws-green, #10e560); outline-offset: 2px; }
 .stylebook-empty { grid-column: 1 / -1; margin: 40px 0; text-align: center; color: #5c5f59; font-size: 14px; }
 
-.stylebook-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 14px 24px 12px; border-top: 2px solid var(--ws-ink, #0d0e11); background: #fff; }
-.stylebook-picked { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.stylebook-picked-art { position: relative; flex: none; width: 96px; height: 64px; border: 2px solid var(--ws-ink, #0d0e11); border-radius: 10px; overflow: hidden; }
-.stylebook-picked-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.stylebook-picked-art .stylebook-soon b { display: none; }
-.stylebook-picked > div { min-width: 0; }
-.stylebook-picked strong { font-size: 16px; font-weight: 900; }
-.stylebook-picked p { margin: 2px 0 6px; font-size: 13px; line-height: 1.55; color: #44473f; }
-.stylebook-effects { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.stylebook-effects > span:not(.stylebook-swatches) { padding: 2px 9px; border: 1.5px solid var(--ws-ink, #0d0e11); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; }
-.stylebook-swatches { display: inline-flex; margin-right: 4px; }
-.stylebook-swatches i { width: 20px; height: 20px; margin-left: -5px; border: 1.5px solid var(--ws-ink, #0d0e11); border-radius: 50%; }
-.stylebook-swatches i:first-child { margin-left: 0; }
-.stylebook-hint { margin: 0; font-size: 14px; color: #5c5f59; }
-.stylebook-actions { display: flex; gap: 10px; }
-.stylebook-actions button { min-height: 44px; padding: 0 20px; border: 2px solid var(--ws-ink, #0d0e11); border-radius: 999px; background: #fff; color: var(--ws-ink, #0d0e11); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-.stylebook-actions button:hover:not(:disabled) { background: #eef6f0; }
-.stylebook-actions button.primary { background: var(--ws-green, #10e560); box-shadow: 3px 3px 0 var(--ws-ink, #0d0e11); }
-.stylebook-actions button.primary:hover:not(:disabled) { background: #3cf07e; }
-.stylebook-actions button:disabled { opacity: .45; box-shadow: none; cursor: not-allowed; }
-.stylebook-actions button:focus-visible, .stylebook-tabs button:focus-visible, .stylebook-close:focus-visible { outline: 3px solid var(--ws-green, #10e560); outline-offset: 2px; }
-.stylebook-credit { grid-column: 1 / -1; font-size: 11.5px; color: #7a7d76; line-height: 1.5; }
 
 /* The row in 描述網站. */
 .brief-look { display: flex; align-items: stretch; gap: 8px; }
@@ -102,11 +80,5 @@
   .stylebook-search { order: 3; width: 100%; }
   .stylebook-tabs { padding: 0 16px 12px; }
   .stylebook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 16px; }
-  .stylebook-foot { grid-template-columns: 1fr; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .stylebook-picked-art { width: 72px; height: 48px; }
-  .stylebook-picked p { font-size: 12.5px; }
-  .stylebook-effects { display: none; }
-  .stylebook-actions button { flex: 1; }
-  .stylebook-credit { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .stylebook-art, .stylebook-story { transition: none; } }

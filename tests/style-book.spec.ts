@@ -33,25 +33,24 @@ test("style list: browse, search, pick, generate in that style, and clear", asyn
   await expect(riso.locator(".stylebook-story")).toHaveCSS("opacity", "1");
   await expect(riso.locator(".stylebook-story")).toContainText("獨立出版");
   await riso.click({ force: true });
-  await riso.dblclick({ force: true });
+  await expect(riso).toContainText("未開放");
   await expect(book).toBeVisible();
-  await expect(book.getByRole("button", { name: "用這個風格" })).toBeDisabled();
-  // Nothing is used until confirmed: picking shows the sentence and what it will change.
+  // No footer: no confirm button, hint or credit line.
+  await expect(book.getByRole("button", { name: "用這個風格" })).toHaveCount(0);
+  await expect(book.locator("footer")).toHaveCount(0);
   await book.getByLabel("搜尋風格").fill("酸性");
   const acid = book.getByRole("button", { name: /^酸性設計/ });
   await acid.hover();
   await expect(acid.locator(".stylebook-story")).toContainText("電子音樂");
-  await acid.click();
-  await expect(book.locator(".stylebook-picked")).toContainText("電子音樂");
-  await expect(book.getByLabel("會套用到網站的設定")).toContainText("粗黑體標題");
   // Esc closes the list only.
   await page.keyboard.press("Escape");
   await expect(book).toHaveCount(0);
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("button", { name: /視覺風格/ })).toContainText("14 種可選");
   await panel.getByRole("button", { name: /視覺風格/ }).click();
+  // Clicking a style picks it and closes the list.
   await book.getByRole("button", { name: /^酸性設計/ }).click();
-  await book.getByRole("button", { name: "用這個風格" }).click();
+  await expect(book).toHaveCount(0);
   await expect(panel.locator(".brief-look-open")).toContainText("酸性設計");
   // The plan names it, and the generated site is drawn from the style's tokens.
   await panel.getByRole("button", { name: "查看生成計畫" }).click();
@@ -70,7 +69,7 @@ test("style list: browse, search, pick, generate in that style, and clear", asyn
   expect(outside).toEqual([]);
 });
 
-test("style list on a phone: two columns, the confirm button stays in view", async ({ page }) => {
+test("style list on a phone: two columns, one tap picks", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(/\/api\/generation\/(status|ready)$/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ configured: false }) }));
   await page.goto("/?draft");
@@ -78,10 +77,10 @@ test("style list on a phone: two columns, the confirm button stays in view", asy
   await page.getByRole("button", { name: "描述網站" }).first().click();
   await page.getByRole("dialog", { name: "描述你的網站" }).getByRole("button", { name: /視覺風格/ }).click();
   const book = page.getByRole("dialog", { name: "風格清單" });
-  await book.getByRole("button", { name: /^液態金屬/ }).click();
-  const use = book.getByRole("button", { name: "用這個風格" });
-  await expect(use).toBeInViewport({ ratio: 1 });
   const cols = await book.locator(".stylebook-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(cols).toBe(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await book.getByRole("button", { name: /^液態金屬/ }).click();
+  await expect(book).toHaveCount(0);
+  await expect(page.locator(".brief-look-open")).toContainText("液態金屬");
 });
