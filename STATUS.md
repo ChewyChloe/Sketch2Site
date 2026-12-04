@@ -1782,3 +1782,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - main 改為開發分支 `beb022a` 的產品程式、測試與 CI；工作紀錄、驗收紀錄、開發用腳本、簡報部署流程、PRODUCT.md 不放 main。
 - main 樹上：tsc PASS、vitest 1030/1030 PASS、build PASS、check:secrets PASS；world-interact-export 在該工作樹被略過（NOT TESTED），同一份程式在開發分支 2/2 PASS。
 - 正式站：NOT STARTED，須由擁有者在 Actions 手動執行並核准。
+
+### 2026-12-04 正式站可用 Sol — PARTIAL（程式與測試完成；Cloudflare 設定與真實呼叫待擁有者）
+- 原因：Pages 的程式有兩處把模型鎖在 Luna（`config.ts` 禁止 Pages 用 Sol；請求的模型取自 process.env，Cloudflare 上讀不到）。
+- 改動：worker 依設定釘住模型（`pinModel`），預扣與計價跟著該模型的費率；模型與費率不成對即關閉。上限不變（20 次、US$1.00）。
+- 測試：tsc PASS、vitest 1031/1031 PASS、build PASS、check:secrets PASS。正式站真實 Sol 呼叫：NOT TESTED。
+- 恢復方式：擁有者在 Cloudflare Production 把 `SKETCH_AI_MODEL` 改 `gpt-6.2-sol`、四個費率改 2／10／0.1／2.5，重新部署 main。

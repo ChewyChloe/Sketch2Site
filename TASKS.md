@@ -745,3 +745,4 @@
 - [x] 生成後 AI 看自己畫面改兩次 — PARTIAL（腳本路徑真實 AI 兩次 PASS；App 內按生成未驗）
 - [x] 驗證流程含上網查（`r5-full.ts`）— DONE（攝影社一站）
 - [x] 生成後 AI 看自己搭的 3D 房間改兩次 — PARTIAL（腳本路徑真實 AI 兩次 PASS；App 內按生成未驗）
+- [ ] 正式站改用 gpt-6.2-sol — PARTIAL（程式完成；Cloudflare 設定與正式站實測待擁有者）

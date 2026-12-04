@@ -1,6 +1,6 @@
 // Fixed model for this single-test backend; no alternate model or fallback.
 export const defaultModel = "gpt-6-luna";
-// gpt-6.2-sol only on the local server (see lunaPolicy.ts); Pages stays on Luna.
+// gpt-6.2-sol: the local server, and the public site since 2026-12-04 (owner). Its call and budget caps are unchanged.
 export const candidateModels = [defaultModel, "gpt-6.2-sol"] as const;
 const sol = (model: string) => model === "gpt-6.2-sol";
 export const pagesMaxCalls = 20;
@@ -44,7 +44,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv, { pages = false } = {}) {
       maxCalls <= (pages ? pagesMaxCalls : sol(model) ? 20 : 5) &&
       budgetUsd > 0 &&
       budgetUsd <= (pages ? pagesMaxBudgetUsd : sol(model) ? 2 : 0.25) &&
-      !(pages && sol(model)) &&
       candidateModels.some((candidate) => candidate === model),
   };
 }

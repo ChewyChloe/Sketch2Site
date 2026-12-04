@@ -1,7 +1,7 @@
 import {approvedDraft,approvalBase} from './sitesDraftPolicy';
 import {GenerationError,prepareIntent} from '../src/generation';
 import {buildLunaRequest,openAIProvider,type LayoutProvider,type Intent} from './provider';
-import {LUNA_MODEL,reserveLunaMicros} from './lunaPolicy';
+import {activeModel,pinModel,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 export async function sha256(value:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 export async function exactInputProof(provider:LayoutProvider,intent:Intent){
@@ -16,6 +16,7 @@ export async function warmOwnerPreflight(request:Request,env:SitesEnv,factory:(k
  if(!await authenticatedOwner(request,env))return;
  const key=typeof env.OPENAI_API_KEY==='string'?env.OPENAI_API_KEY:'';
  if(!key||!env.DB)return;
+ pinModel(env.SKETCH_AI_MODEL); // the same model the paid request will name
  const canvas=approvedDraft(env);
  if(await sha256(JSON.stringify(approvalBase(canvas,env)))!==env.SKETCH_AI_TEST_CANVAS_SHA256)return;
  const intent=prepareIntent(canvas),id=await sha256(JSON.stringify(buildLunaRequest(intent)));
@@ -24,7 +25,7 @@ export async function warmOwnerPreflight(request:Request,env:SitesEnv,factory:(k
   const r=await env.DB.prepare('INSERT INTO sketch_ai_preflight (id,outcome,checked_at) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING').bind(id,'PENDING',Date.now()).run();
   if(r.meta.changes!==1)return; // No automatic polling or retry loop.
   claimed=true;
-  const provider=factory(key,LUNA_MODEL);
+  const provider=factory(key,activeModel());
   if(!provider.modelAvailable||!await provider.modelAvailable(AbortSignal.timeout(20000)))throw new GenerationError('NOT_CONFIGURED');
   const proof=await exactInputProof(provider,intent);
   await env.DB.prepare('UPDATE sketch_ai_preflight SET outcome = ?,input_tokens = ?,reserved_micros = ?,checked_at = ? WHERE id = ?').bind('READY',proof.inputTokens,proof.reservedMicros,Date.now(),id).run();

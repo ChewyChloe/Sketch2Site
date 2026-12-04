@@ -27,9 +27,9 @@
 | `SKETCH_AI_ENABLED`、`SKETCH_AI_TEST_APPROVED`、`SKETCH_AI_BILLING_CONFIRMED` | 目前保留 `false`。等登入、D1、模型費率、Project 帳務與實際測試授權都核對後，才在另行核准的窗口設為 `true`。 |
 | `SKETCH_AI_MAX_CALLS` | 正整數 `1` 到 `20`，預設 `1`。依已核准的總次數設定，例如 `8`。 |
 | `SKETCH_AI_BUDGET_USD` | 累計預扣額上限，`0.002048` 到 `1.00`，最多六位小數。依已核准的總預算設定，例如 `0.05`。精確預扣超出剩餘預算時會拒絕生成。 |
-| `SKETCH_AI_MODEL` | 固定 `gpt-6-luna`，可沿用程式預設。 |
+| `SKETCH_AI_MODEL` | `gpt-6-luna`（預設）或 `gpt-6.2-sol`（2026-12-04 起擁有者核准）。其他值一律關閉。 |
 | `SKETCH_AI_MODEL_REVIEWED`、`SKETCH_AI_PRICING_REVIEWED` | 待核實所用 Project 的模型權限與費率後才填 `true`。 |
-| `SKETCH_AI_INPUT_USD_PER_MILLION`、`SKETCH_AI_OUTPUT_USD_PER_MILLION`、`SKETCH_AI_CACHED_INPUT_USD_PER_MILLION`、`SKETCH_AI_CACHE_WRITE_USD_PER_MILLION` | 目前程式固定要求依序為 `0.1`、`0.5`、`0.01`、`0.125`。若當前核准費率不符，維持關閉。 |
+| `SKETCH_AI_INPUT_USD_PER_MILLION`、`SKETCH_AI_OUTPUT_USD_PER_MILLION`、`SKETCH_AI_CACHED_INPUT_USD_PER_MILLION`、`SKETCH_AI_CACHE_WRITE_USD_PER_MILLION` | 必須等於所選模型的費率：Luna 依序為 `0.1`、`0.5`、`0.01`、`0.125`；Sol 依序為 `2`、`10`、`0.1`、`2.5`。模型與費率不成對時維持關閉。次數上限 20、預算上限 US$1.00 兩種模型相同；Sol 一次生成最多預扣約 US$0.12，每次「AI 看畫面／房間」最多預扣 US$0.09。 |
 | `SKETCH_AI_TEST_CANVAS_SHA256` | 此版本的固定核准範例為 `a1384324ce1429b60e980cb47b822fc88f15059c878cfc366f7929ba67947283`。 |
 | `SKETCH_AI_TEST_EXPIRES_AT` | 等本輪測試另行獲准後，填寫含時區的 ISO 8601 到期時間。距啟用時間最多一小時。 |
 | `SKETCH_AI_DRAFT_POLICY` | 留空，Pages 只使用原固定草稿與同一組持久額度紀錄。 |
