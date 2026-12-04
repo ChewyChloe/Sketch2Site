@@ -1654,3 +1654,6 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：tsc PASS、單元 1014/1014 PASS、build PASS、tests/style-book.spec.ts 2/2 與 brief.spec.ts 2/2 PASS。完整 E2E（479 項）執行中，結果未出：NOT TESTED。真實 AI 是否照 brief.look 設計：NOT TESTED（需付費呼叫）。
 - 使用者回饋：「好醜」（2026-12-04），尚未確認是示意圖、面板，還是套用後的網站。未部署正式站。
 - 恢復方式：先問清楚醜的是哪一部分；示意圖在 styleArt.ts 逐一重畫，面板樣式在 styleBook.css。
+- 更新（同日）：使用者說醜的是我畫的 61 張示意圖，並提供 7 張自己的圖（11、12、13、18、19、20、27）。已縮成 720×480 放在 public/styles/，面板優先用使用者的圖，其餘 54 張暫用程式畫的，等使用者補圖。
+- 完整 E2E：479 項，464 PASS、8 skipped、7 FAIL；其中 4 項重跑 PASS（不穩定）。剩 3 項 FAIL 在本次改動前的程式上同樣失敗（既有問題，未在本輪處理）：design-strategy.spec.ts:44（價目區塊底色）、project-file.spec.ts:18（下載檔名為 download）、design-tokens.spec.ts:58（匯出下載逾時）。
+- 接圖後：tsc PASS、單元 1014/1014 PASS、build PASS、style-book.spec.ts 2/2 PASS。正式站未部署。

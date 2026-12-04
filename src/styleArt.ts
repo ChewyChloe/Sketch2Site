@@ -1,4 +1,4 @@
-import type { StyleLook } from "./styleBook";
+import { styleBook, type StyleLook } from "./styleBook";
 
 // 風格清單 thumbnails: one small original SVG drawing per style, drawn here from simple shapes in
 // the style's own colours (the same ones its tokens put on the site). No picture is copied or
@@ -96,8 +96,15 @@ export function styleArtSvg(look: StyleLook): string {
   const body = (draw[look.id] ?? (() => `<rect width="${W}" height="${H}" fill="${p}"/><circle cx="90" cy="80" r="44" fill="${a}"/><rect x="120" y="50" width="80" height="60" fill="${b}"/>`))({ p, k, a, b, s });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`;
 }
-/** The thumbnail as an image address (data URI), built once per style. */
+// Pictures the owner supplied (public/styles/NN.jpg, NN = the style's place in the list, from 1).
+// A style listed here shows its picture; the others keep the drawing above until theirs arrives.
+export const ownerPictures: ReadonlySet<number> = new Set([11, 12, 13, 18, 19, 20, 27]);
+const numberOf = (look: StyleLook) => styleBook.findIndex((x) => x.id === look.id) + 1;
+
+/** The thumbnail as an image address: the owner's picture when there is one, else the drawing (data URI). */
 export function styleArt(look: StyleLook): string {
+  const no = numberOf(look);
+  if (ownerPictures.has(no)) return `${import.meta.env.BASE_URL}styles/${String(no).padStart(2, "0")}.jpg`;
   let uri = cache.get(look.id);
   if (!uri) cache.set(look.id, (uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(styleArtSvg(look))));
   return uri;
