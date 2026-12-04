@@ -1777,3 +1777,8 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 第 1 次 AI 自述：「入口相機貼著畫面右緣，招募燈懸空，作品牆下的大板和問答桌上的黑塊也難辨」；第 2 次：「相機展台和觀展椅被畫面下緣裁切，招募角的燈也像路燈」，改成棚拍柔光燈。
 - 重畫後：入口是展台上的相機（機身、鏡頭、觀景窗）、報名角是立架柔光燈、作品牆下是矮觀展凳（不再擋照片）、問答角是放著作品集的桌子。認得出是攝影社；仍是素色幾何體，每個角落只有一件主體，偏空。
 - App 內按「生成」走完整流程、手機版：NOT TESTED。帳本 44 筆，US$1.9241，剩 2.8459。
+
+### 2026-12-04 main 更新並清理 — DONE（main `ab06b37`）
+- main 改為開發分支 `beb022a` 的產品程式、測試與 CI；工作紀錄、驗收紀錄、開發用腳本、簡報部署流程、PRODUCT.md 不放 main。
+- main 樹上：tsc PASS、vitest 1030/1030 PASS、build PASS、check:secrets PASS；world-interact-export 在該工作樹被略過（NOT TESTED），同一份程式在開發分支 2/2 PASS。
+- 正式站：NOT STARTED，須由擁有者在 Actions 手動執行並核准。
