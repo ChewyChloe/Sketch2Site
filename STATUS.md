@@ -1745,3 +1745,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 截圖繪製修正：`src/pageSnapshot.ts` 現在照放大後的字級畫字、遵守區塊裁切、不畫只給讀屏的字（AI 批評用的同一張圖也受益）。
 - 測試：tsc PASS；vitest 1025/1025 PASS；build PASS；check:secrets PASS；playwright（world-interact-export、style-book、visual-critic）7/7 PASS。手機版互動排版本輪 NOT TESTED。
 - 恢復方式：`RESUME=<run> PAID_CALLS=<n> SKETCH_AI_MODEL=gpt-6.2-sol NODE_USE_ENV_PROXY=1 CHROMIUM_PATH=/opt/pw-browsers/chromium npx tsx scripts/acceptance/r5-full.ts club`（需先開本機 5199）。
+
+### 2026-12-04 完整流程真實驗證（攝影社，授權 5 次，全數用完）
+- 第 37–41 筆：搜尋 PASS（US$0.0618）→ 截圖（免費，locomotive.ca 一站可截）→ 分析 PASS（0.0129）→ 生成 FAIL（60 秒逾時，帳上以預留 0.1126 計）→ 生成 PASS（0.0514，73 秒，8,632 入／5,056 出）→ AI 看自己畫面第 1 次 PASS（0.0186）。第 2 次沒有額度，NOT TESTED。
+- 生成逾時上限 60 → 120 秒（`server/lunaPolicy.ts`）：答案變長後真實生成要 58–73 秒，60 秒會白白用掉一個名額。輸出與成本上限不變。
+- 結果（互動版）：AI 用了參考站學到的「大字襯線、左標右圖錯位」，四屏有共同邊線與明顯字級對比；報名那一屏標題排成三行且捲動中途會被裁到上緣 — PARTIAL。3D 版與動態版本輪未看圖，NOT TESTED。
+- 測試：tsc PASS；vitest 1025/1025 PASS。

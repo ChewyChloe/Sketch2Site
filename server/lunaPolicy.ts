@@ -20,7 +20,9 @@ export const maxInputTokens=()=>activeModel()===SOL_MODEL?16384:LUNA_MAX_INPUT_T
 // Generating a site (2026-12-01, approved by the owner): three design strategies with tokens plus
 // copy in 智慧補全／自由創作 need more than 4,096 output tokens, and a longer answer takes longer.
 export const LUNA_MAX_OUTPUT_TOKENS=8192;
-export const LUNA_GENERATION_TIMEOUT_MS=60000;
+// 120 s since 2026-12-04: with the room, the composed screens and the camera in one answer, a real
+// generation took 58 s and then timed out at 60 s (a paid slot lost). Output and cost caps are unchanged.
+export const LUNA_GENERATION_TIMEOUT_MS=120000;
 // 40 KB (the owner raised it from 24 KB on 2026-12-01, for the three kinds of direction, their idea and own words): each direction now carries motion, interactions and the
 // references it learned from; the input-token cap still bounds the cost (12,288 on Luna and the
 // public site; 16,384 on the local Sol server, see maxInputTokens).
