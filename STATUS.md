@@ -1641,3 +1641,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：獨立站在自身 CSP 下載入 PASS（無錯誤、無 CSP 違規）；自動播放走完 PASS。實際部署 NOT TESTED（等使用者在 Actions 執行）；真實顯示卡流暢度 NOT TESTED。
 - DONE：紅圈改成圓角框，不再穿過圖片區塊；紙張右下捲角在元件放上前攤平，不再穿過卡片（截圖 PASS）。
 - 恢復方式：改 web-deck/index.html → 執行 tools/build-site.py 重建 site/ → 重新發佈 Artifact、重新執行 Deploy web deck。
+
+## 靈感來源：加入 Tenten 視覺風格指南（2026-12-04，DONE）
+- DONE：src/designSources.ts 新增 tenten-stylebook（文章類，用途：美術方向、平面）。AI 找靈感時的來源指引會列出它；它是文章，不會被當成版面證據（權重 0），也不在「可擷取的收藏平台」清單內。
+- 存取依據：tenten.co robots.txt Allow /，Content-Signal ai-input=yes、ai-train=no（2026-12-04 查）。只當風格名稱與搜尋關鍵字的索引，不複製內文與圖片。
+- 測試：tsc PASS、單元 1008/1008 PASS。真實 AI 搜尋是否實際引用這個來源 NOT TESTED（需付費呼叫）。
+- 未做：把 61 種風格做成 App 內可選的風格清單（屬 TASKS「更多生成風格」，待使用者決定）。
