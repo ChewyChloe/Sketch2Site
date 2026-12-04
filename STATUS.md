@@ -1665,3 +1665,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：`tsc` PASS；vitest 1014/1014 PASS；build PASS；`tests/style-book.spec.ts` 2/2 PASS；brief 瀏覽器測試 PASS。
 - 未完成：其餘 47 張圖片；AI 是否遵守 `brief.look` NOT TESTED（需付費呼叫）；正式站未部署。
 - 恢復方式：新圖縮成 720×480 放進 `public/styles/NN.jpg`，把編號加進 `src/styleArt.ts` 的 `ownerPictures`，並更新測試裡的 14／47。
+
+### 2026-12-04 正式部署失敗與修正
+- 第一次正式部署（run 47253284745）FAIL：`src/styleBook.ts` 與 `src/StyleBook.tsx` 只差大小寫，Wrangler 打包後端函式時讀錯檔。正式站未被更動。
+- 修正：元件檔改名為 `src/StylePicker.tsx`。本機以 wrangler 4.20.0 打包 functions PASS；tsc、vitest 1014/1014、build、`tests/style-book.spec.ts` 2/2 PASS。
+- main 已清掉 53 個開發用腳本與實測紀錄（開發分支保留）。
+- 待辦：擁有者重新執行正式部署並核准。
