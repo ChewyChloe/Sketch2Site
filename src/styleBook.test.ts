@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DesignTokensSchema } from "./designTokens";
 import { DirectionSchema } from "./directions";
-import { lookCue, lookEffects, searchStyles, styleBook, styleById, styleDirection, styleGroups } from "./styleBook";
+import { lookCue, lookEffects, searchStyles, styleBook, styleById, styleDirection, styleGroups, styleStories } from "./styleBook";
 import { readdirSync } from "node:fs";
-import { ownerPictures, styleArt, styleArtSvg } from "./styleArt";
+import { ownerPictures, pickable, styleArt } from "./styleArt";
 import { blank, CanvasSchema, createNode } from "./spec";
 import { outlineOf } from "./outline";
 
@@ -33,22 +33,22 @@ describe("風格清單", () => {
       expect(lookEffects(x).length, x.id).toBeGreaterThan(1);
     }
   });
-  it("every style has its own drawing, with no outside address or script in it", () => {
-    const seen = new Set<string>();
+  it("every style has one sentence; styles with a picture point at an existing file and only those can be picked", () => {
     for (const x of styleBook) {
-      const svg = styleArtSvg(x);
-      expect(svg.startsWith("<svg"), x.id).toBe(true);
-      expect(svg.length, x.id).toBeGreaterThan(400);
-      // The only address is the SVG namespace; nothing is loaded and nothing runs.
-      expect(svg.replace('xmlns="http://www.w3.org/2000/svg"', "")).not.toMatch(/https?:|<script|<image|<foreignObject|\son[a-z]+=/i);
-      expect(svg).not.toMatch(/NaN|undefined/);
-      seen.add(svg);
-      expect(styleArt(x)).toMatch(/^(data:image\/svg\+xml|\/styles\/\d\d\.jpg$)/);
+      const story = styleStories[x.id];
+      expect(story, x.id).toBeTruthy();
+      expect(story.length, x.id).toBeGreaterThanOrEqual(30);
+      expect(story.length, x.id).toBeLessThanOrEqual(56);
+      expect(story.endsWith("。"), x.id).toBe(true);
+      expect(pickable(x)).toBe(styleArt(x) !== undefined);
+      if (styleArt(x)) expect(styleArt(x)).toMatch(/^\/styles\/\d\d\.jpg$/);
     }
-    expect(seen.size).toBe(61);
+    expect(Object.keys(styleStories)).toHaveLength(61);
+    expect(new Set(Object.values(styleStories)).size).toBe(61);
     // Every owner picture named in the list exists as a file, and nothing else sits in the folder.
     const files = readdirSync("public/styles").sort();
     expect(files).toEqual([...ownerPictures].sort((a, b) => a - b).map((n) => String(n).padStart(2, "0") + ".jpg"));
+    expect(styleBook.filter(pickable)).toHaveLength(ownerPictures.size);
   });
   it("a picked style becomes a valid direction drawn from its tokens", () => {
     for (const x of styleBook) {

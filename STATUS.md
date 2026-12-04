@@ -1657,3 +1657,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 更新（同日）：使用者說醜的是我畫的 61 張示意圖，並提供 7 張自己的圖（11、12、13、18、19、20、27）。已縮成 720×480 放在 public/styles/，面板優先用使用者的圖，其餘 54 張暫用程式畫的，等使用者補圖。
 - 完整 E2E：479 項，464 PASS、8 skipped、7 FAIL；其中 4 項重跑 PASS（不穩定）。剩 3 項 FAIL 在本次改動前的程式上同樣失敗（既有問題，未在本輪處理）：design-strategy.spec.ts:44（價目區塊底色）、project-file.spec.ts:18（下載檔名為 download）、design-tokens.spec.ts:58（匯出下載逾時）。
 - 接圖後：tsc PASS、單元 1014/1014 PASS、build PASS、style-book.spec.ts 2/2 PASS。正式站未部署。
+
+### 2026-12-04 風格清單：擁有者圖片、唯讀與一句話說明 — PARTIAL
+- 61 張程式繪製的示意圖已刪除，改用擁有者提供的圖片（`public/styles/NN.jpg`，目前 14 張：01–07、11–13、18–20、27）。
+- 沒有圖片的 47 種風格顯示「圖片準備中」，唯讀、不能選；有圖片的排在前面。
+- 每種風格滑鼠移上去（或鍵盤聚焦）顯示一句話說明；選取後頁尾也顯示。
+- 測試：`tsc` PASS；vitest 1014/1014 PASS；build PASS；`tests/style-book.spec.ts` 2/2 PASS；brief 瀏覽器測試 PASS。
+- 未完成：其餘 47 張圖片；AI 是否遵守 `brief.look` NOT TESTED（需付費呼叫）；正式站未部署。
+- 恢復方式：新圖縮成 720×480 放進 `public/styles/NN.jpg`，把編號加進 `src/styleArt.ts` 的 `ownerPictures`，並更新測試裡的 14／47。

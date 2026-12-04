@@ -31,6 +31,18 @@
 .stylebook-card { display: grid; gap: 2px; padding: 0; border: 0 !important; border-radius: 0; box-shadow: none !important; background: none !important; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .stylebook-art { position: relative; display: block; aspect-ratio: 3 / 2; margin-bottom: 8px; border: 2px solid var(--ws-ink, #0d0e11); border-radius: 14px; overflow: hidden; background: #fff; transition: translate .12s, box-shadow .12s; }
 .stylebook-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* One sentence about the style, over the picture on hover or keyboard focus. */
+.stylebook-story { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 12px; background: linear-gradient(rgb(13 14 17 / .25), rgb(13 14 17 / .92) 55%); color: #fff; font-size: 12.5px; font-weight: 500; line-height: 1.55; text-align: left; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.stylebook-card:hover .stylebook-story, .stylebook-card:focus-visible .stylebook-story { opacity: 1; }
+/* No picture yet: the style's own colours, read-only. */
+.stylebook-soon { position: absolute; inset: 0; display: flex; }
+.stylebook-soon i { flex: 1; }
+.stylebook-soon b { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border: 1.5px solid var(--ws-ink, #0d0e11); border-radius: 999px; background: #fff; color: var(--ws-ink, #0d0e11); font-size: 11.5px; font-weight: 800; line-height: 1.5; }
+.stylebook-card[aria-disabled="true"] { cursor: default; }
+.stylebook-card[aria-disabled="true"] .stylebook-art { border-style: dashed; }
+.stylebook-card[aria-disabled="true"] .stylebook-soon i { opacity: .55; }
+.stylebook-card[aria-disabled="true"] > strong, .stylebook-card[aria-disabled="true"] > small { color: #8a8d86; }
+.stylebook-card[aria-disabled="true"]:hover .stylebook-art { translate: none; box-shadow: none; }
 .stylebook-card strong { font-size: 14px; font-weight: 800; line-height: 1.35; }
 .stylebook-card small { font-size: 12px; color: #6a6d66; line-height: 1.3; }
 .stylebook-card:hover .stylebook-art { translate: -2px -2px; box-shadow: 4px 4px 0 var(--ws-ink, #0d0e11); }
@@ -42,10 +54,12 @@
 
 .stylebook-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 14px 24px 12px; border-top: 2px solid var(--ws-ink, #0d0e11); background: #fff; }
 .stylebook-picked { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.stylebook-picked > img { flex: none; width: 96px; height: 64px; border: 2px solid var(--ws-ink, #0d0e11); border-radius: 10px; object-fit: cover; }
+.stylebook-picked-art { position: relative; flex: none; width: 96px; height: 64px; border: 2px solid var(--ws-ink, #0d0e11); border-radius: 10px; overflow: hidden; }
+.stylebook-picked-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stylebook-picked-art .stylebook-soon b { display: none; }
 .stylebook-picked > div { min-width: 0; }
 .stylebook-picked strong { font-size: 16px; font-weight: 900; }
-.stylebook-picked p { margin: 2px 0 6px; font-size: 13px; color: #44473f; }
+.stylebook-picked p { margin: 2px 0 6px; font-size: 13px; line-height: 1.55; color: #44473f; }
 .stylebook-effects { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .stylebook-effects > span:not(.stylebook-swatches) { padding: 2px 9px; border: 1.5px solid var(--ws-ink, #0d0e11); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; }
 .stylebook-swatches { display: inline-flex; margin-right: 4px; }
@@ -89,9 +103,10 @@
   .stylebook-tabs { padding: 0 16px 12px; }
   .stylebook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 16px; }
   .stylebook-foot { grid-template-columns: 1fr; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .stylebook-picked > img { width: 72px; height: 48px; }
-  .stylebook-picked p { display: none; }
+  .stylebook-picked-art { width: 72px; height: 48px; }
+  .stylebook-picked p { font-size: 12.5px; }
+  .stylebook-effects { display: none; }
   .stylebook-actions button { flex: 1; }
   .stylebook-credit { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .stylebook-art { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stylebook-art, .stylebook-story { transition: none; } }
