@@ -30,12 +30,10 @@
 
 ## 更新盤點
 
-1. 用 Python 把 `data.js` 解析成 `items.json`，不要執行它。
-2. `python3 -I docs/motion-reference/build_inventory.py items.json docs/motion-reference/inventory.json`
-3. `python3 -I docs/motion-reference/build_inventory_md.py docs/motion-reference/inventory.json docs/motion-reference/INVENTORY.md`
+盤點用的兩支腳本與實作驗證紀錄在開發分支 claude/gallant-cerf-2vjpdm 的 docs/motion-reference。
 
 批次 2 新增 #50、#223 的原創實作。沿用上表來源歸屬，只使用機制靈感。文字帶使用使用者原文，兩項效果皆使用網站主題色。
-批次 3 新增 #11、#30、#43。程式獨立實作，沿用網站原文字元與主題色。新增實作驗證見 [VERIFICATION.md](VERIFICATION.md)。
+批次 3 新增 #11、#30、#43。程式獨立實作，沿用網站原文字元與主題色。新增實作驗證見開發分支的 VERIFICATION.md。
 批次 4 擴充既有導覽元件以涵蓋 #339、#341，使用原創 SVG 路徑變形與 CSS 面板轉場，配色沿用網站主題及可讀性設定。這兩筆為同一元件的設定，不增加 Registry 計數。
 批次 5 依 #8 的落點節奏擴充既有數字動畫。數字與文案仍來自頁面內容，落下和壓縮採自行撰寫的 Web Animations；模式不新增 Registry ID。
 批次 6 依 #340 的分條揭露機制擴充既有導覽，遮罩、內容與轉場由共享 Runtime 實作，沿用使用者的導覽文字和網站色彩。

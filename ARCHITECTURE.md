@@ -108,7 +108,7 @@ tests/generation-server.ts 與 tests/fixtures/generation.ts 僅供 Playwright �
 configFromEnv 保持 fail-closed。SKETCH_AI_MODEL_REVIEWED 代表已核對官方 ID、Responses／strict JSON 子集、reasoning 預設與 Project 權限，不是僅確認 SDK 型別。當次四個官方文件頁 CONNECT 403，所以仍不啟用；沒有新增猜測的 reasoning.effort 或昂貴 fallback。SDK 7.53.0 已列兩候選，不需升級依賴。
 SKETCH_AI_MAX_CALLS 預設 1，只允許 1–5；SKETCH_AI_BUDGET_USD 無預設，需正值且不超過 $0.25。server/index.ts 將兩值傳入既有後端 limiter，不另建付費端點或公開服務。既有單次 $0.10、輸出 4096、30 秒、併發 1、零重試不變。這些配置不構成付費授權；先驗收第一份，失敗停止，不能重啟繞過配額。
 Provider 保留已取得的 input／cached input／output／reasoning tokens；拒答、不完整或轉換失敗也以固定錯誤碼記錄數字。未知值為 null。估計費用以 uncached input × 一般價 + cached input × cache 價 + output × 輸出價；reasoning 包含在 output，不重複計價。預留仍使用全額一般輸入價，不先假設 cache 命中。
-五份測試保留原內容與位置，改為固定 UUID／anchor，SHA-256／元素／動畫數記於 docs/generation-fixtures.json。npm run generation:preflight 僅離線輸出 metadata／指紋／預留，不讀 .env、不呼叫模型。正式測試／評分計畫與阻礙見 docs/GENERATION_EVALUATION.md；本輪零真實呼叫。
+五份測試保留原內容與位置，改為固定 UUID／anchor，SHA-256／元素／動畫數記於 docs/generation-fixtures.json。npm run generation:preflight 僅離線輸出 metadata／指紋／預留，不讀 .env、不呼叫模型。正式測試／評分計畫與阻礙見開發分支 claude/gallant-cerf-2vjpdm 的 docs/GENERATION_EVALUATION.md；本輪零真實呼叫。
 
 ## Phase 6：視覺編輯
 Preview 延伸同一 usePagePersistence／PageSession、PageRenderer、Patch Engine；不讀取或寫入 CanvasSpec，不建立第二套 Renderer 或 Patch。候選仍需先經既有確認／CAS 保存，才進入正式預覽編輯。
@@ -191,7 +191,7 @@ D1 sketch_ai_single_test僅保存一次測試的ID、requestId、站內userId、
 server/lunaPolicy.ts固定價格／模型／token與完整payload上限；Provider用共用builder固定Standard／30m cache／無tools。Sites每次付費前必須免費精確計數並匹配D1完整請求proof，不再用heuristic授權。sitesIdentity.ts以dispatch正式登入＋可信owner policy首次綁定D1永久subject；sitesPreflight.ts只在owner頁面載入執行免費model metadata／token counting。新增兩張表不改sketch_ai_single_test。UI及儲存合約不變，詳見開發分支 claude/gallant-cerf-2vjpdm 的 docs/LUNA_TEST_REPAIRS.md。
 
 ## 2026-11-18：進階動畫擴充
-公開Catalog保留20個舊ID，新增20個ID，共40種；MotionSchema版本及舊實例合約不變。AdvancedMotion由PageRuntime掛載，與既有ExtendedMotion分工，沒有第二套Renderer。文字呈現層保留原文並以Range量測實際字素／換行；多子項草稿卡片在materialize／verifyPreservation共用相同分行判斷。四個素材家族仍使用同一AnimationLibrary與原Apply／Patch路徑。exportProject複製同一AdvancedMotion與CSS；Runtime無Provider或私人後端依賴。完整資源限制、替代提案及驗證邊界見docs/ADVANCED_MOTIONS.md。
+公開Catalog保留20個舊ID，新增20個ID，共40種；MotionSchema版本及舊實例合約不變。AdvancedMotion由PageRuntime掛載，與既有ExtendedMotion分工，沒有第二套Renderer。文字呈現層保留原文並以Range量測實際字素／換行；多子項草稿卡片在materialize／verifyPreservation共用相同分行判斷。四個素材家族仍使用同一AnimationLibrary與原Apply／Patch路徑。exportProject複製同一AdvancedMotion與CSS；Runtime無Provider或私人後端依賴。完整資源限制、替代提案及驗證邊界見開發分支 claude/gallant-cerf-2vjpdm 的 docs/ADVANCED_MOTIONS.md。
 
 ## 第三批20種動畫（2026-11-18）
-Registry累計60種，原40種ID與版本保留。CinematicText／CinematicMotion／StoryMotion掛載同一PageRuntime並直接隨React匯出。typed imageSource／imageSource[]用於明確素材與2–12影格，Renderer與Export同時收集effects資產。Card群組沿用Canvas v1分行容器，materialize建立受控Card子項，verifyPreservation逐項核對來源，不新增自由群組Schema。局部scroll／pointer／SVG／Canvas效果各自有界，實際Renderer容器寬度決定行動降級。詳見docs/THIRD_BATCH_MOTIONS.md。
+Registry累計60種，原40種ID與版本保留。CinematicText／CinematicMotion／StoryMotion掛載同一PageRuntime並直接隨React匯出。typed imageSource／imageSource[]用於明確素材與2–12影格，Renderer與Export同時收集effects資產。Card群組沿用Canvas v1分行容器，materialize建立受控Card子項，verifyPreservation逐項核對來源，不新增自由群組Schema。局部scroll／pointer／SVG／Canvas效果各自有界，實際Renderer容器寬度決定行動降級。詳見開發分支 claude/gallant-cerf-2vjpdm 的 docs/THIRD_BATCH_MOTIONS.md。
