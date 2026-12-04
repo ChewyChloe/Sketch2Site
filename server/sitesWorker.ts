@@ -21,7 +21,7 @@ import { generateImage, imageCostUsd, imageReserveUsd, ImageRequestSchema } from
 import { finishRewrite, prepareRewrite, type RewriteJob } from './rewriteCore';
 import { ReferenceRequestSchema, styleFromAnswer } from '../src/referenceStyle';
 import { RegionAnswerSchema, RegionRequestSchema, regionInput } from '../src/regionPlan';
-import {LUNA_MODEL,LUNA_RATES,LUNA_MAX_OUTPUT_TOKENS,LUNA_GENERATION_TIMEOUT_MS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
+import {LUNA_MODEL,SOL_MODEL,activeModel,activeRates,pinModel,LUNA_MAX_OUTPUT_TOKENS,LUNA_GENERATION_TIMEOUT_MS,lunaUsageUsd,reserveLunaMicros} from './lunaPolicy';
 import {authenticatedOwner,type SitesEnv} from './sitesIdentity';
 import {exactInputProof} from './sitesPreflight';
 import {authConfigFrom,handleAuth} from './auth';
@@ -51,7 +51,6 @@ async function validDraftApproval(token:string|undefined,key:string,user:string,
 const pagesSlots = Array.from({ length: pagesMaxCalls }, (_, index) =>
   index === 0 ? 'sites-ai-single-test-v1' : `sites-ai-single-test-v1-${index + 1}`,
 );
-const minimumReserveMicros = reserveLunaMicros(1);
 
 async function quotaState(env: SitesEnv, slots: string[], maxCalls: number, budgetMicros: number, pages: boolean) {
  const pool = slots.map(() => '?').join(',');
@@ -64,7 +63,7 @@ async function quotaState(env: SitesEnv, slots: string[], maxCalls: number, budg
  if (!summary) throw new Error('Quota unavailable');
  const budgetRemaining = Math.max(0, budgetMicros - (pages ? summary.spentMicros : 0));
  const remaining = Math.max(0, Math.min(maxCalls - summary.used,
-  pages ? Math.floor(budgetRemaining / minimumReserveMicros) : maxCalls));
+  pages ? Math.floor(budgetRemaining / reserveLunaMicros(1)) : maxCalls));
  const usedIds = new Set(summary.ids?.split(','));
  return {
   remaining, budgetRemaining, active: summary.active > 0,
@@ -77,12 +76,15 @@ function config(env: SitesEnv, now: number, pages: boolean) {
   for(const [key,value] of Object.entries(env))if(typeof value==='string')strings[key]=value;
   delete strings.SKETCH_AI_API_KEY; // Sites uses only the configured OPENAI_API_KEY runtime Secret.
   const c = configFromEnv(strings, { pages });
+  // Luna or Sol, as the reviewed settings name; the rates below must be that model's own.
+  pinModel(c.model);
+  const rates = activeRates();
   const validPagesBudget = /^(?:\d+(?:\.\d{0,6})?|\.\d{1,6})$/.test(strings.SKETCH_AI_BUDGET_USD?.trim() ?? '');
   const budgetMicros = pages ? Math.round(c.budgetUsd * 1e6) : Math.floor(c.budgetUsd * 1e6);
   const expires = Date.parse(String(env.SKETCH_AI_TEST_EXPIRES_AT ?? ''));
-  const ready = c.enabled && c.model===LUNA_MODEL && (pages ? validPagesBudget : c.maxCalls === paidSlots(env).length && c.budgetUsd <= .01) && c.budgetUsd >= .002048 && !!env.DB &&
-    c.inputRate===LUNA_RATES.input && c.outputRate===LUNA_RATES.output && c.cachedInputRate===LUNA_RATES.cachedInput &&
-    Number(env.SKETCH_AI_CACHE_WRITE_USD_PER_MILLION)===LUNA_RATES.cacheWrite30m &&
+  const ready = c.enabled && (c.model===LUNA_MODEL || c.model===SOL_MODEL) && (pages ? validPagesBudget : c.maxCalls === paidSlots(env).length && c.budgetUsd <= .01) && c.budgetUsd >= .002048 && !!env.DB &&
+    c.inputRate===rates.input && c.outputRate===rates.output && c.cachedInputRate===rates.cachedInput &&
+    Number(env.SKETCH_AI_CACHE_WRITE_USD_PER_MILLION)===rates.cacheWrite30m &&
     env.SKETCH_AI_BILLING_CONFIRMED === 'true' &&
     env.SKETCH_AI_TEST_APPROVED === 'true' &&
     /^[a-f0-9]{64}$/.test(String(env.SKETCH_AI_TEST_CANVAS_SHA256 ?? '')) &&
@@ -244,11 +246,11 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       let body: unknown;
       try { body = await readJson(request, url.pathname === '/api/generation/inspiration/analyse' || url.pathname === '/api/generation/critic' || url.pathname === '/api/generation/restage' || url.pathname === '/api/generation/reroom' ? 2500000 : url.pathname === '/api/generation/reference' ? 1250000 : url.pathname === '/api/generation/region' || url.pathname === '/api/generation/rewrite' ? 300000 : 32768); }
       catch { return fail('INVALID_INPUT', 400); }
-      const provider = providerFactory(c.apiKey, LUNA_MODEL);
+      const provider = providerFactory(c.apiKey, activeModel());
       let maxOutput = 2000, waitMs = Math.max(timeoutMs, 60000), costOf: ((r: ProviderUsage) => number) | undefined;
       let requestId: string, reserved: number, run: (signal: AbortSignal) => Promise<ProviderUsage & Record<string, unknown>>, answer: (r: ProviderUsage & Record<string, unknown>) => unknown;
       // Reserve the worst case at the pinned cache-write input rate plus the full output cap.
-      const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * LUNA_RATES.cacheWrite30m + outputTokens * LUNA_RATES.output) + feeMicros;
+      const reserve = (inputTokens: number, outputTokens: number, feeMicros = 0) => Math.ceil(inputTokens * activeRates().cacheWrite30m + outputTokens * activeRates().output) + feeMicros;
       if (url.pathname === '/api/generation/assets/image') {
         // OpenAI Images: off unless enabled and its pricing reviewed; the owner confirmed the estimate.
         const parsed = ImageRequestSchema.safeParse(body), cfg = imageSourceConfig(env).images;
@@ -397,7 +399,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
             if (q.active) return fail('BUSY', 429);
             if (!q.available) return fail('LIMIT', 429);
           }
-          const proof=await exactInputProof(providerFactory(c.apiKey!,LUNA_MODEL),prepareIntent(payload.canvasSpec));
+          const proof=await exactInputProof(providerFactory(c.apiKey!,activeModel()),prepareIntent(payload.canvasSpec));
           if(!Number.isFinite(c.budgetMicros)||c.budgetMicros<=0||(!pages && c.budgetUsd>.01)||proof.reservedMicros>(q?.budgetRemaining ?? c.budgetMicros))return fail('LIMIT',429);
           await env.DB!.prepare('INSERT INTO sketch_ai_preflight (id,outcome,input_tokens,reserved_micros,checked_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET outcome=excluded.outcome,input_tokens=excluded.input_tokens,reserved_micros=excluded.reserved_micros,checked_at=excluded.checked_at').bind(proof.requestHash,'READY',proof.inputTokens,proof.reservedMicros,Date.now()).run();
         }catch{return fail('NOT_CONFIGURED',503);}
@@ -410,7 +412,7 @@ export function createSitesAPI(providerFactory: (key: string, model: string) => 
       // Reject exact replays before even the free count request.
       const q=await readQuota();if(q.active)return fail('BUSY',429);if(!q.available)return fail('LIMIT',429);slot=q.available;
       if(await env.DB!.prepare('SELECT id FROM sketch_ai_single_test WHERE request_id = ?').bind(payload.requestId).first())return fail('DUPLICATE',409);
-      provider=providerFactory(c.apiKey!,LUNA_MODEL);
+      provider=providerFactory(c.apiKey!,activeModel());
       const proof=await exactInputProof(provider,intent);
       inputBound=proof.inputTokens;reservedMicros=proof.reservedMicros;
       const checked=await env.DB!.prepare('SELECT outcome,input_tokens,reserved_micros FROM sketch_ai_preflight WHERE id = ?').bind(proof.requestHash).first<{outcome:string;input_tokens:number;reserved_micros:number}>();

@@ -23,11 +23,13 @@ it("uses Luna unless the local server names gpt-6.2-sol; anything else falls bac
   expect(buildLunaRequest(prepareIntent(starterDrafts()[0])).model).toBe(SOL_MODEL);
 });
 
-it("Sol on the local server: its own rates, at most 20 calls and US$2 per start; never on Pages", () => {
+it("Sol: its own rates; at most 20 calls and US$2 per local start; Pages keeps its 20 calls and US$1", () => {
   expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "20", SKETCH_AI_BUDGET_USD: "2" })).enabled).toBe(true);
   expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "21", SKETCH_AI_BUDGET_USD: "2" })).enabled).toBe(false);
   expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "20", SKETCH_AI_BUDGET_USD: "2.01" })).enabled).toBe(false);
-  expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "5", SKETCH_AI_BUDGET_USD: "1" }), { pages: true }).enabled).toBe(false);
+  expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "20", SKETCH_AI_BUDGET_USD: "1" }), { pages: true }).enabled).toBe(true);
+  expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "21", SKETCH_AI_BUDGET_USD: "1" }), { pages: true }).enabled).toBe(false);
+  expect(configFromEnv(env({ SKETCH_AI_MODEL: SOL_MODEL, SKETCH_AI_MAX_CALLS: "20", SKETCH_AI_BUDGET_USD: "1.01" }), { pages: true }).enabled).toBe(false);
   // Luna keeps its old local caps.
   expect(configFromEnv(env({ SKETCH_AI_MODEL: LUNA_MODEL, SKETCH_AI_OUTPUT_USD_PER_MILLION: "0.5", SKETCH_AI_INPUT_USD_PER_MILLION: "0.1", SKETCH_AI_CACHED_INPUT_USD_PER_MILLION: "0.01", SKETCH_AI_MAX_CALLS: "6", SKETCH_AI_BUDGET_USD: "0.2" })).enabled).toBe(false);
 });

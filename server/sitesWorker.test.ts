@@ -385,6 +385,29 @@ describe('Cloudflare Pages runtime bindings', () => {
   expect(s.factory).not.toHaveBeenCalled();
  });
 
+ it('Pages runs gpt-6.2-sol when the reviewed settings name it with its own rates, and reserves at those rates', async () => {
+  const s = await setup();
+  const sol = { SKETCH_AI_MODEL: 'gpt-6.2-sol', SKETCH_AI_INPUT_USD_PER_MILLION: '2', SKETCH_AI_OUTPUT_USD_PER_MILLION: '10', SKETCH_AI_CACHED_INPUT_USD_PER_MILLION: '0.1', SKETCH_AI_CACHE_WRITE_USD_PER_MILLION: '2.5', SKETCH_AI_MAX_CALLS: '8', SKETCH_AI_BUDGET_USD: '1' };
+  const api = createSitesAPI(s.factory, undefined, { pages: true });
+  const ready = async () => (await api(s.req('/api/generation/ready'), s.env)).json();
+  // Sol named with Luna's rates stays closed.
+  s.env.SKETCH_AI_MODEL = 'gpt-6.2-sol';
+  expect(await ready()).toEqual({ configured: false });
+  Object.assign(s.env, sol);
+  await warmOwnerPreflight(s.req('/'), s.env, s.factory); s.factory.mockClear();
+  const token = ((await (await api(s.req('/api/generation/status'), s.env)).json()) as { csrfToken: string }).csrfToken;
+  const sent = await api(s.req('/api/generation', { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token }, body: JSON.stringify({ requestId: crypto.randomUUID(), canvasSpec: s.canvas }) }), s.env);
+  expect(sent.status).toBe(200);
+  expect(s.factory).toHaveBeenCalledWith('test-only-placeholder', 'gpt-6.2-sol');
+  const row = await s.database.prepare('SELECT reserved_micros FROM sketch_ai_single_test WHERE id = ?').bind('sites-ai-single-test-v1').first<{ reserved_micros: number }>();
+  expect(row?.reserved_micros).toBe(2000 * 2.5 + 8192 * 10);
+  // The Pages budget cap is the same for either model.
+  s.env.SKETCH_AI_BUDGET_USD = '1.000001';
+  expect(await ready()).toEqual({ configured: false });
+  s.env.SKETCH_AI_MODEL = 'gpt-6-luna'; s.env.SKETCH_AI_BUDGET_USD = '1';
+  expect(await ready()).toEqual({ configured: false }); // Luna named with Sol's rates stays closed too
+ });
+
  it('keeps the legacy slot and applies the new count cap across redeploys', async () => {
   const s = await setup();
   s.env.SKETCH_AI_MAX_CALLS = '8';
