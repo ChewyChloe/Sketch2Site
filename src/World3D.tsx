@@ -6,6 +6,8 @@ import type { World, WorldStation } from "./worldScene";
 // they float over the world as panels, one screen each, and the camera moves to each section's
 // corner as it scrolls into view. Without WebGL, or when the visitor prefers less motion, nothing
 // here runs and the page is the plain page.
+/** For the direction to look at its own room (stageLook.tsx): pictures of every corner of the world drawn in this holder. */
+export const worldShots = new WeakMap<Element, World["shots"]>();
 const loaded = (img: HTMLImageElement) => { img.loading = "eager"; return img.complete ? Promise.resolve() : new Promise<void>((r) => { const done = () => r(); img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); setTimeout(done, 5000); }); };
 export function World3D({ light, shelves, wall, stock, props }: { light: WorldLight; shelves: WorldShelves; wall: WorldWall; stock?: WorldFill; props?: WorldProp[] }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -52,12 +54,13 @@ export function World3D({ light, shelves, wall, stock, props }: { light: WorldLi
           colours: { paper: colour("--d-paper", "#f6efe2"), ink: colour("--d-ink", "#2a211a"), accent: colour("--d-accent", "#a3352b"), accent2: colour("--d-accent2", "#c98a3c"), surface: colour("--d-surface", "#fffaf0") },
           light, shelves, wall, stock, props, font: getComputedStyle(root.querySelector("h1,h2") ?? root).fontFamily || "sans-serif", stations, where,
         });
+        const made = world; worldShots.set(el, (w, h) => made.shots(w, h));
         root.dataset.world = "on";
         root.addEventListener("submit", onSend, true); root.addEventListener("click", onSend, true);
       } catch { /* the plain page stays */ }
     })();
     return () => {
-      cancelled = true; ro.disconnect(); world?.dispose();
+      cancelled = true; ro.disconnect(); worldShots.delete(el); world?.dispose();
       root.removeEventListener("submit", onSend, true); root.removeEventListener("click", onSend, true);
       delete root.dataset.world; root.removeAttribute("data-world-tall"); root.style.removeProperty("--world-vh");
       sections.forEach((s) => { delete s.dataset.worldCorner; delete s.dataset.worldWords; s.style.removeProperty("--world-above"); });

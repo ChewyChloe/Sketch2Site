@@ -1764,3 +1764,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 修正（免費，重畫第 37 輪結果確認）：說明文字照 AI 給的邊對齊（靠左／置中／靠右）；隨行的圖片或字不再停在文字、結語或左下徽章上（`tidyCarry`：移到最近的空角落，開場之後最大 14%，沒位置就縮小）；末屏結語往下讓出導覽列，小標不再被裁。
 - 3D 版（第 37 輪，AI 自己搭的 12–18 個幾何體）：看得出桌子、長凳、發光球，但仍是素色方塊；作品牆前有一大塊藍色方塊擋住照片下緣；每個角落只有 1–3 件，偏空。AI 同樣是沒看過畫面就擺的。未修。
 - 測試：tsc PASS；vitest 1026/1026 PASS；build PASS；playwright world-interact-export PASS。手機版 NOT TESTED。
+
+### 2026-12-04 AI 看自己搭的 3D 房間再改 — PARTIAL（真實 AI 未驗證）
+- 做法與互動版相同：房間把每個角落照鏡頭的取景拍成一張圖（疊成一張，標出文字面板的位置），交回 AI；AI 只能回幾何體（形狀、位置、大小、色調），每次生成看兩次。`src/worldScene.ts` `shots`、`src/World3D.tsx` `worldShots`、`src/stageLook.tsx` `roomPicture`／`lookAtRoom`、`src/stageReview.ts`、`server/stageReviewProvider.ts`、`/api/generation/reroom`（本機與 Pages worker，同一套 CSRF、名額與預算），已接進 `src/App.tsx`。
+- 紀律（免費）：掛著網站照片的角落，AI 搭的東西不得高過 1.2 公尺擋住照片（超過就等比縮小落地）。給 AI 的說明另寫明：每個角落 3–5 件、主體至少 1 公尺且由兩件以上組成、落地或疊放、每角落最多一盞燈。
+- 不花錢確認：AI 會看到的房間圖與實際畫面一致（第 37 輪 3D 版）；照片牆前的藍色大方塊已被壓低。
+- 付費驗證（看兩次，約 US$0.04）被權限檢查擋下，等擁有者明確授權次數。續跑：`RESUME=37-club-full PAID_CALLS=2 …r5-full.ts club`。
+- 每次生成的付費呼叫現為：搜尋、分析、生成、互動版看 2 次、3D 房間看 2 次，共 7 次。
+- 測試：tsc PASS；vitest 1030/1030 PASS；build PASS；check:secrets PASS；playwright world-interact-export 2/2 PASS。

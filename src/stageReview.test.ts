@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reviewedScreens, stageReviewJSONSchema, StageReviewRequestSchema } from "./stageReview";
-import { buildStageReviewRequest } from "../server/stageReviewProvider";
+import { reviewedRoom, reviewedScreens, roomReviewJSONSchema, RoomReviewRequestSchema, stageReviewJSONSchema, StageReviewRequestSchema } from "./stageReview";
+import { buildRoomReviewRequest, buildStageReviewRequest } from "../server/stageReviewProvider";
 import type { IxPart } from "./ixStaging";
 
 const from = { zoom: 1, x: 0, y: 0, tilt: 0 };
@@ -40,5 +40,31 @@ describe("the direction looks at its own screens", () => {
     for (const word of ["html", "css", "href", "url", "style"]) expect(text.toLowerCase()).not.toContain(`"${word}"`);
     const walk = (s: Record<string, unknown>) => { if (s.type === "object") { expect(s.additionalProperties).toBe(false); expect([...(s.required as string[])].sort()).toEqual(Object.keys(s.properties as object).sort()); Object.values(s.properties as Record<string, Record<string, unknown>>).forEach(walk); } if (s.items) walk(s.items as Record<string, unknown>); };
     walk(stageReviewJSONSchema as Record<string, unknown>);
+  });
+});
+
+describe("the 3D direction looks at its own room", () => {
+  const prop = (corner: number, shape = "block") => ({ shape, corner, x: 3, y: 0, z: -1, w: 1, h: 1, d: 1, tone: "wood", turn: 0 });
+  const props = Array.from({ length: 8 }, (_, i) => prop(i % 2));
+  const corners = [{ title: "開場", role: "hero", pictures: 1 }, { title: "作品", role: "gallery", pictures: 3 }];
+  it("uses revised solids for the corners the site has", () => {
+    const got = reviewedRoom({ props: props as never, corners }, { seen: "角落太空，補上桌子與相機。", props: [...props, prop(5)] });
+    expect(got?.props).toHaveLength(8);
+    expect(got?.props.every((p) => p.corner < 2)).toBe(true);
+  });
+  it("refuses an answer that empties the room or is not solids", () => {
+    expect(reviewedRoom({ props: props as never, corners }, { seen: "全部拿掉", props: [prop(0)] })).toBeNull();
+    expect(reviewedRoom({ props: props as never, corners }, { seen: "加了模型", props: [{ ...prop(0), model: "https://example.com/a.glb" }, ...props] })).toBeNull();
+    expect(reviewedRoom({ props: props as never, corners }, { seen: "x", props: [{ ...prop(0), shape: "teapot" }, ...props] })).toBeNull();
+  });
+  it("accepts only a JPEG picture, solids and short words, and asks for solids only", () => {
+    const ok = { requestId: crypto.randomUUID(), image: jpeg, props, corners, brief: { purpose: "招募", audience: "新生", mood: "活潑" }, round: 2 };
+    expect(RoomReviewRequestSchema.safeParse(ok).success).toBe(true);
+    expect(RoomReviewRequestSchema.safeParse({ ...ok, image: "data:image/png;base64,AAAA" }).success).toBe(false);
+    expect(RoomReviewRequestSchema.safeParse({ ...ok, page: {} }).success).toBe(false);
+    const req = buildRoomReviewRequest({ image: jpeg, props: props as never, corners, brief: ok.brief, round: 1 });
+    expect(req.store).toBe(false); expect(req.tools).toEqual([]); expect(req.text.format.strict).toBe(true);
+    const text = JSON.stringify(roomReviewJSONSchema).toLowerCase();
+    for (const word of ["html", "css", "href", "url", "src", "model"]) expect(text).not.toContain(`"${word}"`);
   });
 });

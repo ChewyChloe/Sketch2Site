@@ -27,7 +27,7 @@ export type WorldData = {
   /** Which station is in view, as a number: 0 is the first, 1.5 is halfway from the second to the third. */
   where: () => number;
 };
-export type World = { dispose: () => void; stamp: () => void };
+export type World = { dispose: () => void; stamp: () => void; /** A picture of every corner as its camera frames it, for the direction to look at (side: which side the subject sits on; the words take the other). */ shots: (width: number, height: number) => { image: string; side: number }[] };
 
 const GAP = 15;
 const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
@@ -420,6 +420,8 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
     // its 0..7 across becomes the width the camera sees, and nothing stands nearer than the camera can frame.
     const at = zones[Math.min(p.corner, zones.length - 1)]?.pose.subject, x = Math.min(7, Math.max(0, p.x));
     o.position.set(at ? at.x + (x - 3.5) * 0.85 : Math.min(p.corner, n - 1) * GAP + x, Math.min(6, Math.max(0, p.y)) + tall / 2, Math.min(0.7, Math.max(-2.8, p.z * 0.5))); o.rotation.y = (p.turn * Math.PI) / 180;
+    // Discipline: in a corner that hangs the site's pictures on the wall, nothing the direction built stands in front of them.
+    if ((data.stations[Math.min(p.corner, n - 1)]?.images.length ?? 0) >= 2 && p.tone !== "glow" && o.position.y + tall / 2 > 1.2) { const k = Math.min(1, 1.2 / tall); o.scale.setScalar(k); o.position.y = (tall * k) / 2; }
     o.castShadow = p.tone !== "glow"; o.receiveShadow = true; scene.add(o);
   }
 
@@ -492,6 +494,21 @@ export function createWorld(host: HTMLElement, data: WorldData): World {
 
   return {
     stamp: () => zones.forEach((z) => z.stamp?.()),
+    shots(width, height) {
+      renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+      const out = zones.map((z) => {
+        place(z, a); camera.position.copy(a.pos); camera.lookAt(a.look);
+        const far = a.pos.distanceTo(a.look); (scene.fog as THREE.Fog).near = far * 0.9 + 6; (scene.fog as THREE.Fog).far = far * 2.4 + 40;
+        sun.position.set(a.look.x - 7, 13, 9); sun.target.position.set(a.look.x, 0, -1); sun.target.updateMatrixWorld();
+        // Everything in view settles first (pictures that fly in, lights that come up), as it has by the time a visitor rests here.
+        const now = performance.now() / 1000, k = zones.indexOf(z);
+        for (let step = 0; step <= 60; step++) zones.forEach((o, j) => { const near = Math.abs(k - j); if (near < 1.6) o.update(now + step * 0.1, Math.min(1, Math.max(0, k - j + 0.5)), near); });
+        renderer.render(scene, camera);
+        return { image: renderer.domElement.toDataURL("image/jpeg", 0.72), side: z.pose.side };
+      });
+      size(); first = true;
+      return out;
+    },
     dispose() {
       cancelAnimationFrame(frame); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", tick);
       root.removeEventListener("pointermove", onMove); root.removeEventListener("click", onClick); root.style.cursor = "";

@@ -445,11 +445,13 @@ describe('Cloudflare Pages runtime bindings', () => {
 
 describe('web inspiration and AI critic on Sites (mock only)', () => {
  const restage = vi.fn(async () => ({ answer: { seen: '標題太小，放大並靠左。', screens: [{ parts: [{ what: 'title', x: 30, y: 40, w: 40, h: 0, turn: 0, round: 0, from: { zoom: 1, x: 0, y: 0, tilt: 0 } }, { what: 'items', x: 50, y: 70, w: 60, h: 0, turn: 0, round: 0, from: { zoom: 1, x: 0, y: 0, tilt: 0 } }] }] }, inputTokens: 5000, outputTokens: 900, cachedInputTokens: 0, reasoningTokens: 100 }));
+ const reroomProp = (corner: number) => ({ shape: 'block', corner, x: 3, y: 0, z: -1, w: 1, h: 1, d: 1, tone: 'wood', turn: 0 });
+ const reroom = vi.fn(async () => ({ answer: { seen: '角落太空，補上桌子。', props: [reroomProp(0), reroomProp(0), reroomProp(1), reroomProp(6)] }, inputTokens: 5000, outputTokens: 900, cachedInputTokens: 0, reasoningTokens: 100 }));
  const critique = vi.fn(mockProvider.critique!), search = vi.fn(mockProvider.searchInspiration!), analyse = vi.fn(mockProvider.analyseInspiration!);
  async function extra() {
   const s = await setup();
   critique.mockClear(); search.mockClear(); analyse.mockClear();
-  const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), critique, reviewStage: restage, searchInspiration: search, analyseInspiration: analyse }));
+  const api = createSitesAPI(() => ({ generate: s.generate, countInputTokens: vi.fn(async () => 2000), modelAvailable: vi.fn(async () => true), critique, reviewStage: restage, reviewRoom: reroom, searchInspiration: search, analyseInspiration: analyse }));
   const call = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
    const token = (await (await s.status()).json()).csrfToken;
    return api(s.req(path, { method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-sketch-csrf': token ?? '0'.repeat(64), ...headers }, body: JSON.stringify(body) }), s.env);
@@ -476,6 +478,22 @@ describe('web inspiration and AI critic on Sites (mock only)', () => {
   expect(await s.database.prepare('SELECT outcome, canvas_hash FROM sketch_ai_single_test WHERE request_id = ?').bind(requestId).first()).toEqual({ outcome: 'PASS', canvas_hash: 'step:restage' });
   expect((await s.call('/api/generation/restage', { requestId: crypto.randomUUID(), ...ask })).status).toBe(403);
   expect(restage).toHaveBeenCalledTimes(1);
+ });
+ it('a look at its own room claims one paid slot and answers solids for the corners the site has', async () => {
+  const s = await extra();
+  const prop = (corner: number) => ({ shape: 'block', corner, x: 3, y: 0, z: -1, w: 1, h: 1, d: 1, tone: 'wood', turn: 0 });
+  const ask = { image: jpeg, props: [prop(0), prop(0), prop(1)], corners: [{ title: '開場', role: 'hero', pictures: 1 }, { title: '作品', role: 'gallery', pictures: 3 }], brief: { purpose: '招募', audience: '新生', mood: '活潑' }, round: 1 };
+  expect((await s.call('/api/generation/reroom', { requestId: crypto.randomUUID(), ...ask }, { 'x-sketch-csrf': '0'.repeat(64) })).status).toBe(403);
+  expect((await s.call('/api/generation/reroom', { requestId: crypto.randomUUID(), ...ask, props: [] })).status).toBe(400);
+  expect(reroom).not.toHaveBeenCalled();
+  const requestId = crypto.randomUUID();
+  const r = await s.call('/api/generation/reroom', { requestId, ...ask });
+  expect(r.status).toBe(200);
+  const data = await r.json() as { seen: string; props: { corner: number }[] };
+  // The prop put in a corner the site does not have is dropped.
+  expect(data.props.map((p) => p.corner)).toEqual([0, 0, 1]);
+  expect(await s.database.prepare('SELECT outcome, canvas_hash FROM sketch_ai_single_test WHERE request_id = ?').bind(requestId).first()).toEqual({ outcome: 'PASS', canvas_hash: 'step:reroom' });
+  expect(reroom).toHaveBeenCalledTimes(1);
  });
  it('the critic claims one paid slot, answers fixed choices as patches, and refuses replays and missing CSRF', async () => {
   const s = await extra();

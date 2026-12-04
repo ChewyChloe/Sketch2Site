@@ -41,3 +41,27 @@ export function reviewedScreens(input: Pick<StageReviewRequest, "screens" | "has
   // A screen that had parts keeps some: an answer that empties one is not used for that screen.
   return { seen: a.data.seen, screens: screens.map((s, i) => (s.parts.length || !input.screens[i].parts.length ? s : input.screens[i])) };
 }
+
+// The same look for the 3D direction's room (2026-12-04): it built the room from solids without
+// seeing it; here it is shown a picture of every corner as the camera frames it and answers with
+// the solids again, revised. Only shapes, places, sizes and tones can change.
+import { WorldPropSchema, type WorldProp } from "./worlds";
+export const RoomCornerSchema = z.object({ title: short(40), role: short(24), pictures: z.number().int().min(0).max(24) }).strict();
+export const RoomReviewRequestSchema = z.object({
+  requestId: z.string().uuid(),
+  image: jpegUrl,
+  props: z.array(WorldPropSchema).min(1).max(18),
+  corners: z.array(RoomCornerSchema).min(1).max(8),
+  brief: z.object({ purpose: short(60), audience: short(60), mood: short(60) }).strict(),
+  round: z.number().int().min(1).max(2),
+}).strict();
+export type RoomReviewRequest = z.infer<typeof RoomReviewRequestSchema>;
+export const RoomReviewAnswerSchema = z.object({ seen: z.string().trim().min(2).max(160), props: z.array(WorldPropSchema).max(18) }).strict();
+export const roomReviewJSONSchema = z.toJSONSchema(RoomReviewAnswerSchema, { target: "draft-7" });
+/** The revised room, only if it is still a room for these corners: enough solids, none in a corner the site does not have. */
+export function reviewedRoom(input: Pick<RoomReviewRequest, "props" | "corners">, answer: unknown): { seen: string; props: WorldProp[] } | null {
+  const a = RoomReviewAnswerSchema.safeParse(answer);
+  if (!a.success) return null;
+  const props = a.data.props.filter((p) => p.corner < input.corners.length);
+  return props.length >= Math.min(6, input.props.length) ? { seen: a.data.seen, props } : null;
+}

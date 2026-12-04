@@ -67,7 +67,7 @@ import { localAssets } from "./pageSpec";
 import { mergeFill } from "./smartFill";
 import { fillPictures, uploadsForFill, pageWithPictures, post as freePost, token as freeToken } from "./pictureSearch";
 import { aiPost } from "./aiRequest";
-import { lookAtStage } from "./stageLook";
+import { lookAtRoom, lookAtStage } from "./stageLook";
 import { applyDirection } from "./directions";
 import { STAGE_REVIEWS } from "./stageReview";
 import { gatherInspiration, onlyInspirationChanged } from "./autoInspiration";
@@ -476,6 +476,20 @@ export default function App() {
             const screens = looked.page.extras?.interact?.screens;
             if (looked.seen.length && screens) result = { ...result, directions: result.directions!.map((x, i) => (i === mine ? { ...x, motion: { ...x.motion!, idea: { ...x.motion!.idea!, screens } } } : x)) };
             setPictureNote([said, looked.seen.length ? `AI 看了自己排的畫面，改了 ${looked.seen.length} 次：${looked.seen[looked.seen.length - 1]}` : ""].filter(Boolean).join("；"));
+          }
+          // The 3D direction built its room without seeing it either: it is shown every corner and revises its solids, twice.
+          const room = !multiPage && result.directions ? result.directions.findIndex((d) => d.motion?.kind === "world" && d.motion.world?.props?.length) : -1;
+          if (room >= 0) {
+            const d = result.directions![room], bf = spec2.metadata.brief;
+            let said = "";
+            setPictureNote((n) => { said = n ?? ""; return "AI 正在看自己搭的房間…"; });
+            const looked = await lookAtRoom(applyDirection(result.page, d, undefined),
+              { purpose: (bf?.purpose ?? "").slice(0, 60), audience: (bf?.audience ?? "").slice(0, 60), mood: (bf?.mood ?? "").slice(0, 60) },
+              (body) => aiPost("/api/generation/reroom", { requestId: crypto.randomUUID(), ...body }, controller.signal),
+              (round) => setPictureNote(`AI 正在看自己搭的房間並修改（${round}／${STAGE_REVIEWS}）`));
+            const props = looked.page.extras?.world?.props;
+            if (looked.seen.length && props) result = { ...result, directions: result.directions!.map((x, i) => (i === room ? { ...x, motion: { ...x.motion!, world: { ...x.motion!.world!, props } } } : x)) };
+            setPictureNote([said, looked.seen.length ? `AI 看了自己搭的房間，改了 ${looked.seen.length} 次：${looked.seen[looked.seen.length - 1]}` : ""].filter(Boolean).join("；"));
           }
         } catch (e) {
           // Without a configured or reachable AI service, use the labelled local

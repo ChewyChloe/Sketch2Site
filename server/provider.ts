@@ -13,8 +13,8 @@ import { referenceJSONSchema, type ReferenceRequest } from "../src/referenceStyl
 import type { PageSpec } from "../src/pageSpec";
 import type { CaseAnalysis, FoundCase, InspirationQuery } from "../src/inspiration";
 import { critiqueScreenshot } from "./criticProvider";
-import { reviewStage } from "./stageReviewProvider";
-import type { StageReviewRequest } from "../src/stageReview";
+import { reviewRoom, reviewStage } from "./stageReviewProvider";
+import type { RoomReviewRequest, StageReviewRequest } from "../src/stageReview";
 import { analyseInspiration as analyseInspirationCall, searchInspiration as searchInspirationCall } from "./inspirationProvider";
 export type Intent = ReturnType<typeof prepareIntent>;
 /** What the model reads for AI notes: the whole site in compact form, the target sections and the notes. */
@@ -73,6 +73,8 @@ export interface LayoutProvider {
   critique?(input: { image: string; mobile?: string; references?: unknown; aesthetic?: unknown }, page: PageSpec, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
   /** The direction looks at a picture of its own screens and revises their numbers (stageReview.ts). */
   reviewStage?(input: Omit<StageReviewRequest, "requestId">, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
+  /** The 3D direction looks at pictures of its own room and revises its solids. */
+  reviewRoom?(input: Omit<RoomReviewRequest, "requestId">, signal: AbortSignal): Promise<ProviderUsage & { answer: unknown }>;
   /** Web inspiration: real search (cited addresses only) and screenshot analysis. */
   searchInspiration?(query: InspirationQuery, seen: string[], signal: AbortSignal): Promise<ProviderUsage & { keywords: string[]; cases: FoundCase[]; searchCalls: number }>;
   analyseInspiration?(images: { n: number; jpeg: string }[], owner: InspirationQuery, signal: AbortSignal, observed?: { n: number; cues: string[] }[]): Promise<ProviderUsage & { cases: CaseAnalysis[] }>;
@@ -246,6 +248,7 @@ export function openAIProvider(
   return {
     critique: (input, page, signal) => critiqueScreenshot(client, input, page, signal),
     reviewStage: (input, signal) => reviewStage(client, input, signal),
+    reviewRoom: (input, signal) => reviewRoom(client, input, signal),
     searchInspiration: (query, seen, signal) => searchInspirationCall(client, query, signal, seen),
     analyseInspiration: (images, owner, signal, observed) => analyseInspirationCall(client, images, owner, signal, observed),
     async modelAvailable(signal) {return (await client.models.retrieve(activeModel(),{signal})).id===activeModel();},

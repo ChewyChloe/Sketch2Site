@@ -21,7 +21,7 @@ import { prepareIntent, materializeWithFill } from "../../src/generation";
 import { applyDirection, cleanDirections, tokenDirections, type Direction } from "../../src/directions";
 import { knownRefs } from "../../src/outline";
 import { starterDrafts } from "../../src/starters";
-import { reviewedScreens, STAGE_REVIEWS, type StageHas } from "../../src/stageReview";
+import { reviewedRoom, reviewedScreens, STAGE_REVIEWS, type RoomReviewRequest, type StageHas } from "../../src/stageReview";
 import type { PageSpec } from "../../src/pageSpec";
 import type { CanvasSpec } from "../../src/spec";
 
@@ -105,14 +105,13 @@ if (!pages.length) {
 
 // 5 and 6: the interactive direction looks at its own screens, drawn by the real app.
 const mine = pages.findIndex((p) => p.extras?.interact?.screens?.length);
-if (mine < 0) { console.log("NO FREE SCREENS: nothing to look at"); process.exit(0); }
-let site: PageSpec = pages[mine];
+let site: PageSpec = pages[Math.max(0, mine)];
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 try {
   const tab = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await tab.goto(app); await tab.waitForTimeout(1500);
   // (A resumed run goes on from the last look it saved.)
-  let first = 1;
+  let first = mine < 0 ? STAGE_REVIEWS + 1 : 1;
   for (let r = 1; r <= STAGE_REVIEWS; r++) { const f = `${dir}sites/${run}-d${mine + 1}-look${r}.json`; if (existsSync(f)) { site = JSON.parse(readFileSync(f, "utf8")) as PageSpec; first = r + 1; } }
   for (let round = first; round <= STAGE_REVIEWS; round++) {
     const screens = site.extras!.interact!.screens!;
@@ -128,6 +127,24 @@ try {
     console.log(`LOOK ${round}:`, got.seen);
     site = { ...site, extras: { ...site.extras, interact: { ...site.extras!.interact!, screens: [...got.screens, ...screens.slice(n)] } } };
     writeFileSync(`${dir}sites/${run}-d${mine + 1}-look${round}.json`, JSON.stringify(site));
+  }
+  // 7 and 8: the 3D direction looks at every corner of the room it built.
+  const roomAt = pages.findIndex((p) => p.extras?.world?.props?.length);
+  let room: PageSpec | null = roomAt >= 0 ? pages[roomAt] : null, from = 1;
+  for (let r = 1; r <= STAGE_REVIEWS && room; r++) { const f = `${dir}sites/${run}-d${roomAt + 1}-room${r}.json`; if (existsSync(f)) { room = JSON.parse(readFileSync(f, "utf8")) as PageSpec; from = r + 1; } }
+  for (let round = from; round <= STAGE_REVIEWS && room; round++) {
+    const props = room.extras!.world!.props!;
+    const shot = await tab.evaluate(async (p) => { const m = await import(/* @vite-ignore */ "/src/stageLook.tsx" as string); return await m.roomPicture(p); }, room as never) as { image: string; corners: RoomReviewRequest["corners"] } | null;
+    if (!shot) { console.log("NO PICTURE of the room: stopped looking"); break; }
+    writeFileSync(`${dir}${run}-room${round}.jpg`, Buffer.from(shot.image.split(",")[1], "base64"));
+    const ask = { image: shot.image, props, corners: shot.corners, brief: { purpose: c.brief.purpose, audience: c.brief.audience, mood: c.brief.mood }, round };
+    const r = await paid(`room${round}`, reserveOf(12000, 6000), () => provider.reviewRoom!(ask, AbortSignal.timeout(180000)));
+    keep(`room${round}`, r.answer);
+    const got = reviewedRoom(ask, r.answer);
+    if (!got) { console.log("ANSWER NOT USABLE: stopped looking"); break; }
+    console.log(`ROOM ${round}:`, got.seen);
+    room = { ...room, extras: { ...room.extras, world: { ...room.extras!.world!, props: got.props } } };
+    writeFileSync(`${dir}sites/${run}-d${roomAt + 1}-room${round}.json`, JSON.stringify(room));
   }
 } finally { await browser.close(); }
 const after = ledger();

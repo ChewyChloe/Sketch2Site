@@ -66,3 +66,59 @@ export async function lookAtStage(page: PageSpec, ask: Pick<StageReviewRequest, 
   }
   return { page, seen };
 }
+
+// The same for the 3D direction's room: a picture of every corner as its camera frames it,
+// stacked from top to bottom, with a pale box where the site's words sit in that corner.
+import { worldShots } from "./World3D";
+import type { RoomReviewRequest } from "./stageReview";
+import type { WorldProp } from "./worlds";
+type Corner = RoomReviewRequest["corners"][number];
+const picture = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("picture")); i.src = src; });
+
+export async function roomPicture(page: PageSpec): Promise<{ image: string; corners: Corner[] } | null> {
+  const host = document.createElement("div");
+  host.setAttribute("aria-hidden", "true"); host.inert = true;
+  host.style.cssText = "position:fixed;left:-20000px;top:0;width:1280px;height:720px;overflow:auto;pointer-events:none";
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    root.render(<PageRenderer input={page} />);
+    let drawn: HTMLElement | null = null;
+    for (let i = 0; i < 120 && !drawn; i++) { await new Promise((r) => setTimeout(r, 100)); drawn = host.querySelector<HTMLElement>('.rendered-page[data-world="on"]'); }
+    const holder = drawn?.querySelector(".world-holder"), take = holder && worldShots.get(holder);
+    if (!drawn || !take) return null;
+    await new Promise((r) => setTimeout(r, 300));
+    const W = 720, H = 405, shots = take(W, H).slice(0, 8);
+    const sections = [...drawn.querySelectorAll<HTMLElement>(".page-section")].filter((s) => !s.parentElement?.closest(".page-section"));
+    const corners: Corner[] = shots.map((_, i) => { const s = sections[i]; return { title: (s?.querySelector("h1,h2,h3")?.textContent ?? "").trim().slice(0, 40), role: ([...(s?.classList ?? [])].find((c) => c.startsWith("role-"))?.slice(5) ?? "").slice(0, 24), pictures: Math.min(24, s?.querySelectorAll("img").length ?? 0) }; });
+    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H * shots.length;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !shots.length) return null;
+    for (let i = 0; i < shots.length; i++) {
+      ctx.drawImage(await picture(shots[i].image), 0, i * H, W, H);
+      // Where the words sit: the side the subject is not on.
+      if (shots[i].side) { const x = shots[i].side > 0 ? W * 0.05 : W * 0.6; ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(x, i * H + H * 0.3, W * 0.35, H * 0.42); ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.strokeRect(x, i * H + H * 0.3, W * 0.35, H * 0.42); }
+      ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(0, i * H, 92, 24); ctx.fillStyle = "#fff"; ctx.font = "600 14px sans-serif"; ctx.textBaseline = "middle"; ctx.fillText(`corner ${i}`, 10, i * H + 12);
+    }
+    return { image: canvas.toDataURL("image/jpeg", 0.72), corners };
+  } catch { return null; }
+  finally { root.unmount(); host.remove(); }
+}
+
+/** The 3D direction looks at its own room and revises it, twice; a look that fails ends the looking and keeps what there is. */
+export async function lookAtRoom(page: PageSpec, brief: RoomReviewRequest["brief"], post: (body: Omit<RoomReviewRequest, "requestId">) => Promise<{ seen: string; props: WorldProp[] }>, onLook?: (round: number) => void): Promise<{ page: PageSpec; seen: string[] }> {
+  const seen: string[] = [];
+  for (let round = 1; round <= STAGE_REVIEWS; round++) {
+    const props = page.extras?.world?.props;
+    if (!props?.length) break;
+    onLook?.(round);
+    const shot = await roomPicture(page);
+    if (!shot) break;
+    try {
+      const got = await post({ image: shot.image, props, corners: shot.corners, brief, round });
+      seen.push(got.seen);
+      page = { ...page, extras: { ...page.extras, world: { ...page.extras!.world!, props: got.props } } };
+    } catch { break; }
+  }
+  return { page, seen };
+}
