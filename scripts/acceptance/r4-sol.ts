@@ -39,7 +39,8 @@ const c = cases[which];
 if (!c) { console.error("unknown case"); process.exit(1); }
 const l = ledger();
 if (l.usd + RESERVE > CAP_USD) { console.log("CAP REACHED", JSON.stringify({ calls: l.calls, usd: l.usd })); process.exit(2); }
-const draft = { ...c.draft, metadata: { ...c.draft.metadata, layoutMode: freedom === "keep" ? "keep" : "reflow", brief: { ...c.brief, mode } } } as CanvasSpec;
+const draft = { ...c.draft, metadata: { ...c.draft.metadata, layoutMode: freedom === "keep" ? "keep" : "reflow", brief: { ...c.brief, mode, ...(process.env.LOOK ? { look: process.env.LOOK } : {}) } } } as CanvasSpec;
+// LOOK=<style id> adds a picked style from the 風格清單 (brief.look) to the brief.
 const intent = prepareIntent(draft);
 const provider = openAIProvider("proxy-injected", SOL_MODEL);
 const started = Date.now();
