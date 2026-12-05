@@ -1812,3 +1812,11 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 做法：`src/designSystem.ts` `mixDirection` 只取指定面向；借走顏色時，原方向各區塊自己的顏色一併拿掉。候選畫面多一列「混搭」三個選單；換方向即清空。只在三個方向都是 tokens 方向、且沒有手動鎖定風格時出現。
 - 限制：3D 房間與互動分鏡仍跟著原方向，不能借。方向說明文字（感受、第一眼）不會隨混搭改寫，色彩行會照實顯示。
 - 測試：tsc PASS；vitest 1040/1040 PASS；build PASS；playwright design-strategy 3 項、directions、candidate-compare PASS。手機版：NOT TESTED。
+
+### 2026-12-05 上線前檢查：沒有入口的頁面、空泛套話 — DONE
+- 來源：stitch-skills 逐頁生成時要求每頁接上導覽、不留死連結；文案禁用空話。
+- `src/siteCheck.ts`：多頁網站裡，導覽列沒有、也沒有按鈕連過去的頁面列為需修正；標題或段落含「一站式」「賦能」等空話列為提醒（「打造」可能是字面意思，不列）。
+- 匯出專案的品質關卡：檢視後不改。匯出本來就是固定 Runtime＋頁面 JSON，文字資料與程式分離、樣式走 tokens，stitch 的規則在架構上已成立；深色模式屬於擴張範圍，未做。
+- 用設計稿產生導覽影片（Remotion）：未做，屬於示範影片工作，不是產品程式。
+- 測試：tsc PASS；vitest 1042/1042 PASS；build PASS；check:secrets PASS；playwright site-check 3 項 PASS。
+- 仍未解：`design-tokens.spec.ts:58` 匯出下載逾時（既有）；新指令與 observed 的真實 AI 驗證 NOT TESTED；四個 commit（d77d8f7、c9a4b97、05d3081 與本次）尚未推送，等擁有者授權。

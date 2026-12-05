@@ -40,3 +40,27 @@ describe("contrast", () => {
     expect(contrastRatio("nope", "rgb(0,0,0)")).toBeNull();
   });
 });
+
+describe("pages need a way in, and words should say something", () => {
+  const sub = (pid: string) => ({ id: pid, title: "活動紀錄", sections: [{ id: id(), type: "section", style: style(), effects: [], children: [{ id: id(), type: "heading", level: 1, content: "去年的活動", style: style(), effects: [] }] }] });
+  const base = (extra: Record<string, unknown>, children: Record<string, unknown>[] = []) => {
+    const p = page([{ type: "heading", level: 1, content: "攝影社" }]);
+    // The button is added before the final parse: its target page exists only once the subpages do.
+    const first = { ...p.sections[0], children: [...(p.sections[0] as { children: unknown[] }).children, ...children.map((c) => ({ id: id(), style: style(), effects: [], ...c }))] };
+    return PageSchema.parse({ ...p, sections: [first], home: { id: id(), title: "首頁" }, ...extra });
+  };
+  it("a page in the menu, or linked by a button, is fine; one with neither is reported", () => {
+    const pid = id();
+    expect(titles(base({ subpages: [sub(pid)], chrome: { nav: true, footer: true } }))).not.toContain("「活動紀錄」這一頁沒有入口");
+    // The menu is off and nothing links to it.
+    expect(titles(base({ subpages: [sub(pid)], chrome: { nav: false, footer: true } }))).toContain("「活動紀錄」這一頁沒有入口");
+    // Hidden from the menu, but a button goes there.
+    const hidden = { subpages: [sub(pid)], chrome: { nav: true, footer: true, navItems: [{ id: pid, hidden: true }] } };
+    expect(titles(base(hidden))).toContain("「活動紀錄」這一頁沒有入口");
+    expect(titles(base(hidden, [{ type: "button", content: "看活動紀錄", href: "#" + pid }]))).not.toContain("「活動紀錄」這一頁沒有入口");
+  });
+  it("an empty stock phrase is pointed out; a literal 打造 is not", () => {
+    expect(titles(page([{ type: "heading", level: 1, content: "一站式攝影解決方案" }]))).toContain("這句話很多網站都在用");
+    expect(titles(page([{ type: "heading", level: 1, content: "手工打造的木椅" }]))).not.toContain("這句話很多網站都在用");
+  });
+});
