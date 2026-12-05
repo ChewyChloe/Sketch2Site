@@ -111,3 +111,31 @@ export function lintDirections(directions: readonly Checked[], page: PageSpec | 
     return out;
   });
 }
+
+// Take one aspect from another direction (2026-12-05, after stitch-skills' variants by aspect):
+// 「顏色留著，只換構圖」 without another generation. Free: every value already came with the answer.
+export const mixAspects = ["color", "type", "layout"] as const;
+export type MixAspect = (typeof mixAspects)[number];
+export const mixLabels: Record<MixAspect, string> = { color: "顏色", type: "字體", layout: "構圖" };
+const aspectKeys: Record<Exclude<MixAspect, "layout">, (keyof DesignTokens)[]> = {
+  color: ["paper", "ink", "accent", "accent2", "surface"],
+  type: ["typeScale", "bodySize", "headingWeight", "bodyWeight", "headingTracking", "headingCase", "leading", "measure", "headingFont", "bodyFont"],
+};
+type Mixable = { tokens?: DesignTokens | null; sectionTokens?: { section: string; tokens: DesignTokens }[] | null; compose?: Compose | null; plan?: string | null };
+/** The base direction with the named aspects taken from other directions; the rest is untouched. */
+export function mixDirection<D extends Mixable>(base: D, from: Partial<Record<MixAspect, D | null | undefined>>): D {
+  let out: D = base;
+  for (const aspect of ["color", "type"] as const) {
+    const other = from[aspect];
+    if (!other?.tokens || !base.tokens || other === base) continue;
+    const keys = aspectKeys[aspect];
+    const without = (t: DesignTokens) => Object.fromEntries(Object.entries(t).filter(([k]) => !keys.includes(k as keyof DesignTokens))) as DesignTokens;
+    const taken = Object.fromEntries(keys.flatMap((k) => (other.tokens![k] === undefined ? [] : [[k, other.tokens![k]]]))) as DesignTokens;
+    // A section's own values of this aspect belonged to the old palette or type; they go with it.
+    const sections = (out.sectionTokens ?? []).map((x) => ({ ...x, tokens: without(x.tokens) })).filter((x) => Object.keys(x.tokens).length);
+    out = { ...out, tokens: { ...without(out.tokens!), ...taken }, sectionTokens: sections };
+  }
+  const lay = from.layout;
+  if (lay && lay !== base && lay.compose) out = { ...out, compose: lay.compose, plan: lay.plan ?? null };
+  return out;
+}

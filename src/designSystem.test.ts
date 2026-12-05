@@ -80,3 +80,24 @@ test("observed lines name the site and only its checked values; excluded or unre
   expect(observedLines(shots, hosts, (n) => n === 1)).toEqual(["c.example: paper #101010"]);
   expect(InspirationHintsSchema.parse({ observed: observedLines(shots, hosts) }).observed).toHaveLength(2);
 });
+
+import { mixDirection } from "./designSystem";
+import type { Compose } from "./compositionPlan";
+import type { DesignTokens } from "./designTokens";
+type Dir = { name: string; tokens: DesignTokens; sectionTokens: { section: string; tokens: DesignTokens }[]; compose: Compose; plan: null };
+
+test("mixing takes only the named aspect from the other direction and leaves both originals alone", () => {
+  const a: Dir = { name: "A", tokens: { paper: "#121212", ink: "#f5f5f5", accent: "#ffd23f", headingFont: "display", radius: 0 }, sectionTokens: [{ section: "pricing", tokens: { paper: "#ffd23f", density: 0.8 } }], compose: { hero: "headline", gallery: "strip", features: "rows" }, plan: null };
+  const b: Dir = { name: "B", tokens: { paper: "#f7f3ea", ink: "#2b2a26", headingFont: "serif", radius: 12 }, sectionTokens: [], compose: { hero: "column", gallery: "mosaic", features: "stagger" }, plan: null };
+  const colour = mixDirection(a, { color: b });
+  // B has no accent: A's accent goes with A's palette rather than being left on B's paper.
+  expect(colour.tokens).toEqual({ paper: "#f7f3ea", ink: "#2b2a26", headingFont: "display", radius: 0 });
+  expect(colour.sectionTokens).toEqual([{ section: "pricing", tokens: { density: 0.8 } }]);
+  expect(colour.compose).toBe(a.compose);
+  const layout = mixDirection(a, { layout: b, type: b });
+  expect(layout.compose).toBe(b.compose);
+  expect(layout.tokens).toMatchObject({ paper: "#121212", accent: "#ffd23f", headingFont: "serif", radius: 0 });
+  expect(mixDirection(a, {})).toBe(a);
+  expect(mixDirection(a, { color: a, layout: null })).toBe(a);
+  expect(a.tokens.paper).toBe("#121212");
+});

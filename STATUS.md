@@ -1806,3 +1806,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 真實網站：locomotive.ca 讀到底色 #ffffff、標題黑體 400（PASS，值不完整屬實）；stripe.com、muji.com 從這個容器連不上（NOT TESTED）。
 - 限制：正式站（Cloudflare Browser Run 截圖）不能在頁面內執行程式，所以正式站沒有這項；只有本機伺服器有。
 - 測試：tsc PASS；vitest 1039/1039 PASS；build PASS；check:secrets PASS；playwright style-probe 2 項、brief 2 項 PASS。真實 AI 是否用上 observed：NOT TESTED。
+
+### 2026-12-05 混搭三個方向（顏色／字體／構圖分開挑） — DONE（免費功能）
+- 來源：stitch-skills 的變體可只變某一面向。這裡不重新生成：三個方向的值已在同一次回答裡，直接互相借用。
+- 做法：`src/designSystem.ts` `mixDirection` 只取指定面向；借走顏色時，原方向各區塊自己的顏色一併拿掉。候選畫面多一列「混搭」三個選單；換方向即清空。只在三個方向都是 tokens 方向、且沒有手動鎖定風格時出現。
+- 限制：3D 房間與互動分鏡仍跟著原方向，不能借。方向說明文字（感受、第一眼）不會隨混搭改寫，色彩行會照實顯示。
+- 測試：tsc PASS；vitest 1040/1040 PASS；build PASS；playwright design-strategy 3 項、directions、candidate-compare PASS。手機版：NOT TESTED。

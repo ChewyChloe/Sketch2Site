@@ -754,3 +754,4 @@
 - [ ] 真實 AI 驗證新指令 — BLOCKED（等付費次數授權）
 - [ ] `design-tokens.spec.ts:58` 匯出下載逾時（既有） — NOT STARTED
 - [x] 從參考網站的實際樣式讀出設計並交給生成 — PARTIAL（本機 DONE；正式站 NOT STARTED，Browser Run 不能跑頁內程式）
+- [x] 混搭：顏色／字體／構圖可取自另一個方向 — DONE
