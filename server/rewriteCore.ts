@@ -1,3 +1,4 @@
+import { designSystemLines } from "../src/designSystem";
 import { GenerationError } from "../src/generation";
 import { applyEditOps, EditAnswerSchema, unmetRequirements, type Refused, type Requirement } from "../src/editOps";
 import { compactSite, fromCompact, normalizeRewriteAnswer, RewriteError, RewriteOutputSchema, RewriteRequestSchema, sectionOf, type RewriteRequest } from "../src/sectionRewrite";
@@ -30,6 +31,8 @@ export function prepareRewrite(body: unknown): RewriteJob {
     ...(input.audience ? { audience: input.audience } : {}), ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.mood ? { mood: input.mood } : {}),
     // The owner's references as already read (fixed choices, no picture): edits keep to them.
     ...(input.aesthetic ? { aesthetic: input.aesthetic } : {}),
+    // The site's design system in words (designSystem.ts), so an open choice stays inside it.
+    ...(page.design ? { designSystem: designSystemLines(page.design) } : {}),
     // The owner's brand (hex colours and font ids only, already checked by PageSchema), so
     // 「用品牌的綠色」 can mean the brand's colour.
     ...(page.brand ? { brand: Object.fromEntries(Object.entries({ primary: page.brand.primary, secondary: page.brand.secondary, accent: page.brand.accent, neutral: page.brand.neutral, headingFont: page.brand.headingFont, bodyFont: page.brand.bodyFont }).filter(([, v]) => v)) } : {}),

@@ -746,3 +746,10 @@
 - [x] 驗證流程含上網查（`r5-full.ts`）— DONE（攝影社一站）
 - [x] 生成後 AI 看自己搭的 3D 房間改兩次 — PARTIAL（腳本路徑真實 AI 兩次 PASS；App 內按生成未驗）
 - [ ] 正式站改用 gpt-6.2-sol — PARTIAL（程式完成；Cloudflare 設定與正式站實測待擁有者）
+
+## 2026-12-05 設計系統與版面分段、禁用清單檢查
+- [x] 生成指令拆成設計系統／版面結構兩段 — DONE（測試 PASS；真實 AI NOT TESTED）
+- [x] 設計系統以名稱＋色碼＋用途顯示，並送給後續 AI 修改 — DONE
+- [x] 禁用清單寫入指令，程式檢查生成的三個方向 — DONE
+- [ ] 真實 AI 驗證新指令 — BLOCKED（等付費次數授權）
+- [ ] `design-tokens.spec.ts:58` 匯出下載逾時（既有） — NOT STARTED

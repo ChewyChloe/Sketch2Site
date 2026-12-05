@@ -1,3 +1,4 @@
+import { designSystemLines, lintDirections } from "./designSystem";
 import { styleById, styleDirection } from "./styleBook";
 import { describeMotion } from "./directionMotion";
 import { hasImplicitLayoutLock } from "./sectionLayout";
@@ -193,6 +194,7 @@ export default function CandidatePreview({
     setSaving2(null);
   };
   const roles = new Set(allSections(candidate.page).map((s) => s.role));
+  const lint = lintDirections(directions, candidate.page, !brief?.ask?.avoid || brief.ask.avoid.includes("purple-gradient"));
   const directionDetail = (d: (typeof directions)[number]) => [
     d.compose ? `構圖：${composeLabels.hero[d.compose.hero]}・${composeLabels.gallery[d.compose.gallery]}` : d.plan ? `構圖：${planText[d.plan].name}` : "構圖：照你的草稿",
     ...(d.art ? [describeArt(d.art).join("・")] : []),
@@ -205,6 +207,10 @@ export default function CandidatePreview({
       ...d.strategy.avoid.map((x) => `不用${x.what}：${x.why}`),
       ...(d.strategy.gaps.length ? [`目前畫不出：${d.strategy.gaps.join("；")}`] : []),
     ] : []),
+    // The design system in words: each colour as name, #hex and use (designSystem.ts).
+    ...designSystemLines(d.tokens),
+    // Looks we stay away from that this direction still has, said plainly.
+    ...(lint[directions.indexOf(d)] ?? []).map((t) => "檢查：" + t),
     // How it moves (directionMotion.ts): each pick with its reason.
     ...describeMotion(d.motion).map((t) => "動態：" + t),
   ];

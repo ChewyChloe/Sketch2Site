@@ -1788,3 +1788,12 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 改動：worker 依設定釘住模型（`pinModel`），預扣與計價跟著該模型的費率；模型與費率不成對即關閉。上限不變（20 次、US$1.00）。
 - 測試：tsc PASS、vitest 1031/1031 PASS、build PASS、check:secrets PASS。正式站真實 Sol 呼叫：NOT TESTED。
 - 恢復方式：擁有者在 Cloudflare Production 把 `SKETCH_AI_MODEL` 改 `gpt-6.2-sol`、四個費率改 2／10／0.1／2.5，重新部署 main。
+
+### 2026-12-05 生成指令拆成設計系統與版面結構，加禁用清單與程式檢查 — PARTIAL（真實 AI 未驗證）
+- 來源：研讀 google-labs-code/stitch-skills（設計系統與版面分開、名稱＋色碼＋用途、明文禁用清單、程式檢查）。
+- 指令：`server/provider.ts` `systemRules` 拆成 `designSystemRules`（策略、tokens、色彩用途、禁用外觀）與 `structureRules`（區塊、構圖、動態、3D、分鏡）；原有字句保留，只分段加標題，另加色彩用途一行與版面禁用一行。大小 12196 → 13079 bytes。仍是一次呼叫，次數與上限不變。
+- 設計系統文字：`src/designSystem.ts` `designSystemLines` 把 tokens 寫成「底色：暖米白（#f7f3ea）頁面背景」；名稱由程式依色彩算出，不向模型多要輸出。顯示在方向卡片「放大看」，並隨 AI 筆記送給後續修改（`server/rewriteCore.ts` `designSystem`）。
+- 檢查：`lintDirections` 回報紫藍強調色、兩個搶眼強調色、純黑、三張等寬卡片、首屏套話與 emoji、三個方向同標題字、三個首屏都置中，顯示為「檢查：…」。只有純黑由程式改成 #101010；飽和度修正會改掉既有的鮮黃設計，已拿掉。
+- 測試：tsc PASS；vitest 1037/1037 PASS；build PASS；check:secrets PASS；playwright design-strategy、directions、candidate-compare、annotation 共 9 項 PASS。`design-tokens.spec.ts:58` 匯出下載逾時 FAIL，改動前同樣失敗，原因未查。
+- 真實 AI 用新指令生成、後續修改是否守住設計系統：NOT TESTED（需擁有者授權付費次數）。手機版：NOT TESTED。
+- 恢復方式：授權後跑 `RESUME=<run> PAID_CALLS=<n> … r5-full.ts club`，比對三個方向的「檢查：」行與改動前的差別。

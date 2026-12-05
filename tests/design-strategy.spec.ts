@@ -83,6 +83,9 @@ test("token directions: the strategy is shown, the page is drawn from the tokens
   const big = page.getByRole("dialog", { name: "放大看：紙本手記" });
   await expect(big).toContainText("感受：安靜、手作");
   await expect(big).toContainText("不用粗黑框");
+  // The design system in words: role, name, #hex and use (designSystem.ts).
+  await expect(big).toContainText(/底色：\S+（#[0-9a-f]{6}）頁面背景/);
+  await expect(big).toContainText(/強調：\S+（#[0-9a-f]{6}）按鈕與重點/);
   await expect(big).toContainText("目前畫不出：「手機上照片兩張並排」沒有對應的設定");
   await page.screenshot({ path: "test-results/design-strategy-big.png" });
   await big.getByRole("button", { name: "關閉" }).click();
