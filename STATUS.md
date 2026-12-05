@@ -1797,3 +1797,12 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 測試：tsc PASS；vitest 1037/1037 PASS；build PASS；check:secrets PASS；playwright design-strategy、directions、candidate-compare、annotation 共 9 項 PASS。`design-tokens.spec.ts:58` 匯出下載逾時 FAIL，改動前同樣失敗，原因未查。
 - 真實 AI 用新指令生成、後續修改是否守住設計系統：NOT TESTED（需擁有者授權付費次數）。手機版：NOT TESTED。
 - 恢復方式：授權後跑 `RESUME=<run> PAID_CALLS=<n> … r5-full.ts club`，比對三個方向的「檢查：」行與改動前的差別。
+
+### 2026-12-05 從參考網站讀出實際設計（顏色、字體、圓角） — PARTIAL（一個真實網站驗證；正式站路徑沒有）
+- 來源：stitch-skills extract-design-md 的「從實際頁面讀算出來的樣式」。
+- 做法：本機擷取參考網站時多跑一段探測（`server/inspirationCapture.ts` `STYLE_PROBE`），讀底色、文字色、按鈕色、標題與內文字體類別、標題粗細、按鈕圓角。顏色經 canvas 轉成 #rrggbb；讀不到的不猜。
+- 安全：頁面只回傳色碼、四種字體類別與數字，再經 `cleanStyle` 嚴格檢查，任何多餘欄位或文字整份丟棄；頁面文字不會離開頁面。沿用既有的 robots、公開主機檢查。
+- 用途：靈感板每個網站顯示「從網頁讀到的設計：…」；每站一行送進生成請求 `brief.inspiration.observed`，指令寫明學關係、不照抄色盤。
+- 真實網站：locomotive.ca 讀到底色 #ffffff、標題黑體 400（PASS，值不完整屬實）；stripe.com、muji.com 從這個容器連不上（NOT TESTED）。
+- 限制：正式站（Cloudflare Browser Run 截圖）不能在頁面內執行程式，所以正式站沒有這項；只有本機伺服器有。
+- 測試：tsc PASS；vitest 1039/1039 PASS；build PASS；check:secrets PASS；playwright style-probe 2 項、brief 2 項 PASS。真實 AI 是否用上 observed：NOT TESTED。

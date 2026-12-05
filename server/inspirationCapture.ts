@@ -1,4 +1,4 @@
-import { robotsAllows, safeUrl } from "../src/inspiration";
+import { cleanStyle, robotsAllows, safeUrl, type StyleObserved } from "../src/inspiration";
 import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/designSources";
 
 // Screenshots of the found pages (MengTo/Skills stitched-full-page-capture, MIT, adapted): warm
@@ -12,7 +12,7 @@ import { classifyEvidence, resolveWorkUrl, type EvidenceType } from "../src/desi
 /** What moved while the page was scrolled and hovered (observed in the browser, not guessed). */
 export type MotionObserved = { stickyHeader: boolean; revealOnScroll: number; loops: number; parallax: boolean; hoverZoom: boolean; carousel: boolean };
 export type Capture =
-  | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string; motion?: MotionObserved }
+  | { url: string; jpeg: string; phone?: string; evidence: EvidenceType; capturedUrl: string; motion?: MotionObserved; style?: StyleObserved }
   | { url: string; skipped: "robots" | "unreachable" | "blank" | "unsafe" | "timeout" | "limit" };
 
 /** true / false from robots.txt; null when it could not be read (the site is not reached then). */
@@ -97,6 +97,33 @@ const MOTION_PROBE = `(async () => {
   return { stickyHeader: sticky, revealOnScroll: reveal, loops, parallax, carousel, hoverZoom: false };
 })()`;
 
+// Reads the design the page actually shows, from computed styles (plain source, like MOTION_PROBE).
+// Colours go through a canvas so any CSS colour form becomes #rrggbb; nothing but colours, font
+// kinds and numbers is returned, and the caller checks even those (cleanStyle).
+export const STYLE_PROBE = `(() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 1;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  const hex = (c) => { if (!cx || !c) return null; cx.clearRect(0, 0, 1, 1); cx.fillStyle = "#000"; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return d[3] < 200 ? null : "#" + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, "0")).join(""); };
+  const own = (e) => hex(getComputedStyle(e).backgroundColor);
+  const ground = (e) => { for (let n = e; n; n = n.parentElement) { const h = own(n); if (h) return h; } return "#ffffff"; };
+  const kind = (f) => { const s = String(f).toLowerCase().split(",")[0]; return /mono|courier|consol/.test(s) ? "mono" : /round|nunito|quicksand|huninn/.test(s) ? "rounded" : /sans|gothic|hei|黑/.test(s) ? "sans" : /serif|garamond|times|georgia|playfair|mincho|ming|song|宋|明/.test(s) ? "serif" : "sans"; };
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.height > 8 && r.top < innerHeight * 2 && r.bottom > 0 && getComputedStyle(e).visibility !== "hidden"; };
+  const sat = (h) => { const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(mx + mn - 1)); };
+  const out = {};
+  const paper = ground(document.body); out.paper = paper;
+  const texts = Array.from(document.querySelectorAll("h1, h2, h3, p, li, span, a, div")).filter((e) => seen(e) && Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim().length > 1)).slice(0, 600);
+  const size = (e) => parseFloat(getComputedStyle(e).fontSize) || 0;
+  const head = texts.slice().sort((a, b) => size(b) - size(a))[0];
+  const body = texts.find((e) => e.textContent.trim().length > 40 && size(e) <= 22) || texts.find((e) => e.tagName === "P");
+  if (head) { const c = getComputedStyle(head); out.headingFont = kind(c.fontFamily); const w = parseInt(c.fontWeight, 10); if (w >= 100 && w <= 900) out.headingWeight = w; }
+  if (body) { const c = getComputedStyle(body); out.bodyFont = kind(c.fontFamily); const ink = hex(c.color); if (ink) out.ink = ink; }
+  const acts = Array.from(document.querySelectorAll('button, a, [role="button"], input[type="submit"]')).filter(seen);
+  const filled = acts.find((e) => { const h = own(e); return h && h !== paper && sat(h) > 0.25 && e.getBoundingClientRect().height < 90; }) || acts.find((e) => { const h = own(e); return h && h !== paper && e.getBoundingClientRect().height < 90; });
+  if (filled) { out.accent = own(filled); const r = parseFloat(getComputedStyle(filled).borderTopLeftRadius); if (r >= 0) out.radius = Math.min(999, Math.round(r)); }
+  else { const link = acts.map((e) => hex(getComputedStyle(e).color)).find((h) => h && sat(h) > 0.35); if (link) out.accent = link; }
+  return out;
+})()`;
+
 /** Local development: Playwright Chromium in this environment. */
 export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch = fetch): Promise<Capture> {
   const t = await target(raw, fetchImpl);
@@ -119,6 +146,9 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
         // Warm: scroll through once so lazy content and reveals mount, then back to the top.
         // Observe motion while warming: which elements change as they scroll into view, what keeps
         // moving, whether a header stays, whether something moves against the scroll (parallax).
+        // The design the page shows, read before anything is scrolled or hidden.
+        let style: StyleObserved | undefined;
+        if (!mobile) { try { style = cleanStyle(await page.evaluate(STYLE_PROBE)); } catch { /* a page that blocks script evaluation teaches nothing here */ } }
         const motion = mobile ? undefined : (await page.evaluate(MOTION_PROBE)) as MotionObserved;
         // Hover the first large picture: does it zoom?
         if (motion) {
@@ -152,7 +182,7 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
           const d = ctx2.getImageData(0, 0, w, h).data; let sum = 0, sq = 0, n = 0;
           for (let k = 0; k < d.length; k += 64) { const v = (d[k] + d[k + 1] + d[k + 2]) / 3; sum += v; sq += v * v; n++; }
           return { jpeg: c.toDataURL("image/jpeg", 0.72), sd: Math.sqrt(sq / n - (sum / n) ** 2) };
-        }, [shots.map((b) => b.toString("base64")), mobile ? 360 : 768] as const).then((r) => ({ ...r, motion }));
+        }, [shots.map((b) => b.toString("base64")), mobile ? 360 : 768] as const).then((r) => ({ ...r, motion, style }));
       } finally {
         await ctx.close();
       }
@@ -161,7 +191,7 @@ export async function captureWithPlaywright(raw: string, fetchImpl: typeof fetch
     if (!desktop) return { url: raw, skipped: "unreachable" };
     if (desktop.sd < 6) return { url: raw, skipped: "blank" };
     const phone = await shoot(390, 844, true);
-    return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop.jpeg, ...(phone && phone.sd >= 6 ? { phone: phone.jpeg } : {}), ...(desktop.motion ? { motion: desktop.motion } : {}) };
+    return { url: raw, capturedUrl: url.toString(), evidence: t.evidence, jpeg: desktop.jpeg, ...(phone && phone.sd >= 6 ? { phone: phone.jpeg } : {}), ...(desktop.motion ? { motion: desktop.motion } : {}), ...(desktop.style ? { style: desktop.style } : {}) };
   } finally {
     await browser.close();
   }

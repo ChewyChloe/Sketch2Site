@@ -1,4 +1,4 @@
-import { cuesFromMotion, hintsFrom, pickBoard, type CaseAnalysis, type FoundCase, type InspirationBoard, type InspirationHints, type InspirationQuery, type MotionObserved } from "./inspiration";
+import { cuesFromMotion, hintsFrom, observedLines, pickBoard, type CaseAnalysis, type FoundCase, type InspirationBoard, type InspirationHints, type InspirationQuery, type MotionObserved, type StyleObserved } from "./inspiration";
 import type { EvidenceType } from "./designSources";
 
 // 生成前自動找參考 (2026-12-01): when the author has not built an inspiration board, generating a
@@ -10,7 +10,7 @@ import type { EvidenceType } from "./designSources";
 /** The owner's design platforms, searched first (designSources.ts ids). */
 export const ownerSources = ["muuuuu", "awwwards", "godly", "siteinspire", "land-book", "locomotive"];
 
-type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string; motion?: MotionObserved };
+type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string; motion?: MotionObserved; style?: StyleObserved };
 export type InspirationSteps = {
   search(query: InspirationQuery): Promise<{ keywords: string[]; cases: FoundCase[] }>;
   capture(urls: string[]): Promise<{ shots: Shot[] }>;
@@ -28,7 +28,7 @@ export async function gatherInspiration(query: InspirationQuery, steps: Inspirat
   const images = shots.flatMap((x, i) => (x.jpeg ? [{ n: i + 1, view: "desktop" as const, jpeg: x.jpeg }, ...(x.phone ? [{ n: i + 1, view: "phone" as const, jpeg: x.phone }] : [])] : [])).slice(0, 8);
   const boardOf = (analyses: CaseAnalysis[]): InspirationBoard => ({
     id: crypto.randomUUID(), keywords: found.keywords.slice(0, 10), cases: cases.slice(0, 8),
-    shots: shots.slice(0, 8).map((x) => ({ url: x.url, ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}), ...(x.motion ? { motion: x.motion } : {}) })),
+    shots: shots.slice(0, 8).map((x) => ({ url: x.url, ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}), ...(x.motion ? { motion: x.motion } : {}), ...(x.style ? { style: x.style } : {}) })),
     analyses: analyses.slice(0, 8), choices: {}, createdAt: now, updatedAt: now,
   });
   // No screenshot could be taken (the sites refuse or cannot be reached): the sites the search
@@ -47,7 +47,10 @@ export async function gatherInspiration(query: InspirationQuery, steps: Inspirat
   // Motion actually seen while scrolling and hovering the captured sites.
   const seen = [...new Set(shots.flatMap((x) => cuesFromMotion(x.motion)))];
   const interaction = [...new Set([...(ai.interaction ?? []), ...seen])].slice(0, 3);
-  const hints: InspirationHints = { ...ai, ...(interaction.length ? { interaction: interaction as InspirationHints["interaction"] } : {}) };
+  // Colours and type read from the rendered pages of the sites that made the board.
+  const kept = new Set(board.map((a) => a.n));
+  const read = observedLines(shots, hosts, (n) => !kept.has(n));
+  const hints: InspirationHints = { ...ai, ...(interaction.length ? { interaction: interaction as InspirationHints["interaction"] } : {}), ...(read.length ? { observed: read } : {}) };
   return { hints, board: boardOf(analyses), studied: board.map((a) => hosts[a.n]).filter(Boolean), seen: true };
 }
 
