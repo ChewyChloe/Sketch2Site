@@ -1829,3 +1829,9 @@ Hallmark static+Chromium render成功：0 FAIL／0未處理Reflex／0 WARN，38�
 - 畫面問題（未修）：互動版最後一屏三個問答擠在同一排並互相重疊，AI 看兩次都指出、兩次都沒改好；3D 房間仍偏空，每個角落一件主體。
 - App 內按「生成」走完整流程、後續 AI 筆記是否守住設計系統、手機版：NOT TESTED。
 - 檔案：`outputs/acceptance-r4/45-club-full-*`（未進版控）。
+
+### 2026-12-10 推送開發分支並更新 main — DONE（main `8b8baf7`）
+- 擁有者授權「准許推送到 claude/gallant-cerf-2vjpdm並到Main」。開發分支推到 `46dce3c`。
+- main：沿用乾淨版本的做法，只帶這一輪的產品程式與測試（15 個檔），不帶 STATUS.md、TASKS.md；一般推送，沒有改寫歷史。
+- main 樹上：tsc PASS、vitest 1042/1042 PASS、build PASS、check:secrets PASS；瀏覽器測試在該工作樹 NOT TESTED（同一份程式在開發分支 PASS）。
+- 正式站：NOT STARTED，推送 main 不會部署；須由擁有者在 Actions 手動執行並核准。
