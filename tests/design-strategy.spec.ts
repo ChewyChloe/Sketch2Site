@@ -83,6 +83,9 @@ test("token directions: the strategy is shown, the page is drawn from the tokens
   const big = page.getByRole("dialog", { name: "放大看：紙本手記" });
   await expect(big).toContainText("感受：安靜、手作");
   await expect(big).toContainText("不用粗黑框");
+  // The design system in words: role, name, #hex and use (designSystem.ts).
+  await expect(big).toContainText(/底色：\S+（#[0-9a-f]{6}）頁面背景/);
+  await expect(big).toContainText(/強調：\S+（#[0-9a-f]{6}）按鈕與重點/);
   await expect(big).toContainText("目前畫不出：「手機上照片兩張並排」沒有對應的設定");
   await page.screenshot({ path: "test-results/design-strategy-big.png" });
   await big.getByRole("button", { name: "關閉" }).click();
@@ -134,4 +137,29 @@ test("on a token site: 字變大 grows the heading, Ctrl+Z undoes it, no theme l
     const [b, s] = await Promise.all([cta.locator(".page-button").first().boundingBox(), cta.boundingBox()]);
     expect(Math.abs(b!.x + b!.width / 2 - (s!.x + s!.width / 2))).toBeLessThan(24);
   }
+});
+
+test("混搭: colour or composition taken from another direction, the rest kept; choosing a direction clears it", async ({ page }) => {
+  await generate(page);
+  const cards = page.getByRole("radiogroup", { name: "三個方向" }).getByRole("radio");
+  const site = page.locator("main[aria-label='生成候選預覽'] .preview-frame .rendered-page").first();
+  await cards.nth(1).click();
+  await expect(site).toHaveAttribute("data-hero", "column");
+  expect(await site.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(247, 243, 234)");
+  const mix = page.getByRole("group", { name: "混搭三個方向" });
+  // The first direction's colours on the second direction's composition and paper texture.
+  await mix.getByLabel("顏色來自").selectOption({ index: 1 });
+  await expect.poll(() => site.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(18, 18, 18)");
+  await expect(site).toHaveAttribute("data-hero", "column");
+  await expect(site).toHaveAttribute("data-d-texture", "paper");
+  // The third direction's composition under the same colours.
+  await mix.getByLabel("構圖來自").selectOption({ index: 2 });
+  await expect(site).toHaveAttribute("data-hero", "stack-center");
+  expect(await site.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(18, 18, 18)");
+  await page.screenshot({ path: "test-results/design-mix.png" });
+  // Back to the direction as it was.
+  await mix.getByLabel("顏色來自").selectOption("");
+  await expect.poll(() => site.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(247, 243, 234)");
+  await cards.nth(2).click();
+  await expect(mix.getByLabel("構圖來自")).toHaveValue("");
 });

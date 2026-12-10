@@ -5,6 +5,7 @@ import { applyArt } from "./artDirection";
 import { preferredPlans } from "./preferences";
 import { DesignStrategyAnswerSchema, DesignStrategySchema, SectionTokensSchema, sectionTokenKeys, presentTokens, checkStrategy, type DesignStrategy } from "./designStrategy";
 import { DesignTokensSchema, type DesignTokens } from "./designTokens";
+import { repairTokens } from "./designSystem";
 import { applyDirectionMotion, asKind, cleanDirectionMotion, directionKinds, DirectionMotionAnswerSchema, DirectionMotionSchema, type KnownRef } from "./directionMotion";
 import { allSections, conceptIds, conceptText, pickableThemes, themeLabels, type Brand, type ConceptId, type PageNode, type PageSpec, type ThemeId } from "./pageSpec";
 
@@ -90,7 +91,9 @@ export function tokenDirections(input: unknown, known: readonly KnownRef[] = [])
   const parsed = z.array(TokenDirectionAnswerSchema).length(3).safeParse(input);
   if (!parsed.success) return null;
   const out = parsed.data.map((a, i): Direction => {
-    const tokens = presentTokens(a.tokens as Record<string, unknown>);
+    // Pure black and neon accents are repaired here (designSystem.ts); the idea is untouched.
+    const present = presentTokens(a.tokens as Record<string, unknown>);
+    const tokens = present ? repairTokens(present) : present;
     const sectionTokens = a.sections.flatMap((x) => { const t = presentTokens(x.tokens as Record<string, unknown>); return t ? [{ section: x.section, tokens: t }] : []; });
     const checked = checkStrategy(a.strategy as DesignStrategy, tokens, sectionTokens, true);
     // Always the three kinds, by position: 3D world, interactive, motion only.

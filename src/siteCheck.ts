@@ -20,6 +20,9 @@ export type SiteIssue = {
 
 const placeholderWords = /例如|範例|示意|請輸入|在這裡|這裡寫|Lorem|ipsum|XXX|xxx|○○|OOO|TODO|待補|標題文字|內容文字/;
 const exampleHosts = /^https:\/\/(www\.)?(example\.(com|org|net)|forms\.example\.com|test\.com)(\/|$)/i;
+// Phrases so many sites use that they say nothing (after stitch-skills' copy bans). Only the
+// unmistakable ones: 「打造」 can be meant literally, so it is not here.
+const emptyPhrases = /賦能|一站式|無縫接軌|無縫整合|釋放潛能|顛覆想像|引領未來|極致體驗|全方位解決方案/;
 const short = (text = "") => (text.length > 18 ? text.slice(0, 18) + "…" : text);
 const walk = (nodes: readonly PageNode[], out: PageNode[] = []) => {
   for (const n of nodes) {
@@ -38,6 +41,16 @@ export function checkSite(page: PageSpec): SiteIssue[] {
   const allIds = new Set([...views.flatMap((v) => walk(v.sections).map((n) => n.id)), ...(page.subpages ?? []).map((p) => p.id), ...(page.home ? [page.home.id] : [])]);
   const title = page.metadata.title.trim();
   if (!title || /^未命名|^Untitled|動畫素材示意/.test(title)) add({ level: "error", title: "網站名稱還沒取", advice: "瀏覽器分頁和搜尋結果會顯示這個名字，在左上角的名稱欄替網站取名" });
+
+  // Every page needs a way in: the menu (when it is on and shows the page) or a button somewhere.
+  if (page.subpages?.length) {
+    const saved = page.chrome?.navItems, menuOn = page.chrome?.nav !== false;
+    const linked = new Set(views.flatMap((v) => walk(v.sections)).flatMap((n) => (n.type === "button" && n.href?.startsWith("#") ? [n.href.slice(1)] : [])));
+    for (const sub of page.subpages) {
+      const inMenu = menuOn && (!saved || saved.some((i) => i.id === sub.id && !i.hidden));
+      if (!inMenu && !linked.has(sub.id)) add({ level: "error", title: `「${short(sub.title)}」這一頁沒有入口`, advice: "導覽列沒有它，也沒有按鈕連過去，訪客到不了。把它加進導覽列，或放一個按鈕連到這一頁", targetId: sub.id });
+    }
+  }
 
   for (const view of views) {
     const nodes = walk(view.sections);
@@ -71,6 +84,8 @@ export function checkSite(page: PageSpec): SiteIssue[] {
         add(brief
           ? { level: "warn", title: brief.mustBeReal ? "這裡要放你自己的照片" : "還缺一張圖片", advice: `需要：${brief.subject}（${brief.ratio}）${brief.mustBeReal ? "。這是真實的商品、店面或人，不能用 AI 圖代替" : ""}`, targetId: n.id }
           : { level: "warn", title: "還缺一張圖片", advice: "這個相框還是空的，放上你的照片，或把它刪掉", targetId: n.id });
+      if ((n.type === "heading" || n.type === "paragraph") && emptyPhrases.test(text))
+        add({ level: "warn", title: "這句話很多網站都在用", advice: `「${text.match(emptyPhrases)![0]}」看不出你和別人哪裡不同，換成一件具體的事，例如你實際做了什麼`, targetId: n.id, quote: short(text) });
       if (n.type === "paragraph" && text.length > 320) add({ level: "warn", title: "段落太長", advice: "超過 320 字很難在手機上讀完，拆成兩三段或加小標題", targetId: n.id, quote: short(text) });
       if (n.type === "heading" && text.length > 60) add({ level: "warn", title: "標題太長", advice: "標題超過 60 字，縮短成一句重點，細節放到內文", targetId: n.id, quote: short(text) });
       if (n.effects.length > 2) add({ level: "warn", title: "同一個元件動畫太多", advice: "一個元件留一到兩個動畫，看起來比較穩", targetId: n.id, quote: short(text) });

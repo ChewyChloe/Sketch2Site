@@ -209,6 +209,8 @@ export const InspirationHintsSchema = z.object({
   // Renderer settings the board agrees on (kind, value), only from dimensions the author kept.
   params: z.array(z.object({ kind: z.enum(designParamKinds), value: z.enum(designParamValues) }).strict()).max(8).optional(),
   principles: z.array(z.object({ text: z.string().max(60), when: z.string().max(50), whenNot: z.string().max(50), source: z.string().max(80) }).strict()).max(5).optional(),
+  // Colours and type read from the studied sites' rendered pages (observedLines).
+  observed: z.array(z.string().max(120)).max(5).optional(),
 }).strict();
 export type InspirationHints = z.infer<typeof InspirationHintsSchema>;
 const dimsOf: Record<InspirationDimension, (keyof CaseAnalysis)[]> = {
@@ -301,11 +303,39 @@ export function cuesFromMotion(m?: MotionObserved): ("sticky-nav" | "reveal-on-s
   if (!m) return [];
   return [...(m.revealOnScroll >= 3 ? ["reveal-on-scroll" as const] : []), ...(m.parallax ? ["parallax" as const] : []), ...(m.hoverZoom ? ["hover-zoom" as const] : []), ...(m.carousel ? ["carousel" as const] : []), ...(m.loops > 0 ? ["marquee" as const] : []), ...(m.stickyHeader ? ["sticky-nav" as const] : [])];
 }
+// What the rendered page itself says about its design (2026-12-05, after stitch-skills'
+// extract-design-md): colours, fonts and corner rounding read from computed styles while the page
+// is captured. Measured, never guessed: a value the page did not show is left out. Only colours,
+// fixed font kinds and numbers leave the captured page; none of its text does.
+const observedHex = z.string().regex(/^#[0-9a-f]{6}$/);
+const observedFont = z.enum(["sans", "serif", "rounded", "mono"]);
+export const StyleObservedSchema = z.object({
+  paper: observedHex, ink: observedHex, accent: observedHex,
+  headingFont: observedFont, bodyFont: observedFont,
+  headingWeight: z.number().int().min(100).max(900), radius: z.number().int().min(0).max(999),
+}).partial().strict();
+export type StyleObserved = z.infer<typeof StyleObservedSchema>;
+/** Keeps what a probe returned only when every value has the expected form; else nothing. */
+export function cleanStyle(raw: unknown): StyleObserved | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const parsed = StyleObservedSchema.safeParse(Object.fromEntries(Object.entries(raw).filter(([, v]) => v !== null && v !== undefined)));
+  return parsed.success && Object.keys(parsed.data).length ? parsed.data : undefined;
+}
+/** One line per studied site for the generation request, built only from checked values. */
+export function observedLines(shots: readonly { style?: StyleObserved }[], hosts: Record<number, string>, excluded: (n: number) => boolean = () => false): string[] {
+  return shots.flatMap((x, i) => {
+    const st = x.style, host = hosts[i + 1];
+    if (!st || !host || excluded(i + 1)) return [];
+    const parts = [st.paper ? `paper ${st.paper}` : "", st.ink ? `ink ${st.ink}` : "", st.accent ? `accent ${st.accent}` : "", st.headingFont ? `heading ${st.headingFont}${st.headingWeight ? " " + st.headingWeight : ""}` : "", st.bodyFont ? `body ${st.bodyFont}` : "", st.radius !== undefined ? `radius ${st.radius}px` : ""].filter(Boolean);
+    return parts.length ? [`${host}: ${parts.join(", ")}`.slice(0, 120)] : [];
+  }).slice(0, 5);
+}
 export const BoardShotSchema = z.object({
   url: httpsUrl, shot: studyRef.optional(), phone: studyRef.optional(),
   skipped: z.enum(["robots", "unreachable", "blank", "unsafe", "timeout", "not-configured", "limit"]).optional(),
   evidence: z.enum(evidenceTypes).optional(), capturedUrl: httpsUrl.optional(),
   motion: MotionObservedSchema.optional(),
+  style: StyleObservedSchema.optional(),
 }).strict();
 export const CaseChoiceSchema = z.object({ like: z.boolean().optional(), exclude: z.boolean().optional(), dims: z.array(z.enum(inspirationDimensions)).max(10).optional() }).strict();
 export const InspirationBoardSchema = z.object({

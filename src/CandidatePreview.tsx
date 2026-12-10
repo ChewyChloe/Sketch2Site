@@ -1,3 +1,4 @@
+import { designSystemLines, lintDirections, mixAspects, mixDirection, mixLabels, type MixAspect } from "./designSystem";
 import { styleById, styleDirection } from "./styleBook";
 import { describeMotion } from "./directionMotion";
 import { hasImplicitLayoutLock } from "./sectionLayout";
@@ -60,6 +61,8 @@ export default function CandidatePreview({
   const [plan, setPlan] = useState<PlanId | undefined>(candidate.page.plan);
   // The chosen direction's own composition per area and its art direction (AI-decided).
   const [chosen, setChosen] = useState<Direction | null>(null);
+  // One aspect taken from another direction (by its place among the three); none = as chosen.
+  const [borrow, setBorrow] = useState<Partial<Record<MixAspect, number>>>({});
   // Diverge, then converge: three directions side by side, then three variants of the chosen one.
   const directions = useMemo(() => {
     // Keeping the author's layout: style variants only, whatever the AI suggested.
@@ -120,7 +123,8 @@ export default function CandidatePreview({
   const dirNow = hasImplicitLayoutLock(candidate.page) ? null : chosen ?? directions[0] ?? null;
   const variants = dirNow?.tokens ? variantsFor(dirNow) : variantsFor(current);
   const page = useMemo(() => {
-    const dir = hasImplicitLayoutLock(candidate.page) ? null : chosen ?? directions[0] ?? null;
+    const picked0 = hasImplicitLayoutLock(candidate.page) ? null : chosen ?? directions[0] ?? null;
+    const dir = picked0?.tokens ? mixDirection(picked0, Object.fromEntries(mixAspects.map((a) => [a, borrow[a] === undefined ? null : directions[borrow[a]!]]))) : picked0;
     const base = applyArt({ ...candidate.page, theme, concept, composition, plan, ...(dir?.compose ? { compose: dir.compose } : {}), designControl: control, ...(extras.pricingBuilder || extras.galleryViews ? { extras } : {}) }, dir?.art ?? undefined);
     const picked = habitVariant?.variant ?? (variant ? variants[variant] : undefined);
     // A token direction draws the page from its tokens, strategy and composition.
@@ -128,7 +132,7 @@ export default function CandidatePreview({
     if (dir?.tokens && !control?.style) return applyDirection(base, dir, picked);
     return picked ? applyDirection(base, { ...current, plan, compose: dir?.compose, art: dir?.art }, picked) : base;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidate.page, theme, concept, composition, plan, chosen, directions, control, extras, variant, habitVariant]);
+  }, [candidate.page, theme, concept, composition, plan, chosen, directions, control, extras, variant, habitVariant, borrow]);
   const thumbs = useMemo(() => directions.map((d) => firstTwo(applyDirection(candidate.page, d, undefined))), [directions, candidate.page]);
   const keepLockedGeometry = () => {
     if (implicitLayoutLock) setControl({
@@ -146,6 +150,7 @@ export default function CandidatePreview({
     }
     if (!control?.composition && !implicitLayoutLock) setComposition(d.composition === "editorial" ? "editorial" : undefined);
     if (!implicitLayoutLock) { setPlan(d.plan ?? undefined); setChosen(d); }
+    setBorrow({});
     setVariant(0);
     setHabitVariant(null);
   };
@@ -153,7 +158,7 @@ export default function CandidatePreview({
     keepLockedGeometry();
     if (h.direction.tokens) {
       if (implicitLayoutLock || control?.style) return;
-      setChosen(h.direction); setPlan(h.direction.plan ?? undefined); setVariant(-1);
+      setChosen(h.direction); setPlan(h.direction.plan ?? undefined); setVariant(-1); setBorrow({});
       setHabitVariant({ id: h.id, variant: { label: h.variantLabel, brand: {} } });
       return;
     }
@@ -193,6 +198,7 @@ export default function CandidatePreview({
     setSaving2(null);
   };
   const roles = new Set(allSections(candidate.page).map((s) => s.role));
+  const lint = lintDirections(directions, candidate.page, !brief?.ask?.avoid || brief.ask.avoid.includes("purple-gradient"));
   const directionDetail = (d: (typeof directions)[number]) => [
     d.compose ? `構圖：${composeLabels.hero[d.compose.hero]}・${composeLabels.gallery[d.compose.gallery]}` : d.plan ? `構圖：${planText[d.plan].name}` : "構圖：照你的草稿",
     ...(d.art ? [describeArt(d.art).join("・")] : []),
@@ -205,6 +211,10 @@ export default function CandidatePreview({
       ...d.strategy.avoid.map((x) => `不用${x.what}：${x.why}`),
       ...(d.strategy.gaps.length ? [`目前畫不出：${d.strategy.gaps.join("；")}`] : []),
     ] : []),
+    // The design system in words: each colour as name, #hex and use (designSystem.ts).
+    ...designSystemLines(d.tokens),
+    // Looks we stay away from that this direction still has, said plainly.
+    ...(lint[directions.indexOf(d)] ?? []).map((t) => "檢查：" + t),
     // How it moves (directionMotion.ts): each pick with its reason.
     ...describeMotion(d.motion).map((t) => "動態：" + t),
   ];
@@ -369,6 +379,20 @@ export default function CandidatePreview({
           ))}
           <button type="button" className="concept-chip habit-save" aria-expanded={saving2 !== null} onClick={() => setSaving2(saving2 === null ? currentName : null)}>存成我的風格</button>
         </div>
+        {/* Mix: one aspect from another of the three directions, without generating again. */}
+        {dirNow?.tokens && directions.length === 3 && directions.every((d) => d.tokens) && !control?.style && (
+          <div className="theme-picker variant-picker direction-mix" role="group" aria-label="混搭三個方向">
+            <span>混搭</span>
+            {mixAspects.map((a) => (
+              <label key={a} className="direction-mix-item">{mixLabels[a]}
+                <select aria-label={mixLabels[a] + "來自"} value={borrow[a] ?? ""} onChange={(e) => setBorrow((b) => { const next = { ...b }; if (e.target.value === "") delete next[a]; else next[a] = Number(e.target.value); return next; })}>
+                  <option value="">照這個方向</option>
+                  {directions.map((d, i) => (d.name === dirNow.name ? null : <option key={d.name + i} value={i}>{d.name}</option>))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
         {/* Below the chip row, not inside it: on a phone the row scrolls sideways and hid 儲存 (2026-12-01). */}
         {saving2 !== null && (
           <form className="habit-form" onSubmit={(e) => { e.preventDefault(); if (saving2.trim()) keepHabit(saving2.trim()); }}>

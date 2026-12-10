@@ -1,3 +1,4 @@
+import { designSystemLines } from "./designSystem";
 import { useEffect, useState } from "react";
 import { readStudy, shrinkJpeg, storeStudy } from "./studyStore";
 import { hintsFromLooks, lookOfImage, type Look } from "./screenshotLook";
@@ -6,7 +7,7 @@ import { aiPost } from "./aiRequest";
 import { GenerationError } from "./generation";
 import {
   hintsFrom, inspirationDimensionLabels, inspirationDimensions, pickBoard, qualityDimensions, qualityLabels,
-  choicesOf, cuesFromMotion, type MotionObserved, type CaseAnalysis, type CaseChoice, type InspirationBoard, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
+  choicesOf, cuesFromMotion, observedLines, type MotionObserved, type StyleObserved, type CaseAnalysis, type CaseChoice, type InspirationBoard, type FoundCase, type InspirationDimension, type InspirationHints, type InspirationQuery,
 } from "./inspiration";
 import { classifyEvidence, designSources, evidenceLabels, sourceOf, type EvidenceType } from "./designSources";
 import { facetDimensions } from "./motionFacets";
@@ -19,7 +20,7 @@ import { interactionGap, matchInteraction, type InteractionBrief } from "./inter
 // keep some dimensions only, and paste their own links. Screenshots stay in this panel's memory;
 // only what they teach (settings, principles, site names) goes into the brief.
 
-type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string; motion?: MotionObserved };
+type Shot = { url: string; jpeg?: string; phone?: string; skipped?: string; evidence?: EvidenceType; capturedUrl?: string; motion?: MotionObserved; style?: StyleObserved };
 type Board = { cases: FoundCase[]; shots: Shot[]; analyses: CaseAnalysis[]; looks?: Look[] };
 type Gallery = "muuuuu" | "awwwards" | "io3000" | "responsive-jp";
 type Found = { source: Gallery; title: string; caseUrl: string; originalUrl: string | null; date?: string };
@@ -28,6 +29,8 @@ const galleryNames: Record<Gallery, string> = { muuuuu: "MUUUUU", awwwards: "Aww
 const galleryStatus = { ok: "已讀取", robots: "網站不允許讀取", unreachable: "連不上", changed: "頁面格式變了，讀不到案例", empty: "沒有案例" } as const;
 const cueWords: Record<string, string> = { "sticky-nav": "固定導覽列", "reveal-on-scroll": "捲動時逐一出現", marquee: "持續循環的動態", "hover-zoom": "滑過圖片放大", carousel: "輪播", parallax: "捲動視差" };
 const SeenMotion = ({ m }: { m?: MotionObserved }) => { const c = cuesFromMotion(m); return c.length ? <p className="web-inspiration-motion">實際捲動與滑過時看到：{c.map((x) => cueWords[x]).join("、")}</p> : null; };
+// What the page's own styles say, as the same role, name, #hex and use lines a direction shows.
+const SeenStyle = ({ st }: { st?: StyleObserved }) => { const lines = designSystemLines(st); return lines.length ? <p className="web-inspiration-motion">從網頁讀到的設計：{lines.map((x) => x.replace(/(頁面背景|標題與內文|按鈕與重點)$/, "")).join("；")}</p> : null; };
 const lookWords = { light: "淺色", dark: "深色", mono: "單色", duo: "雙色", multi: "多色", airy: "大量留白", balanced: "留白適中", dense: "緊湊" } as const;
 
 const words: Record<string, string> = {
@@ -81,7 +84,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
     let live = true;
     void (async () => {
       const shots: Shot[] = await Promise.all(saved.shots.map(async (x) => ({
-        url: x.url, evidence: x.evidence, capturedUrl: x.capturedUrl, skipped: x.skipped, motion: x.motion,
+        url: x.url, evidence: x.evidence, capturedUrl: x.capturedUrl, skipped: x.skipped, motion: x.motion, style: x.style,
         jpeg: x.shot ? (await readStudy(x.shot).catch(() => null)) ?? undefined : undefined,
         phone: x.phone ? (await readStudy(x.phone).catch(() => null)) ?? undefined : undefined,
       })));
@@ -101,7 +104,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
     const at = new Date().toISOString();
     onBoard({
       id: saved?.id ?? crypto.randomUUID(), keywords: words.slice(0, 10), cases: b.cases.slice(0, 8),
-      shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}), ...(x.motion ? { motion: x.motion } : {}) })),
+      shots: b.shots.slice(0, 8).map((x, i) => ({ url: x.url, ...(refs?.[i]?.shot ? { shot: refs[i].shot } : saved?.shots[i]?.shot ? { shot: saved.shots[i].shot } : {}), ...(refs?.[i]?.phone ? { phone: refs[i].phone } : saved?.shots[i]?.phone ? { phone: saved.shots[i].phone } : {}), ...(x.skipped ? { skipped: x.skipped as never } : {}), ...(x.evidence ? { evidence: x.evidence } : {}), ...(x.capturedUrl ? { capturedUrl: x.capturedUrl } : {}), ...(x.motion ? { motion: x.motion } : {}), ...(x.style ? { style: x.style } : {}) })),
       analyses: b.analyses.slice(0, 8),
       ...(b.looks?.length ? { looks: b.looks.slice(0, 8) } : {}),
       choices: Object.fromEntries(Object.entries(c).filter(([k]) => Number(k) >= 1 && Number(k) <= 8)),
@@ -129,7 +132,9 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
     // Motion actually seen on the studied sites (scrolled and hovered while capturing).
     const seen = [...new Set(b.shots.flatMap((x, i) => (choices[i + 1]?.exclude ? [] : cuesFromMotion(x.motion))))];
     const interaction = [...new Set([...(ai?.interaction ?? []), ...seen])].slice(0, 3);
-    const merged = ai || Object.keys(fromLooks).length || seen.length ? { ...fromLooks, ...(ai ?? {}), ...(interaction.length ? { interaction } : {}), ...(used.length || ai?.sources ? { sources: [...(ai?.sources ?? []), ...used].slice(0, 5) } : {}) } : undefined;
+    // Colours and type read from the rendered pages (not from the screenshot, not by AI).
+    const read = observedLines(b.shots, hosts, (n) => !!c[n]?.exclude);
+    const merged = ai || Object.keys(fromLooks).length || seen.length || read.length ? { ...fromLooks, ...(ai ?? {}), ...(interaction.length ? { interaction } : {}), ...(read.length ? { observed: read } : {}), ...(used.length || ai?.sources ? { sources: [...(ai?.sources ?? []), ...used].slice(0, 5) } : {}) } : undefined;
     onHints(merged);
   };
   const choose = (n: number, patch: CaseChoice) => {
@@ -338,6 +343,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
                     <li data-done="">量測</li>
                   </ol>
                   <SeenMotion m={shot?.motion} />
+                  <SeenStyle st={shot?.style} />
                   <p className="web-inspiration-tags">{[lookWords[l.lightness], lookWords[l.colorMode], lookWords[l.space]].join("・")}（由畫面量出，未經 AI）</p>
                   <span className="web-inspiration-palette" aria-label="主要顏色">{l.palette.map((p) => <i key={p} style={{ background: p }} title={p} />)}</span>
                   <div className="brief-ask-chips" role="group" aria-label={`${c?.title} 的選擇`}>
@@ -364,6 +370,7 @@ export function WebInspiration({ query, aiReady, hints, onHints, saved, onBoard,
                   {real !== c?.url && <small>發現於 <a href={c?.url} target="_blank" rel="noopener noreferrer">{c && new URL(c.url).hostname}</a></small>}
                   <p>{a.pattern}</p>
                   <SeenMotion m={shot?.motion} />
+                  <SeenStyle st={shot?.style} />
                   <p className="web-inspiration-tags">{[a.composition, a.typeFamily, a.space, a.imageRatio].map((x) => words[x] ?? x).join("・")}</p>
                   {a.quality && (
                     <details className="web-inspiration-quality">
