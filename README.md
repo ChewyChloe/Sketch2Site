@@ -4,6 +4,21 @@
 
 正式網站：https://sketch2site.pages.dev
 
+<!-- readme-screenshots:start -->
+## 畫面預覽
+
+實際工作台畫面；草稿使用內建咖啡店範本。
+
+**首頁**
+
+<a href="docs/screenshots/sketch-home.png"><img src="docs/screenshots/sketch-home.png" alt="首頁" width="900"></a>
+
+**草稿工作台**
+
+<a href="docs/screenshots/sketch-workspace.png"><img src="docs/screenshots/sketch-workspace.png" alt="草稿工作台" width="900"></a>
+
+<!-- readme-screenshots:end -->
+
 ## 可以做什麼
 
 - 在畫布上拖曳標題、照片、表單排出版面，用一句填空說明給誰看、想要的感覺。
